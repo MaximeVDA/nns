@@ -16,8 +16,8 @@ En ligne : https://nns.maxvda4.synology.me — mis à jour à la main depuis Git
 
 ## Difficulté et classement
 
-- 3 modes, choisis sur l'écran titre avec ◀ ▶ : **Facile**, **Normal** (trolls ×1,3, PV ×1,4, plus nerveux, tirs plus rapides), **Lolaptite énervée** (×1,6 trolls, PV ×1,8, dégâts ×1,5).
-- Classement en ligne par difficulté : à la fin d'une partie gagnée, on entre son pseudo ; on est classé par retard à l'arrivée (le moins possible).
+- 3 modes, choisis sur l'écran titre avec ◀ ▶ : **Facile**, **Normal** (trolls ×1,3, PV ×1,4, plus nerveux, tirs plus rapides), **Lolaptite énervée** (×1,6 trolls, PV ×1,8, dégâts ×1,5). Les boss gagnent **une attaque en plus en Normal, deux en Lolaptite énervée** (par exemple « TIMEOUT » et pluie de marteaux pour Lolaptite, pluie de météores et baudroie pour le Soleil, tempête de sable et momies pour le Pharaon).
+- Classement en ligne par difficulté : à la fin d'une partie gagnée, on entre son pseudo ; on est classé par retard à l'arrivée (le moins possible). Si le serveur ne répond pas, le jeu réessaie 3 fois (le NAS peut mettre quelques secondes à se réveiller) et affiche la raison (« délai dépassé », « pas de PHP sur ce serveur »…). En local, il faut lancer `dev_server.py` : un simple serveur de fichiers n'exécute pas le PHP du classement.
 
 ## Commandes
 
@@ -72,10 +72,10 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 | VinsGecko | Roi des mèmes : chaque kill envoie un mème sur l'ennemi le plus proche |
 | Valentin | Favoritisme, révolte ! : +50 % de dégâts à 1 cœur ou moins |
 | LyricSkipper | Quart d'heure béarnais : retard ×0,5 |
-| ChesterZedog | Le ChesterSong : alliés 2× plus rapides, notes à tête chercheuse |
+| ChesterZedog | Le ChesterSong : tes alliés tirent des notes à tête chercheuse |
 | Acres_Sharingan | Chef à domicile : ½ cœur par salle nettoyée |
 | cocoline99 | Reine du Skyjo : la Naroue ne tombe plus sur un malus |
-| Titi_Tc59 | Voix rétablie : immunisé au CHUT |
+| Titi_Tc59 | Voix rétablie : tes alliés tirent 2× plus vite |
 | Honoré | Grimpeur à la Alain Robert : double saut |
 | Klorokin | Sans filtre : tirs perçants |
 | Tonewa2020 | Points de chaîne : +1 Narouuuz par ennemi |
@@ -109,7 +109,7 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 - Il y a toujours **plusieurs chemins** (2 à 4 boucles par étage). On peut **revenir en arrière** : les salles gardent leur état (arme laissée sur un piédestal, Zato, plantes…).
 - Les **salles de combat sont facultatives** : on peut filer au boss pour limiter le retard, ou tout nettoyer pour les potichats, les Narouuuz et le loot. Une salle de combat dans laquelle on entre se verrouille jusqu'à ce qu'elle soit nettoyée et son potichat libéré.
 - **Lieux clés mis en évidence** : enseignes néon au-dessus des portes (« ¤ ZATO », « ★ TRÉSOR », « ◎ NAROUE », « ☠ BOSS », « ▶ DÉPART »), flèches au bord de l'écran pour les portes hors champ, et une **mini-carte** qui se dévoile en explorant (salles visitées, salles voisines en « ? », icônes des lieux clés).
-- Après le boss, un **portail** mène à l'étage suivant (à la BFO au dernier étage).
+- Après le boss, un **portail** mène à l'étage suivant (à la BFO au dernier étage) : on y entre avec la touche d'action (E, B ou ○), comme pour admirer une plante.
 - Les salles de combat font 1,5 à 2 écrans de large : collines, trous (chute = −½ cœur et retour au dernier sol sûr), plateformes basses. Des flèches indiquent la cage hors écran.
 - **61 trolls, 5 propres à chaque niveau (6 au supermarché)** (au moins un volant par niveau ; ✈ = vole, 👻 = traverse le décor). Une salle sur deux environ contient le **duo de synergie** du niveau.
 
