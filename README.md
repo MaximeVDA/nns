@@ -16,7 +16,7 @@ En ligne : https://nns.maxvda4.synology.me — mis à jour à la main depuis Git
 
 ## Difficulté et classement
 
-- 3 modes, choisis sur l'écran titre avec ◀ ▶ : **Facile**, **Normal** (trolls ×1,3, PV ×1,4, plus nerveux, tirs plus rapides), **Lolap énervée** (×1,6 trolls, PV ×1,8, dégâts ×1,5).
+- 3 modes, choisis sur l'écran titre avec ◀ ▶ : **Facile**, **Normal** (trolls ×1,3, PV ×1,4, plus nerveux, tirs plus rapides), **Lolaptite énervée** (×1,6 trolls, PV ×1,8, dégâts ×1,5).
 - Classement en ligne par difficulté : à la fin d'une partie gagnée, on entre son pseudo ; on est classé par retard à l'arrivée (le moins possible).
 
 ## Commandes
@@ -90,7 +90,7 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 
 | Niveau | Boss | Ennemis propres |
 |---|---|---|
-| Le Narubar | Lolap énervée | Dame du CDI, Perruche, Joueur de Skyjo… |
+| Le Narubar | Lolaptite énervée | Dame du CDI, Perruche, Joueur de Skyjo… |
 | Les abysses de Subnauticaca (gravité réduite, nage) | Léviathan | Bisounou, Méduse… |
 | Arène de la Croquette League | Julien, 1v1 Rocket League | Bot « What a save! », Spammeur… |
 | Le Refuge de la SPA (box de chiens et chats, jauge BFO) | La Panne Internet Générale | **Puce** (saute partout) |
@@ -119,7 +119,7 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 | La Brocante de Zato | Arnaqueur (vole 2 ¤ au contact), Joueur de Skyjo (cartes), **Caddie fou** (n'arrive pas à freiner), **Pigeon voleur** ✈ (ramasse tes pièces et fuit), **Vase hanté** ✈👻 (tourne autour de toi, éclate en éclats) | Pigeon + arnaqueur |
 
 Les trolls qui volent tes Narouuuz (Arnaqueur, Aspirateur, Pigeon) les rendent à leur mort.
-- **7 boss**, chacun lié à son niveau : **Lolap énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Panne Internet Générale** (téléportation, coupure qui plonge la salle dans le noir, invoque des Lags), **La Mise à jour Windows** (pop-ups qui te suivent, écran bleu, patchs, redémarrage à 100 %), **Zato** (étiquettes de prix en cloche, blagues ratées à tête chercheuse, pluie de pièces « SOLDES », appelle deux arnaqueurs à mi-vie). Zato vaincu : -50 % et de nouveaux dialogues (vexés) dans ses boutiques.
+- **7 boss**, chacun lié à son niveau : **Lolaptite énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Panne Internet Générale** (téléportation, coupure qui plonge la salle dans le noir, invoque des Lags), **La Mise à jour Windows** (pop-ups qui te suivent, écran bleu, patchs, redémarrage à 100 %), **Zato** (étiquettes de prix en cloche, blagues ratées à tête chercheuse, pluie de pièces « SOLDES », appelle deux arnaqueurs à mi-vie). Zato vaincu : -50 % et de nouveaux dialogues (vexés) dans ses boutiques.
 - Un potichat en cage par salle de combat : **obligatoire** à libérer (il suffit de passer devant) pour rouvrir les portes de la salle. Il donne son passif et devient un allié qui tire.
 - Plateformes générées pour être toujours atteignables (le double saut vient du potichat Honoré).
 - Jauge de **Retard** : admirer une plante soigne mais coûte +15 min ; toutes les 90 min le chat s'impatiente.

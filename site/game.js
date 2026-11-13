@@ -157,7 +157,7 @@ const WEAPONS = {
   pcCarton:  { name: 'PC en carton', desc: 'Lent, lourd, dévastateur.', icon: '📦', col: '#c8a165', dmg: 2.2, delay: 0.65, speed: 340, size: 12, count: 1 },
   fibre:     { name: 'Fibre optique', desc: 'Adieu le lag. Rayons rapides et perçants.', icon: '📡', col: '#00d2d3', dmg: 0.5, delay: 0.16, speed: 900, size: 4, count: 1, pierce: true },
   claquette: { name: 'Claquette boomerang', desc: 'Le confort avant tout. Elle revient toujours.', icon: '🩴', col: '#54a0ff', dmg: 1.3, delay: 0.5, speed: 560, size: 9, count: 1, pierce: true, boomerang: true },
-  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolap. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 1.7, delay: 0.55, speed: 480, size: 10, count: 1, gravity: 900, pierce: true },
+  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 1.7, delay: 0.55, speed: 480, size: 10, count: 1, gravity: 900, pierce: true },
   pokemon:   { name: 'Cartes Pokémon holo', desc: 'Deux cartes brillantes à la volée.', icon: '🃏', col: '#f9ca24', dmg: 0.42, delay: 0.2, speed: 620, size: 5, count: 2, spread: 0.1 },
   fleurFeu:  { name: 'Fleur de feu (en pot)', desc: 'Naru l\'a admirée 45 minutes : elle a pris feu. Elle rebondit, elle brûle, et elle réclame quand même de l\'eau.', icon: '🔥', col: '#ff7b25', dmg: 1.5, delay: 0.45, speed: 430, size: 7, count: 1, gravity: 1300, bounce: true },
   calin:     { name: 'Câlin collectif électrique', desc: 'Validé par les Câlineurs : 10 000 volts d\'affection. Un troll touché, et tous ses voisins y passent.', icon: '⚡', col: '#7fd8ff', dmg: 0.8, delay: 0.4, speed: 400, size: 8, count: 1, chain: true },
@@ -210,7 +210,7 @@ const ZATO = {
     ['Les méchants, c\'est pas nous.', 'Nous, on est commerçants.', 'C\'est pire.'],
     ['Tu t\'es encore arrêté devant une plante ?', 'J\'en ai une superbe ici. 50 Narouuuz.', 'N:Elle est en plastique.', 'Elle est éternelle. Nuance.'],
     ['La Naroue t\'a collé 200 pompes ?', 'Moi, je te colle 200 % de marge.', 'Chacun son cardio.'],
-    ['Lolap m\'a demandé de te transmettre un message.', '« Arrête de m\'énerver. »', 'Je crois que c\'était pour toi. Ou pour tout le monde. Surtout Julien.'],
+    ['Lolaptite m\'a demandé de te transmettre un message.', '« Arrête de m\'énerver. »', 'Je crois que c\'était pour toi. Ou pour tout le monde. Surtout Julien.'],
     ['Tu étais l\'élu, Naru !', 'Tu devais acheter, pas juste regarder !', 'N:J\'ai le droit de comparer les prix…', 'Y a pas d\'autre magasin. C\'est ça, le monopole.'],
     ['Avant d\'ouvrir ma boutique, j\'étais dans la finance.', 'J\'ai tout misé sur une prédiction de ton live.', '« Est-ce que Naru sera à l\'heure ? » … J\'ai tout perdu.'],
     ['Tu veux un conseil gratuit ?', 'Ici, rien n\'est gratuit.', 'Ce conseil t\'a coûté 2 Narouuuz. Je te fais crédit.'],
@@ -247,7 +247,7 @@ const ZATO = {
       ['Tu sais ce qui fait mal ?', 'Pas tes shurikens.', 'La remise de 50 %.'],
       ['J\'ai appelé mon avocat.', 'Il m\'a facturé 200 Narouuuz pour me dire « c\'est pas faux ».', 'Même lui me fait des marges.'],
       ['N:Tu m\'en veux encore ?', 'Moi ? Rancunier ?', 'Non. J\'ai juste noté ton pseudo dans un petit carnet.', 'Le carnet des clients à -50 %. Il est très court.'],
-      ['Lolap m\'a prévenu : si je remonte les prix…', '…elle me bannit du serveur.', 'Alors voilà. Les prix sont bas. Moi aussi.'],
+      ['Lolaptite m\'a prévenu : si je remonte les prix…', '…elle me bannit du serveur.', 'Alors voilà. Les prix sont bas. Moi aussi.'],
       ['Avant, j\'étais radin et j\'assumais.', 'Maintenant, je suis radin et je suis triste.', 'C\'est une évolution.'],
       ['N:Tu fais toujours des blagues ratées ?', 'Old but gold.', 'Comme mes prix. Enfin… plus vraiment gold.'],
       ['Le Juste Prix, version belge, édition défaite :', 'tout est à moitié prix.', 'Et cette blague aussi : je n\'en dis que la moit—'],
@@ -362,7 +362,7 @@ const EDEF = {
   pub:         { hp: 7, w: 36, h: 26, coin: 1, fly: true, say: ['Vous avez gagné !', 'Cliquez ici', 'Offre limitée', 'Fermer (X)'] },
   meule:       { hp: 14, w: 30, h: 30, coin: 2, say: ['Ça roule !', 'Comté 31 €', 'Fromage volé ?', 'Je pue, et alors ?'] },
   arnaque:     { hp: 9, w: 24, h: 28, coin: 2, say: ['Arnaque !', 'Vends PC en carton TBE', 'Prix d\'ami !', 'Livraison offerte*', '*hors frais'] },
-  lolap:       { hp: 112, w: 40, h: 56, coin: 0, boss: true, title: 'LOLAP ÉNERVÉE', sub: 'Il ne fallait pas l\'énerver.' },
+  lolap:       { hp: 112, w: 40, h: 56, coin: 0, boss: true, title: 'LOLAPTITE ÉNERVÉE', sub: 'Il ne fallait pas l\'énerver.' },
   leviathan:   { hp: 120, w: 44, h: 44, coin: 0, boss: true, fly: true, title: 'LE LÉVIATHAN DE SUBNAUTICACA', sub: 'Version early access. Très early.' },
   julien:      { hp: 142, w: 74, h: 34, coin: 0, boss: true, title: 'JULIEN — 1v1 ROCKET LEAGUE', sub: '« Faut souffrir pour la cause Naru. »' },
   pooorc:      { hp: 120, w: 70, h: 48, coin: 0, boss: true, title: 'MONSIEUR POOORC', sub: '« On m\'appelle MONSIEUR POOORC ! »' },
@@ -376,7 +376,7 @@ const EDEF = {
 const DIFFS = [
   { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1, dmg: 1, aggr: 1, bspd: 1, count: 1, price: 1 },
   { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.4, dmg: 1, aggr: 1.2, bspd: 1.15, count: 1.3, price: 1.2 },
-  { key: 'difficile', name: 'Lolap énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.8, dmg: 1.5, aggr: 1.4, bspd: 1.3, count: 1.6, price: 1.4 },
+  { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.8, dmg: 1.5, aggr: 1.4, bspd: 1.3, count: 1.6, price: 1.4 },
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
@@ -891,7 +891,7 @@ const LOU = {
     ['Pas grave. Je garde la bague.', 'Elle ira très bien à Biscuit.'],
     ['Je vois.', 'Je retourne en prems dans le chat. Comme d\'hab.', 'La porte, c\'est par là. Les poubelles aussi.'],
   ],
-  afterYes: ['On fera le vin d\'honneur à la BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « ma chérie » devant le chat ? Non ? Plus tard.', 'Lolap sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.'],
+  afterYes: ['On fera le vin d\'honneur à la BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « ma chérie » devant le chat ? Non ? Plus tard.', 'Lolaptite sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.'],
   afterNo: ['Les poubelles. N\'oublie pas.', 'Ça va, ça va. J\'ai l\'habitude d\'être seule en prems.', 'Je ne pleure pas, c\'est le lag.', 'Tu as raté le meilleur parti du Discord. Et de loin.'],
 };
 function louSay(seq) { const l = room.lou; l.queue = seq.slice(); l.cur = null; l.t = 0; l.idleT = rand(7, 10); }
@@ -1774,7 +1774,7 @@ function updateEnemy(e, dt) {
       break;
     }
     case 'zato': bossZato(e, dt, F); break;
-    case 'lolap': bossLolap(e, dt, F); break;
+    case 'lolap': bossLolaptite(e, dt, F); break;
     case 'leviathan': bossLeviathan(e, dt); break;
     case 'julien': bossJulien(e, dt, F); break;
     case 'pooorc': bossPooorc(e, dt, F); break;
@@ -1838,8 +1838,8 @@ function bossZato(e, dt, F) {
   e.dir = Math.sign(px - ex) || 1;
 }
 
-// --- Boss 1 : Lolap énervée ---
-function bossLolap(e, dt, F) {
+// --- Boss 1 : Lolaptite énervée ---
+function bossLolaptite(e, dt, F) {
   const px = cx(P), ex = cx(e);
   const rage = e.hp < e.maxHp / 2;
   if (rage && !e.raged) { e.raged = true; e.say = 'MODE MODO ACTIVÉ'; e.sayLife = 2; chat('il l\'a énervée...', 'VinsGecko'); }
