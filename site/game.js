@@ -463,7 +463,7 @@ function drawVolume() {
 let state = 'title';
 let runTime = 0;
 let P, room, floorIdx, fmap, cell, pendingMove, retard, familiars, allies, rescued, kills, chatLog, chatTimer;
-let potiQueue = [], levels = [LEVELS[0]];
+let potiQueue = [], levels = [LEVELS[0]], premsFloor = 0;
 let RC = COLS, RW = W, camX = 0; // largeur de la salle courante (cases / px) et caméra
 let zaps = [];
 // --- figurines de VinsGecko : posées au sol, elles tirent toutes seules quelques secondes ---
@@ -508,7 +508,7 @@ function newPlayer() {
     speed: 250, dmg: 3.5, rate: 1, fireDelay: 0.36, fireCd: 0, weapon: 'shuriken', rarity: 0, perks: [], companions: [],
     slowShots: false, dashDmg: false, retardMul: 1,
     maxJumps: 1, jumps: 0, maxDashes: 1, dashes: 1, dashT: 0, dashCd: 0,
-    coins: 0, coinBonus: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
+    coins: 0, keys: 0, coinBonus: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
     shootDir: { x: 1, y: 0 }, swimCd: 0, dropT: 0, silence: 0,
   };
 }
@@ -518,6 +518,7 @@ function startGame() {
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
   potiQueue = shuffle([...POTICHATS]); zatoPool = []; zatoBeaten = false;
   levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
+  premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   runTime = 0; entry = null;
   chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = [];
   banner = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
@@ -530,10 +531,10 @@ function startGame() {
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
 // Portes à gauche/droite (au sol), trappes dans le sol (on descend avec S) et ouvertures au plafond
 // (on y monte par un escalier de plateformes). Plusieurs chemins mènent au boss ; on peut revenir en arrière.
-const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12;
+const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 3, CHESTS_PER_FLOOR = 3;
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
-const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
+const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
 const neighbor = (c, d) => fmap.cells[ckey(c.x + DIRS[d][0], c.y + DIRS[d][1])];
 function mapDistances(cells, start) {
   for (const c of Object.values(cells)) c.d = Infinity;
@@ -560,8 +561,12 @@ function genFloorMap() {
     const boss = ends[0]; boss.type = 'boss';
     // lieux clés : de préférence au bout des branches
     const pool = ends.slice(1).concat(shuffle(list.filter(c => c !== start && c !== boss && !ends.includes(c) && c.d >= 2)));
-    ['shop', 'treasure', 'naroue'].forEach((t, i) => { if (pool[i]) pool[i].type = t; });
+    ['shop', 'treasure', 'naroue', 'cles', ...(floorIdx === premsFloor ? ['prems'] : [])].forEach((t, i) => { if (pool[i]) pool[i].type = t; });
     start.type = 'start';
+    // coffres et cages : seulement dans quelques salles de combat (pas une cage par salle)
+    const fights = shuffle(list.filter(c => c.type === 'combat'));
+    fights.slice(0, CAGES_PER_FLOOR).forEach(c => { c.cage = true; });
+    shuffle(fights.slice()).slice(0, CHESTS_PER_FLOOR).forEach(c => { c.chest = true; });
     // boucles : quelques passages en plus entre salles voisines (jamais vers le boss) = plusieurs chemins
     for (const c of list) for (const d of ['R', 'D']) {
       const n = cells[ckey(c.x + DIRS[d][0], c.y + DIRS[d][1])];
@@ -611,11 +616,13 @@ function enterRoom(from) {
   fade = firstVisit ? 0.8 : 0.5; P.inv = Math.max(P.inv, 1);
   room.enemies.forEach(e => { if (e.boss) e.t = 2.2; });
   if (room.npc) zatoGreet();
+  if (room.lou && firstVisit) louEnter();
   if (room.type === 'boss' && room.enemies.some(e => e.boss)) {
     const d = EDEF[LV().boss];
     showBanner(d.title, d.sub, '#ff5c5c');
     chat(pick(['BOSS !!', 'oh non', 'on y croit', 'GL Naru', 'je sens le !honteux arriver']));
   } else if (firstVisit && room.type === 'treasure') chat(pick(['oh une salle au trésor', 'LOOT', 'ça brille là-dedans']));
+  else if (firstVisit && room.type === 'cles') chat(pick(['une clé !', 'le serrurier est passé', 'va falloir trouver un coffre']));
 }
 const WATER = () => !!LV().water;
 
@@ -636,7 +643,7 @@ function genRoom(type, F, c) {
   if (doors.D) {
     for (let t = 0; t < 30; t++) { down = type === 'combat' ? randi(12, RC - 16) : side(); if (up === null || Math.abs(down - up) >= 9) break; }
   }
-  const r = { type, cols: RC, grid: g, blackout: 0, open: type !== 'combat' && type !== 'boss', enemies: [], cages: [], plants: [], pickups: [],
+  const r = { type, cols: RC, grid: g, blackout: 0, open: type !== 'combat' && type !== 'boss', enemies: [], cages: [], chests: [], plants: [], pickups: [],
     pedestals: [], wheel: null, npc: null, hazards: [], ball: null, cleared: false, deco: [], up, down, portal: null };
   const nearDoor = x => (up !== null && x >= up - 6 && x <= up + 8) || (down !== null && x >= down - 2 && x <= down + 5);
 
@@ -677,7 +684,8 @@ function genRoom(type, F, c) {
       const e = spawnEnemy(r, roster[i] || pick(F.enemies));
       if (e.type === 'mouche') for (let k = 0; k < 2; k++) spawnEnemy(r, 'mouche', clamp(e.x + rand(-30, 30), 40, RW - 60), clamp(e.y + rand(-30, 30), 40, H - 80)); // un essaim
     }
-    placeCage(r);
+    if (c.cage) placeCage(r);
+    if (c.chest) placeChest(r, nearDoor);
     for (let i = 0; i < randi(0, 2); i++) {
       const px = randi(12, RC - 12);
       if (gh[px] > 0) r.plants.push({ x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
@@ -704,6 +712,12 @@ function genRoom(type, F, c) {
       sale(W / 2 - 150, o1.k, 20 * D().price * (1 + floorIdx * 0.25), o1.rar, o1.up);
       sale(W / 2 + 170, 'gaspacho', 8 + floorIdx * 2);
       sale(W / 2 + 280, o2.k, 26 * D().price * (1 + floorIdx * 0.25), o2.rar, o2.up);
+    } else if (type === 'prems') {
+      r.open = false; r.locked = true; // tout se verrouille : il faut choisir
+      r.lou = { x: W / 2 - 160, y: (ROWS - 1) * TILE, queue: [], cur: null, t: 0, idleT: 9, choice: null };
+      const pd = makePedestal(W / 2 + 25, (ROWS - 1) * TILE, 'bague', 0); pd.ring = ringRoll(); pd.cushion = true; r.pedestals.push(pd);
+    } else if (type === 'cles') {
+      r.pedestals.push(makePedestal(W / 2 - 15, (ROWS - 1) * TILE, 'cle', 0));
     } else if (type === 'naroue') {
       r.wheel = { x: W / 2, y: 250, rad: 110, ang: 0, spd: 0, used: false, result: null, done: false };
     }
@@ -756,6 +770,170 @@ function placeCage(r) {
   const pc = potiQueue.shift(); if (!pc) return; // chaque potichat n'est libérable qu'une fois par partie
   const s = freeSpot(r);
   r.cages.push({ x: s.x, y: s.y - 30, w: 30, h: 30, hp: 1, name: pc.name, col: pc.col, poti: pc });
+}
+
+// --- COFFRES : s'ouvrent avec une clé (troll, Naroue ou salle de la clé) ---
+function placeChest(r, nearDoor) {
+  for (let t = 0; t < 60; t++) {
+    const s = freeSpot(r, true);
+    if (nearDoor(Math.floor(s.x / TILE)) || nearDoor(Math.floor(s.x / TILE) + 1)) continue; // ni sur l'escalier ni près de la trappe
+    const ch = { x: s.x - 2, y: s.y - 26, w: 34, h: 26, opened: false, seen: false };
+    if (!r.cages.some(c => overlap(c, { x: ch.x - 20, y: ch.y - 20, w: ch.w + 40, h: ch.h + 40 }))) { r.chests.push(ch); return; }
+  }
+}
+// power-ups des coffres : un petit boost de stats
+const BOOSTS = [
+  { label: '+½ Attaque', col: '#ff7675', fx: () => { P.dmg += 0.6; return `Dégâts : ${playerDmg().toFixed(1)}`; } },
+  { label: '+1 Cœur', col: '#ff8ad8', fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
+  { label: '+Vitesse', col: '#74b9ff', fx: () => { P.speed += 30; return `Vitesse : ${P.speed}`; } },
+  { label: '+Cadence', col: '#ffeaa7', fx: () => { P.rate *= 0.9; return `Cadence de tir : ${Math.round(100 / P.rate)} %`; } },
+  { label: '+1 Dash', col: '#ff9f1c', fx: () => { P.maxDashes++; P.dashes++; return `Dashs : ${P.maxDashes}`; } },
+];
+function openChest(ch) {
+  P.keys--; ch.opened = true; shake = 5; rumble(150, 0.5);
+  const x = ch.x + ch.w / 2, y = ch.y;
+  burst(x, y + 6, '#f9ca24', 26, 260);
+  const r = Math.random();
+  if (r < 0.2 && potiQueue.length) { // un potichat caché dans le coffre
+    const pc = potiQueue.shift();
+    freeCage({ x: x - 15, y: y - 20, poti: pc });
+    chat(pick(['il était dans le coffre ??', 'qui enferme un potichat dans un coffre', 'surprise !']));
+  } else if (r < 0.55) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
+    const o = weaponOffer(), pd = makePedestal(x - 15, ch.y + 6, o.k, 0, o.rar);
+    pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
+    floatText(x, y - 20, 'Une arme ' + RAR(o.rar).name + ' !', RAR(o.rar).col, 15);
+    chat(pick(CHAT_ITEM));
+  } else {
+    const b = pick(BOOSTS), sub = b.fx();
+    showBanner('Coffre : ' + b.label, sub, b.col, 4);
+    floatText(x, y - 20, b.label, b.col, 18);
+    chat(pick(['petit boost', 'ça se prend', 'le coffre a parlé']));
+  }
+}
+function drawChest(ch) {
+  const x = ch.x, y = ch.y, w = ch.w, h = ch.h;
+  ctx.fillStyle = '#7a4a1e'; ctx.fillRect(x, y + 8, w, h - 8);
+  ctx.fillStyle = '#f9ca24'; ctx.fillRect(x, y + 14, w, 3); ctx.fillRect(x + 3, y + 8, 3, h - 8); ctx.fillRect(x + w - 6, y + 8, 3, h - 8);
+  if (ch.opened) {
+    ctx.fillStyle = '#2b1608'; ctx.fillRect(x + 3, y + 6, w - 6, 5);
+    ctx.fillStyle = '#5c3613'; ctx.fillRect(x, y - 6, w, 8); // couvercle ouvert, rabattu vers l'arrière
+  } else {
+    ctx.fillStyle = '#8f5a26'; ctx.beginPath(); ctx.roundRect(x, y, w, 10, [6, 6, 0, 0]); ctx.fill();
+    ctx.fillStyle = '#f9ca24'; ctx.fillRect(x + w / 2 - 4, y + 6, 8, 9);
+    ctx.fillStyle = '#2b1608'; ctx.fillRect(x + w / 2 - 1, y + 9, 2, 4);
+    if (Math.sin(time * 3 + x) > 0.85) { ctx.fillStyle = '#fff6c4'; ctx.fillRect(x + 6 + (x % 20), y + 2, 3, 3); }
+  }
+}
+function drawKey(x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = '#f9ca24'; ctx.fillStyle = '#f9ca24'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(-6, 0, 4.5, 0, 7); ctx.stroke();
+  ctx.fillRect(-2, -1.5, 13, 3); ctx.fillRect(7, 1, 2.5, 4); ctx.fillRect(3.5, 1, 2.5, 3);
+  ctx.restore();
+}
+
+// --- LOU PREMS : toujours en prems dans le chat… et aujourd'hui, en prems pour la demande ---
+// La bague : un bonus et un malus tirés au hasard, de même poids (tier) pour que ce soit équitable.
+const RING_BONUS = [
+  { tier: 2, desc: '+1 Attaque', fx: () => { P.dmg += 1; } },
+  { tier: 2, desc: '+1 cœur max', fx: () => { P.maxHp += 2; P.hp += 2; } },
+  { tier: 2, desc: 'cadence +18 %', fx: () => { P.rate *= 0.85; } },
+  { tier: 1, desc: '+40 vitesse', fx: () => { P.speed += 40; } },
+  { tier: 1, desc: '+1 dash', fx: () => { P.maxDashes++; P.dashes++; } },
+  { tier: 1, desc: '+2 clés (cadeau de mariage)', fx: () => { P.keys += 2; } },
+];
+const RING_MALUS = [
+  { tier: 2, desc: '−1 cœur max', ok: () => P.maxHp > 4, fx: () => { P.maxHp -= 2; P.hp = Math.min(P.hp, P.maxHp); } },
+  { tier: 2, desc: '−0,8 Attaque', ok: () => P.dmg > 2.5, fx: () => { P.dmg -= 0.8; } },
+  { tier: 2, desc: 'cadence −15 % (la bague est lourde)', fx: () => { P.rate *= 1.18; } },
+  { tier: 1, desc: '−35 vitesse', ok: () => P.speed > 200, fx: () => { P.speed -= 35; } },
+  { tier: 1, desc: '+45 min de retard (préparatifs)', fx: () => { retard += 45; } },
+  { tier: 1, desc: 'Zato facture le traiteur : −15 Narouuuz', fx: () => { P.coins = Math.max(0, P.coins - 15); } },
+];
+function ringRoll() {
+  const bonus = pick(RING_BONUS);
+  const ok = RING_MALUS.filter(m => m.tier === bonus.tier && (!m.ok || m.ok()));
+  return { bonus, malus: pick(ok.length ? ok : RING_MALUS.filter(m => m.tier === bonus.tier)) };
+}
+const LOU = {
+  intro: [
+    ['Naru… Enfin. Je t\'attendais.', 'Tu sais que je suis toujours en prems dans le chat ?', 'Aujourd\'hui aussi, je suis en prems.', '*pose un genou à terre* Naru… tu veux bien prendre cette bague ?'],
+    ['Prems !', '…pardon, réflexe.', 'Naru, ça fait des lives et des lives que je dis « prems ».', 'Aujourd\'hui, je veux dire « oui ». Enfin, que TU dises oui. Prends la bague ?'],
+    ['Les portes sont fermées. C\'est normal. C\'est romantique.', 'J\'ai tout organisé sur le Discord. Même un salon #mariage.', 'Alors… cette bague, tu la prends ?'],
+  ],
+  wait: [
+    'Prends ton temps. Nindô n°6. Mais pas 45 minutes, hein.',
+    'Le chat retient son souffle. Enfin, le chat spamme. Mais avec émotion.',
+    'J\'ai répété devant le miroir. Prems à chaque fois.',
+    'Bonus, malus… c\'est ça, le mariage. Pour le meilleur et pour le pire.',
+    'Les portes ne s\'ouvriront pas toutes seules. Je les ai fermées à clé. Une clé que tu n\'as pas.',
+    'Zato m\'a fait un prix sur la bague. Enfin, « un prix ».',
+  ],
+  yes: [
+    ['OUI ?! Le chat, vous avez vu ?!', 'Je réserve la salle. Le Narubar, évidemment.', 'Prems sur le premier slow.'],
+    ['Il a pris la bague ! C\'est un oui. C\'est juridiquement un oui.', 'Pas de retour chez Zato, hein. Ni repris, ni échangé.'],
+    ['Je savais que tu dirais oui.', 'J\'ai déjà commandé le gâteau. Et des chocolatines.', '…des pains au chocolat. Ne me bannissez pas le jour de mon mariage.'],
+    ['Pour le meilleur…', '…et pour le malus.', 'Allez, va finir ton live. Je t\'attends à la BFO. En prems.'],
+  ],
+  no: [
+    ['Ah. D\'accord.', 'N\'oublie pas de sortir les poubelles en partant.'],
+    ['C\'est un non ?', '…', 'Tu sortiras les poubelles en partant. Et le recyclage aussi.'],
+    ['Pas grave. Je garde la bague.', 'Elle ira très bien à Biscuit.'],
+    ['Je vois.', 'Je retourne en prems dans le chat. Comme d\'hab.', 'La porte, c\'est par là. Les poubelles aussi.'],
+  ],
+  afterYes: ['On fera le vin d\'honneur à la BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « chéri·e » devant le chat ? Non ? Plus tard.', 'Lolap sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.'],
+  afterNo: ['Les poubelles. N\'oublie pas.', 'Ça va, ça va. J\'ai l\'habitude d\'être seul·e en prems.', 'Je ne pleure pas, c\'est le lag.', 'Tu as raté le meilleur parti du Discord. Et de loin.'],
+};
+function louSay(seq) { const l = room.lou; l.queue = seq.slice(); l.cur = null; l.t = 0; l.idleT = rand(7, 10); }
+function louEnter() {
+  showBanner('LOU PREMS', '« Toujours en prems dans le chat. Aujourd\'hui, en prems pour la demande. »', '#ff6b9a', 4);
+  chat('PREMS', 'Lou Prems'); chat(pick(['oh non c\'est pas ce que je pense ?', 'il se passe quoi là', 'LES PORTES SONT FERMÉES']));
+  louSay(pick(LOU.intro)); room.lou.t = 1.2;
+}
+function louChoice(pd, yes) {
+  const l = room.lou; if (!l || l.choice) return;
+  l.choice = yes ? 'yes' : 'no'; pd.taken = true; room.locked = false; // refusée : Lou Prems la remet dans sa poche room.open = true; room.cleared = true;
+  if (yes) {
+    const r = pd.ring; r.bonus.fx(); r.malus.fx(); P.ring = { bonus: r.bonus, malus: r.malus }; stats.items++;
+    burst(cx(P), cy(P), '#ff9ff3', 40, 300); shake = 6; rumble(300, 0.6);
+    for (let i = 0; i < 12; i++) particles.push({ x: rand(camX, camX + W), y: rand(-20, 60), vx: rand(-40, 40), vy: rand(80, 200), life: 3, max: 3, col: pick(['#ff6b9a', '#fff', '#ffd93d', '#ff9ff3']), size: 5 });
+    showBanner('Fiancé·e·s !', `Bague de Lou Prems — Bonus : ${r.bonus.desc}  ·  Malus : ${r.malus.desc}`, '#ff9ff3', 6);
+    louSay(pick(LOU.yes));
+    chat('FÉLICITATIONS', 'Lolaptite'); chat(pick(['vive les mariés', 'je pleure', 'qui est le témoin ?', 'c\'est de toute beauté']), 'VinsGecko'); chat('je vous fais un prix pour la noce', 'Zato');
+  } else {
+    showBanner('Bague laissée', 'Lou Prems encaisse… plus ou moins.', '#b2bec3', 4);
+    louSay(pick(LOU.no));
+    chat(pick(['OUCH', 'F', 'le râteau en direct', '!honteux']), 'Julien'); chat('les poubelles KEKW', 'Tonewa2020');
+  }
+  floatText(cx(P), P.y - 40, 'Portes ouvertes', '#7bed9f', 14);
+}
+function updateLou(dt) {
+  const l = room.lou; if (!l) return;
+  l.t -= dt;
+  if (l.t <= 0) {
+    if (l.queue.length) { l.cur = l.queue.shift(); l.t = clamp(l.cur.length * 0.065, 2.4, 4.8); }
+    else l.cur = null;
+  }
+  if (!l.cur && !l.queue.length) {
+    l.idleT -= dt;
+    if (l.idleT <= 0) louSay([pick(l.choice === 'yes' ? LOU.afterYes : l.choice === 'no' ? LOU.afterNo : LOU.wait)]);
+  }
+}
+function drawLou(l) {
+  const x = l.x, by = l.y, kneel = !l.choice, sad = l.choice === 'no';
+  ctx.save();
+  // costume, à genoux tant que Naru n'a pas répondu
+  ctx.fillStyle = '#2d3436';
+  if (kneel) { ctx.fillRect(x - 11, by - 34, 22, 20); ctx.fillRect(x - 11, by - 14, 10, 14); ctx.fillRect(x + 1, by - 14, 20, 8); ctx.fillRect(x + 13, by - 8, 8, 8); }
+  else { ctx.fillRect(x - 11, by - 46, 22, 26); ctx.fillRect(x - 10, by - 20, 8, 20); ctx.fillRect(x + 2, by - 20, 8, 20); }
+  const hy = kneel ? by - 46 : by - 58;
+  ctx.fillStyle = '#ff6b9a'; ctx.beginPath(); ctx.moveTo(x - 6, hy + 14); ctx.lineTo(x + 6, hy + 14); ctx.lineTo(x, hy + 22); ctx.fill(); // nœud pap'
+  drawCatHead(x, hy, 15, '#c39bd3', { sleep: sad });
+  if (l.choice === 'yes') for (let i = 0; i < 3; i++) { const a = time * 2 + i * 2.1; ctx.fillStyle = '#ff6b9a'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', x + Math.cos(a) * 26, hy - 10 + Math.sin(a) * 10); }
+  if (sad) { ctx.fillStyle = '#74b9ff'; ctx.beginPath(); ctx.ellipse(x - 6, hy + 4 + (time * 18) % 10, 1.8, 2.8, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lou Prems', x, hy - 22);
+  ctx.restore();
+  if (l.cur) drawSpeech(x, hy - 30, l.cur, '#ffe3f1');
 }
 
 // ---------- fond ----------
@@ -1164,6 +1342,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (e.hp <= 0 && !e.dead) killEnemy(e);
 }
 
+const KEY_DROP = 0.05; // chance qu'un troll lâche une clé
 function killEnemy(e) {
   e.dead = true; kills++;
   burst(cx(e), cy(e), e.boss ? '#ffd93d' : '#c77dff', e.boss ? 60 : 14, e.boss ? 400 : 220, e.boss ? 7 : 4);
@@ -1180,6 +1359,7 @@ function killEnemy(e) {
     if (best) { const a = Math.atan2(cy(best) - cy(e), cx(best) - cx(e)); bullets.push({ x: cx(e), y: cy(e), vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: playerDmg() * 1.5, r: 8, life: 1.5, rot: 0, hits: new Set(), ally: true, meme: true, homing: true, txt: pick(['KEKW', 'sip', 'mouais', 'POG', 'BÈÈH']) }); }
   }
   if (!e.boss && Math.random() < 0.06) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0 });
+  if (!e.boss && e.type !== 'patch' && e.type !== 'mouche' && Math.random() < KEY_DROP) { room.pickups.push({ kind: 'key', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -260, w: 18, h: 12, t: 0 }); chat(pick(['il a lâché une clé', 'une clé !!', 'ramasse la clé'])); }
   if (e.boss) {
     shake = 20; rumble(450, 1);
     showBanner('BOSS VAINCU !', pick(['Câlin de réconciliation.', 'Le chat explose de joie.', 'POGGERS dans le chat.']), '#ffd93d');
@@ -1973,6 +2153,7 @@ function update(dt) {
     if (d < 22 && p.t > 0.25) {
       if (p.kind === 'coin') { P.coins++; p.dead = true; floatText(p.x, p.y - 10, '+1 Narouuuz', '#ffd93d', 11); }
       else if (p.kind === 'heart' && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + 2); p.dead = true; floatText(p.x, p.y - 10, '+1 ♥', '#ff6b9a'); }
+      else if (p.kind === 'key') { P.keys++; p.dead = true; floatText(p.x, p.y - 10, '+1 clé', '#f9ca24', 14); }
     }
   }
   room.pickups = room.pickups.filter(p => !p.dead && p.y < H + 40);
@@ -1999,6 +2180,7 @@ function update(dt) {
       if (pd.sell >= SELL_TIME) { sellWeapon(pd); continue; }
     }
     // les armes s'échangent avec E (comme la plante) ; soins et compagnons gratuits restent automatiques
+    if (pd.item === 'bague') { if (interact) louChoice(pd, true); else if (hit('KeyR')) louChoice(pd, false); continue; }
     if ((pd.price === 0 && !WEAPONS[pd.item]) || interact) {
       if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([pick(ZATO.broke)]); } continue; }
       if (pd.price > 0 && room.npc) zatoSay([pick(ZATO.buy)]);
@@ -2008,6 +2190,11 @@ function update(dt) {
   }
   for (const c of room.cages) if (overlap(P, { x: c.x - 6, y: c.y - 6, w: c.w + 12, h: c.h + 12 })) { c.hp = 0; freeCage(c); }
   room.cages = room.cages.filter(c => c.hp > 0);
+  for (const ch of room.chests) {
+    if (ch.opened || !interact || !overlap(P, ch)) continue;
+    if (P.keys > 0) openChest(ch);
+    else { floatText(ch.x + ch.w / 2, ch.y - 20, 'Il faut une clé', '#ff7675'); chat(pick(['t\'as pas de clé KEKW', 'va chercher une clé', 'le coffre est fermé, Naru'])); }
+  }
   if (room.npc) {
     const n = room.npc, near = dist(cx(P), cy(P), cx(n), cy(n));
     if (interact && near < 80) zatoNext();
@@ -2018,6 +2205,7 @@ function update(dt) {
     }
     if (!n.cur && !n.queue.length) { n.idleT -= dt; if (n.idleT <= 0 && near < 320) zatoNext(); }
   }
+  updateLou(dt);
   updateWheel(dt, interact);
 
   // ouverture de la porte
@@ -2026,7 +2214,7 @@ function update(dt) {
     showBanner('Libère le potichat !', 'Passe devant sa cage — les portes restent fermées sans lui', '#ffd93d');
     chat(pick(['et le potichat là ??', 'LIBÈRE-LE', 'on laisse personne derrière']), 'Lolaptite');
   }
-  if (!room.open && room.enemies.length === 0 && room.cages.length === 0) {
+  if (!room.open && !room.locked && room.enemies.length === 0 && room.cages.length === 0) {
     room.open = true; room.cleared = true;
     if (P.chef && room.type === 'combat' && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Chef à domicile)', '#e67e22', 13); }
     if (room.type !== 'boss') { chat(pick(CHAT_CLEAR)); floatText(cx(P), P.y - 40, 'Portes ouvertes', '#7bed9f', 14); }
@@ -2082,6 +2270,7 @@ function sellWeapon(pd) {
 
 function takePedestal(pd) {
   const k = pd.item;
+  if (k === 'cle') { pd.taken = true; P.keys++; showBanner('Une clé !', 'Elle ouvre un coffre (un par clé) : arme, power-up… ou un potichat caché.', '#f9ca24', 4.5); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
   if (k === 'gaspacho') { pd.taken = true; P.hp = P.maxHp; showBanner('Gaspacho d\'Acres', 'Soin complet. Mnom mnom mnom.', '#ff6b6b'); return; }
   if (COMPANIONS[k]) {
     pd.taken = true; P.companions.push(k); addFamiliar(k);
@@ -2107,15 +2296,22 @@ function takePedestal(pd) {
 }
 
 // --- LA NAROUE : boosts de stats (ou malus) ---
+// autant de cases positives que négatives (sauf avec cocoline99, qui triche) ; bonus et malus alternent
 const WHEEL = [
   { label: '+1 Attaque', col: '#ff7675', good: true, fx: () => { const o = P.dmg; P.dmg += 1; return `Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
-  { label: '+1 Cœur', col: '#ff8ad8', good: true, fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
-  { label: '+Vitesse', col: '#74b9ff', good: true, fx: () => { const o = P.speed; P.speed += 40; return `Vitesse : ${o} → ${P.speed}`; } },
-  { label: '+Cadence', col: '#ffeaa7', good: true, fx: () => { P.rate *= 0.85; return `Cadence de tir : ${Math.round(100 / P.rate)} %`; } },
   { label: '200 pompes', col: '#636e72', good: false, fx: () => { P.freeze = 3; chat('ALLEZ LES POMPES', 'Lolaptite'); return 'Malus : Naru est immobilisé 3 secondes.'; } },
-  { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { P.hp = P.maxHp; chat('câlin collectif !!', 'Lolaptite'); return 'Câlin collectif : toute ta vie est restaurée.'; } },
+  { label: '+1 Cœur', col: '#ff8ad8', good: true, fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
+  { label: 'Batterie 1 %', col: '#2d3436', good: false, fx: () => { P.hp = Math.max(1, P.hp - 2); chat('il a 1% de vie comme son tel', 'Julien'); return 'Malus : −1 cœur. Le chargeur est resté au Narubar.'; } },
+  { label: '+Vitesse', col: '#74b9ff', good: true, fx: () => { const o = P.speed; P.speed += 40; return `Vitesse : ${o} → ${P.speed}`; } },
   { label: 'Spoilers !', col: '#6c5ce7', good: false, fx: () => { room.open = false; for (let k = 0; k < 3; k++) spawnEnemy(room, 'spoileur'); chat('PAS DE SPOIL', 'Zato'); return 'Malus : 3 Spoileurs débarquent.'; } },
+  { label: '+Cadence', col: '#ffeaa7', good: true, fx: () => { P.rate *= 0.85; return `Cadence de tir : ${Math.round(100 / P.rate)} %`; } },
+  { label: 'Taxe Zato', col: '#b8860b', good: false, fx: () => { const t = Math.ceil(P.coins / 2); P.coins -= t; chat('je prends ma commission', 'Zato'); return t ? `Malus : Zato prélève ${t} Narouuuz (la moitié).` : 'Malus : Zato voulait la moitié de tes Narouuuz… tu n\'en as pas. Il note ça dans son carnet.'; } },
+  { label: 'Clé', col: '#f9ca24', good: true, fx: () => { P.keys++; chat('une clé !! trouve le coffre', 'VinsGecko'); return 'Une clé de coffre ! Elle ouvre un coffre de ton choix.'; } },
+  { label: 'Lag', col: '#4b4b5e', good: false, fx: () => { const o = P.speed; P.speed = Math.max(170, P.speed - 25); return `Malus : ping 999. Vitesse : ${o} → ${P.speed}`; } },
+  { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { P.hp = P.maxHp; chat('câlin collectif !!', 'Lolaptite'); return 'Câlin collectif : toute ta vie est restaurée.'; } },
+  { label: 'Patch de nerf', col: '#a4b0be', good: false, fx: () => { const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
   { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.speed += 20; P.skin = 'narudjette'; P.invulnTime = 1.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, +vitesse, invincibilité prolongée.'; } },
+  { label: '+30 min', col: '#d63031', good: false, fx: () => { retard += 30; chat('il arrive quand ?'); return 'Malus : quart d\'heure béarnais ×2. Retard +30 min.'; } },
 ];
 function updateWheel(dt, interact) {
   const w = room.wheel; if (!w) return;
@@ -2129,7 +2325,7 @@ function updateWheel(dt, interact) {
       const seg = Math.PI * 2 / WHEEL.length;
       let a = ((-Math.PI / 2 - w.ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
       let i = Math.floor(a / seg) % WHEEL.length, cheat = false;
-      if (P.noMalus && !WHEEL[i].good) { cheat = true; while (!WHEEL[i].good) i = (i + 1) % WHEEL.length; w.ang -= seg; }
+      if (P.noMalus && !WHEEL[i].good) { cheat = true; while (!WHEEL[i].good) { i = (i + 1) % WHEEL.length; w.ang -= seg; } } // l'aiguille montre bien la case gagnante
       w.result = WHEEL[i].label;
       const sub = WHEEL[i].fx();
       showBanner('La Naroue : ' + WHEEL[i].label, (cheat ? 'cocoline99 a triché : relance ! ' : '') + sub, WHEEL[i].col, 5);
@@ -2700,9 +2896,16 @@ function drawRoomStuff() {
     ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(c.name, c.x + 15, c.y - 4);
     if (c.x + 15 > camX && c.x + 15 < camX + W && (Math.sin(time * 3 + c.x) > 0.7 || (room.enemies.length === 0 && Math.sin(time * 6) > 0))) drawBubble(c.x + 15, c.y - 14, 'à l\'aide !');
   }
+  // coffres
+  for (const ch of room.chests) {
+    drawChest(ch);
+    if (ch.x + ch.w > camX && ch.x < camX + W) ch.seen = true;
+    if (!ch.opened && overlap(P, ch)) drawBubble(ch.x + ch.w / 2, ch.y - 12, P.keys ? `[${K('act')}] Ouvrir le coffre (${P.keys} clé${P.keys > 1 ? 's' : ''})` : 'Coffre verrouillé : il faut une clé', P.keys ? '#fff7d1' : '#ffd6d6');
+  }
   // piédestaux
   for (const pd of room.pedestals) {
-    ctx.fillStyle = '#636e72'; ctx.fillRect(pd.x - 4, pd.y + 22, pd.w + 8, 18); ctx.fillStyle = '#b2bec3'; ctx.fillRect(pd.x - 6, pd.y + 20, pd.w + 12, 5);
+    if (pd.cushion) { ctx.fillStyle = '#8e44ad'; ctx.fillRect(pd.x + 3, pd.y + 26, 24, 14); ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.ellipse(pd.x + 15, pd.y + 25, 17, 6, 0, 0, 7); ctx.fill(); }
+    else if (!pd.chest) { ctx.fillStyle = '#636e72'; ctx.fillRect(pd.x - 4, pd.y + 22, pd.w + 8, 18); ctx.fillStyle = '#b2bec3'; ctx.fillRect(pd.x - 6, pd.y + 20, pd.w + 12, 5); }
     if (pd.taken) continue;
     const by = pd.y + Math.sin(time * 3 + pd.bob) * 4;
     drawItemIcon(pd.item, pd.x + 15, by + 4, WEAPONS[pd.item] ? pd.rar : null);
@@ -2712,6 +2915,13 @@ function drawRoomStuff() {
         ctx.fillText(pd.price + ' ¤', pd.x + 30, pd.y + 56);
         ctx.fillStyle = '#aaa'; ctx.fillText(pd.full, pd.x + 4, pd.y + 56); ctx.fillStyle = '#ff4757'; ctx.fillRect(pd.x - 6, pd.y + 51, 20, 2);
       } else ctx.fillText(pd.price + ' ¤', pd.x + 15, pd.y + 56);
+    }
+    if (pd.item === 'bague') {
+      if (overlap(P, pd)) {
+        drawSpeech(pd.x + 15, pd.y - 12, `💍 Bonus : ${pd.ring.bonus.desc}  ·  Malus : ${pd.ring.malus.desc}`, '#ffe3f1', 300);
+        drawBubble(pd.x + 15, pd.y - 82, `[${K('act')}] Prendre la bague    [${K('sell')}] La laisser`, '#fff7d1');
+      }
+      continue;
     }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
@@ -2728,6 +2938,7 @@ function drawRoomStuff() {
   }
   if (room.down !== null && room.open && P.onGround && cx(P) > room.down * TILE && cx(P) < (room.down + 4) * TILE)
     drawBubble(cx(P), P.y - 20, `[${K('down')}] Descendre par la trappe`, '#fff7d1');
+  if (room.lou) drawLou(room.lou);
   // PNJ Zato
   if (room.npc) {
     const n = room.npc, x = cx(n), by = n.y + n.h;
@@ -2754,7 +2965,8 @@ function drawRoomStuff() {
     if (p.kind === 'coin') {
       ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 6 * Math.abs(Math.cos(time * 5 + p.x)) + 1, 6, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#e1a100'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', p.x, p.y + 3);
-    } else drawHeart(p.x - 7, p.y - 6, 14, 1);
+    } else if (p.kind === 'key') drawKey(p.x, p.y + Math.sin(time * 4 + p.x) * 2);
+    else drawHeart(p.x - 7, p.y - 6, 14, 1);
   }
 }
 
@@ -2776,6 +2988,8 @@ function drawZato(x, by, s, o = {}) {
 
 function itemInfo(k) {
   if (k === 'gaspacho') return { name: 'Gaspacho d\'Acres', icon: '🍅', col: '#ff6b6b', kind: 'Soin' };
+  if (k === 'bague') return { name: 'Bague de fiançailles', icon: '💍', col: '#ff9ff3', kind: 'Bague' };
+  if (k === 'cle') return { name: 'Clé de coffre', icon: '🗝️', col: '#f9ca24', kind: 'Clé' };
   if (COMPANIONS[k]) return Object.assign({ kind: 'Compagnon' }, COMPANIONS[k]);
   return Object.assign({ kind: 'Arme' }, WEAPONS[k]);
 }
@@ -2796,13 +3010,14 @@ function drawItemIcon(k, x, y, rar = null) {
   ctx.restore();
 }
 
+const lum = h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
 function drawWheel(w) {
   const seg = Math.PI * 2 / WHEEL.length;
   ctx.save(); ctx.translate(w.x, w.y);
   ctx.fillStyle = '#5d4037'; ctx.fillRect(-8, w.rad - 10, 16, (ROWS - 1) * TILE - w.y - w.rad + 10);
   for (let i = 0; i < WHEEL.length; i++) {
     ctx.fillStyle = WHEEL[i].col; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, w.rad, w.ang + i * seg, w.ang + (i + 1) * seg); ctx.fill();
-    ctx.save(); ctx.rotate(w.ang + (i + 0.5) * seg); ctx.fillStyle = '#111'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'right'; ctx.fillText(WHEEL[i].label, w.rad - 8, 4); ctx.restore();
+    ctx.save(); ctx.rotate(w.ang + (i + 0.5) * seg); ctx.fillStyle = lum(WHEEL[i].col) < 0.45 ? '#fff' : '#111'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'right'; ctx.fillText(WHEEL[i].label, w.rad - 8, 4); ctx.restore();
   }
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, w.rad, 0, 7); ctx.stroke();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill();
@@ -2810,7 +3025,7 @@ function drawWheel(w) {
   ctx.fillStyle = '#ff2e2e'; ctx.beginPath(); ctx.moveTo(-12, -w.rad - 16); ctx.lineTo(12, -w.rad - 16); ctx.lineTo(0, -w.rad + 6); ctx.fill();
   ctx.restore();
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('LA NAROUE', w.x, 100);
-  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd'; ctx.fillText('Roue des stats : Attaque · Vie · Vitesse · Cadence… ou un malus', w.x, 120);
+  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd'; ctx.fillText('Une chance sur deux : boost de stats, clé… ou malus', w.x, 120);
   if (w.result && !w.spd) { ctx.font = 'bold 16px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('Résultat : ' + w.result, w.x, 395); }
 }
 
@@ -3023,6 +3238,7 @@ function drawHUD() {
   for (let i = 0; i < P.maxHp / 2; i++) { const v = clamp((P.hp - i * 2) / 2, 0, 1); drawHeart(14 + i * 22, 12, 18, v); }
   ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"';
   ctx.fillStyle = '#ffd93d'; ctx.fillText('¤ ' + P.coins + ' Narouuuz', 14, 50);
+  if (P.keys) { const kx = 24 + ctx.measureText('¤ ' + P.coins + ' Narouuuz').width; drawKey(kx + 8, 45, 0.9); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#f9ca24'; ctx.fillText('×' + P.keys, kx + 20, 50); }
   ctx.fillStyle = '#ffeaa7'; ctx.fillText('🐱 ' + rescued + (rescued > 1 ? ' potichats sauvés' : ' potichat sauvé'), 14, 68);
   // dashs
   for (let i = 0; i < P.maxDashes; i++) { ctx.fillStyle = i < P.dashes ? '#ff9f1c' : '#444'; ctx.fillRect(14 + i * 14, 76, 10, 5); }
@@ -3089,7 +3305,7 @@ function drawHUD() {
   if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60); }
 }
 
-const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', boss: '☠' };
+const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', prems: '♥', boss: '☠' };
 function drawMinimap() {
   const cs = Object.values(fmap.cells).filter(c => c.seen); if (!cs.length) return;
   const cw = 26, ch = 16, gap = 5, minX = Math.min(...cs.map(c => c.x)), maxX = Math.max(...cs.map(c => c.x)), minY = Math.min(...cs.map(c => c.y)), maxY = Math.max(...cs.map(c => c.y));
@@ -3108,6 +3324,10 @@ function drawMinimap() {
     if (ic) { ctx.fillStyle = here ? '#111' : ROOM_SIGN[c.type].col; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ic, px(c) + cw / 2, py(c) + 13); }
     else if (c.visited && c.room && !c.room.cleared && !here) { ctx.fillStyle = '#ff7675'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔', px(c) + cw / 2, py(c) + 12); }
     else if (!c.visited) { ctx.fillStyle = '#9a9ab0'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', px(c) + cw / 2, py(c) + 12); }
+    // rappels : coffre vu mais pas ouvert (en bas à gauche), clé oubliée (en bas à droite)
+    const R = c.room; if (!R || !c.visited) continue;
+    if (R.chests.some(ch => ch.seen && !ch.opened)) { const bx = px(c) - 3, by = py(c) + ch - 6; ctx.fillStyle = '#7a4a1e'; ctx.fillRect(bx, by, 10, 8); ctx.fillStyle = '#f9ca24'; ctx.fillRect(bx, by + 2, 10, 2); ctx.fillRect(bx + 4, by + 2, 2, 4); ctx.strokeStyle = '#111'; ctx.strokeRect(bx + 0.5, by + 0.5, 9, 7); }
+    if (R.pickups.some(p => p.kind === 'key' && !p.dead) || R.pedestals.some(pd => pd.item === 'cle' && !pd.taken)) drawKey(px(c) + cw - 2, py(c) + ch - 1, 0.55);
   }
   ctx.restore();
 }
@@ -3188,13 +3408,14 @@ function drawBuild() {
   // stats
   col(40, 170, '📊  STATS (la Naroue)', '#ff7675');
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
-  [`Dégâts : ${playerDmg().toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Vitesse : ${P.speed}`, `Cadence : ${Math.round(100 / P.rate)} %`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}`]
+  [`Dégâts : ${playerDmg().toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Vitesse : ${P.speed}`, `Cadence : ${Math.round(100 / P.rate)} %`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}`]
     .forEach((t, i) => ctx.fillText(t, 50, 194 + i * 19));
   // compagnons
   col(40, 310, '🐾  COMPAGNONS (boss)', '#f7a541');
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
   if (!P.companions.length) ctx.fillText('Aucun pour l\'instant. Bats un boss !', 50, 334);
   P.companions.forEach((k, i) => ctx.fillText(COMPANIONS[k].name + ' — ' + COMPANIONS[k].desc, 50, 334 + i * 19));
+  if (P.ring) { col(40, 400, '💍  BAGUE DE LOU PREMS', '#ff9ff3'); ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee'; ctx.fillText('Bonus : ' + P.ring.bonus.desc, 50, 424); ctx.fillText('Malus : ' + P.ring.malus.desc, 50, 443); }
   // potichats
   col(420, 90, `🐱  POTICHATS SAUVÉS : ${P.perks.length} (passifs)`, '#55efc4');
   if (!P.perks.length) { ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText('Passe devant une cage pour libérer un potichat.', 430, 116); }
@@ -3297,9 +3518,9 @@ function drawTitle() {
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = D().col; ctx.fillText('◀ ▶  ' + D().desc, W / 2, 386);
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
   const L = inputMode === 'kb' ? ['Q/A · D : se déplacer    Z/W/Espace : sauter    S : descendre    Shift : dash    R maintenu : revendre une arme',
-    'Flèches : tirer    E : interagir (plante, arme, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
+    'Flèches : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
-       `${K('act')} : interagir (plante, arme, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
+       `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
   L.push('Libère les potichats, bannis les trolls, et arrive à la BFO avec le moins de retard possible.');
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
