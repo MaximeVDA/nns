@@ -1,11 +1,14 @@
 #!/bin/sh
 # ============================================================
-#  nns — mise à jour automatique sur le NAS Synology
+#  nns — mise à jour du site sur le NAS Synology
 #
 #  À coller tel quel dans une tâche planifiée DSM
 #  (Panneau de configuration > Planificateur de tâches >
 #   Créer > Tâche planifiée > Script défini par l'utilisateur,
-#   utilisateur : root, toutes les 5 minutes).
+#   utilisateur : root).
+#  La tâche est DÉSACTIVÉE (pas de répétition, pour laisser les
+#  disques hiberner) : on la lance à la main avec « Exécuter »
+#  après chaque push sur main.
 #
 #  1er passage : crée une clé de déploiement (lecture seule) et
 #                publie sa partie PUBLIQUE dans le site, le temps

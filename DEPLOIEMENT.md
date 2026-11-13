@@ -25,10 +25,15 @@ deploy/tache-nas.sh  ← script de la tâche planifiée du NAS
 dev_server.py        ← serveur de test local (imite api/scores.php), pas utilisé en production
 ```
 
-## Mise à jour automatique
+## Mise à jour (manuelle)
 
-Toute modification poussée sur la branche `main` du dépôt GitHub privé est en ligne **en moins de 5 minutes** :
-une tâche planifiée DSM (root, toutes les 5 min) exécute `deploy/tache-nas.sh`, qui fait un `git fetch`, et si quelque chose a changé copie `site/` vers `web/nns` (sans toucher à `api/data`).
+Il n'y a **plus de synchronisation automatique** : une vérification toutes les 5 minutes écrivait sur le volume et empêchait les disques d'hiberner.
+
+Pour mettre le site en ligne :
+1. pousser sur la branche `main` du dépôt GitHub privé ;
+2. dans DSM : Panneau de configuration → Planificateur de tâches → sélectionner la tâche `nns` → **Exécuter**.
+
+La tâche (root, **désactivée**, donc sans répétition) exécute `deploy/tache-nas.sh`, qui fait un `git fetch` et, si quelque chose a changé, copie `site/` vers `web/nns` (sans toucher à `api/data`). Le résultat se lit avec « Action → Afficher le résultat ».
 
 L'accès du NAS au dépôt privé passe par une **clé de déploiement en lecture seule** (GitHub → dépôt → Settings → Deploy keys → « nns-nas »). Le NAS ne peut rien modifier sur GitHub.
 
@@ -37,7 +42,7 @@ L'accès du NAS au dépôt privé passe par une **clé de déploiement en lectur
 1. **Certificat** : Panneau de configuration → Sécurité → Certificat → Ajouter → Let's Encrypt pour `nns.maxvda4.synology.me`, puis *Paramètres* → associer ce certificat au service `nns.maxvda4.synology.me`.
 2. **HSTS** sur le portail une fois le certificat en place.
 3. **Droits** (File Station → Propriétés → Permission) : groupe `http` en *Lecture* sur `web/nns` (appliqué à tout le contenu), et en *Lecture + Écriture* sur `web/nns/api/data`.
-4. **Tâche planifiée** : Panneau de configuration → Planificateur de tâches → Créer → Tâche planifiée → Script défini par l'utilisateur → utilisateur `root`, répétition toutes les 5 minutes, script = contenu de `deploy/tache-nas.sh`.
+4. **Tâche planifiée** : Panneau de configuration → Planificateur de tâches → Créer → Tâche planifiée → Script défini par l'utilisateur → utilisateur `root`, script = contenu de `deploy/tache-nas.sh`, puis décocher **Activé** (elle ne sert qu'avec le bouton « Exécuter »).
 
 ## Remettre le classement à zéro
 Supprimer `web/nns/api/data/scores.data.php` (File Station).
