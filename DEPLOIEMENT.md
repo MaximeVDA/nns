@@ -6,10 +6,10 @@
 |---|---|
 | Adresse publique | `https://nns.maxvda4.synology.me` (sous-domaine du DDNS Synology `maxvda4.synology.me`) |
 | Web Station → service | `nns` — PHP 8.4, profil `nns-php84`, racine `web/nns` |
-| Profil PHP `nns-php84` | cache activé, `open_basedir = /volume1/web/nns:/tmp`, `allow_url_fopen = 0` |
+| Profil PHP `nns-php84` | cache activé, `open_basedir = /volume1/web/nns:/var/services/web/nns:/var/services/web_packages:/tmp`, `allow_url_fopen = 0` |
 | Portail | basé sur le nom `nns.maxvda4.synology.me`, ports 80/443 (les mêmes que l'autre site : rien à changer sur la box) |
 | Copie du dépôt sur le NAS | `/volume1/nns-depot` (hors du dossier `web`, jamais servie) |
-| Classement | `web/nns/api/data/scores.json` (jamais écrasé par les mises à jour) |
+| Classement | `web/nns/api/data/scores.data.php` (JSON protégé contre la lecture directe ; jamais écrasé par les mises à jour) |
 
 Le site est complètement séparé de l'autre site hébergé : service, profil PHP (limité à son dossier), dossier et portail distincts.
 
@@ -36,11 +36,11 @@ L'accès du NAS au dépôt privé passe par une **clé de déploiement en lectur
 
 1. **Certificat** : Panneau de configuration → Sécurité → Certificat → Ajouter → Let's Encrypt pour `nns.maxvda4.synology.me`, puis *Paramètres* → associer ce certificat au service `nns.maxvda4.synology.me`.
 2. **HSTS** sur le portail une fois le certificat en place.
-3. **Droit d'écriture** du groupe `http` sur `web/nns/api/data` (File Station → Propriétés → Permission) pour que le classement puisse s'enregistrer.
+3. **Droits** (File Station → Propriétés → Permission) : groupe `http` en *Lecture* sur `web/nns` (appliqué à tout le contenu), et en *Lecture + Écriture* sur `web/nns/api/data`.
 4. **Tâche planifiée** : Panneau de configuration → Planificateur de tâches → Créer → Tâche planifiée → Script défini par l'utilisateur → utilisateur `root`, répétition toutes les 5 minutes, script = contenu de `deploy/tache-nas.sh`.
 
 ## Remettre le classement à zéro
-Supprimer `web/nns/api/data/scores.json` (File Station).
+Supprimer `web/nns/api/data/scores.data.php` (File Station).
 
 ## Tester en local
 ```bash

@@ -4,8 +4,9 @@
 //  GET  api/scores.php?difficulty=facile   -> { scores: [...] }
 //  POST api/scores.php  {pseudo, difficulty, retard, time, rescued}
 //       -> { ok, id, rank, total, scores }
-//  Stockage : api/data/scores.json (le dossier data doit être
-//  accessible en écriture par l'utilisateur web « http » du NAS).
+//  Stockage : api/data/scores.data.php — un fichier .php qui renvoie 404
+//  s'il est appelé directement (Nginx ignore les .htaccess). Le dossier
+//  data doit être accessible en écriture par le groupe « http » du NAS.
 // ============================================================
 
 header('Content-Type: application/json; charset=utf-8');
@@ -17,14 +18,17 @@ const TOP = 10;               // nombre de temps renvoyés
 const COOLDOWN = 20;          // secondes minimum entre deux envois d'une même IP
 
 $dir  = __DIR__ . '/data';
-$file = $dir . '/scores.json';
+$file = $dir . '/scores.data.php';
+const GUARD = "<?php http_response_code(404); exit; ?>\n";   // empêche la lecture directe du fichier
 if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+if (file_exists($dir . '/scores.json')) { @unlink($dir . '/scores.json'); }   // ancien format (données de test)
 
 function fail($code, $msg) { http_response_code($code); echo json_encode(['error' => $msg]); exit; }
 
 function load_scores($fh) {
   rewind($fh);
   $raw = stream_get_contents($fh);
+  if (strncmp($raw, GUARD, strlen(GUARD)) === 0) { $raw = substr($raw, strlen(GUARD)); }
   $data = json_decode($raw ?: '[]', true);
   return is_array($data) ? $data : [];
 }
@@ -72,9 +76,11 @@ $rescued = filter_var($in['rescued'] ?? null, FILTER_VALIDATE_INT, ['options' =>
 if ($retard === false || $time === false || $rescued === false) { fail(400, 'Score invalide'); }
 
 // --- anti-spam basique par IP ---
-$ipKey = $dir . '/ip_' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . 'nns'), 0, 16);
-if (file_exists($ipKey) && time() - (int)@file_get_contents($ipKey) < COOLDOWN) { fail(429, 'Doucement ! Réessaie dans quelques secondes.'); }
-@file_put_contents($ipKey, (string)time());
+$ipKey = $dir . '/ip_' . substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . 'nns'), 0, 16) . '.php';
+$last = file_exists($ipKey) ? (int)substr((string)@file_get_contents($ipKey), strlen(GUARD)) : 0;
+if (time() - $last < COOLDOWN) { fail(429, 'Doucement ! Réessaie dans quelques secondes.'); }
+@file_put_contents($ipKey, GUARD . time());
+foreach (glob($dir . '/ip_*') ?: [] as $f) { if (substr($f, -4) !== '.php' || filemtime($f) < time() - 3600) { @unlink($f); } }   // ménage
 
 // --- écriture (verrouillée) ---
 $fh = fopen($file, 'c+');
@@ -101,7 +107,7 @@ foreach (DIFFS as $d) {
 }
 
 ftruncate($fh, 0); rewind($fh);
-fwrite($fh, json_encode($kept, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+fwrite($fh, GUARD . json_encode($kept, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 fflush($fh); flock($fh, LOCK_UN); fclose($fh);
 
 echo json_encode(['ok' => true, 'id' => $row['id'], 'rank' => $rank, 'total' => $total, 'scores' => top_for($kept, $diff, TOP)]);
