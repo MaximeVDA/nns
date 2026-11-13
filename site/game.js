@@ -1379,9 +1379,9 @@ function update(dt) {
   }
   for (const pd of room.pedestals) {
     const on = overlap(P, pd);
-    if (pd.lock) { if (!on) pd.lock = false; continue; }
     if (pd.taken || !on) continue;
-    if (pd.price === 0 || interact) {
+    // les armes s'échangent avec E (comme la plante) ; soins et compagnons gratuits restent automatiques
+    if ((pd.price === 0 && !WEAPONS[pd.item]) || interact) {
       if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([pick(ZATO.broke)]); } continue; }
       if (pd.price > 0 && room.npc) zatoSay([pick(ZATO.buy)]);
       P.coins -= pd.price; pd.price = 0;
@@ -1454,7 +1454,7 @@ function takePedestal(pd) {
   showBanner('Nouvelle arme : ' + wp.name, wp.desc + '  (ton ' + WEAPONS[old].name + ' reste sur le piédestal)', wp.col, 4.5);
   burst(cx(P), cy(P), wp.col, 24, 260);
   chat(pick(CHAT_ITEM));
-  pd.item = old; pd.lock = true;
+  pd.item = old;
 }
 
 // --- LA NAROUE : boosts de stats (ou malus) ---
@@ -1895,7 +1895,7 @@ function drawRoomStuff() {
     }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
-      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? '[E] Acheter — ' : '') + inf.kind + ' : ' + inf.name, '#fff7d1');
+      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? '[E] Acheter — ' : WEAPONS[pd.item] ? '[E] Prendre — ' : '') + inf.kind + ' : ' + inf.name, '#fff7d1');
     }
   }
   // PNJ Zato
@@ -2326,7 +2326,7 @@ function drawTitle() {
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = D().col; ctx.fillText('◀ ▶  ' + D().desc, W / 2, 386);
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
   const L = ['Q/A · D : se déplacer    Z/W/Espace : sauter    S : descendre d\'une plateforme    Shift : dash',
-    'Flèches : tirer    E : interagir (plante, Naroue, boutique)    P : pause + récap du build    M / + / − : musique',
+    'Flèches : tirer    E : interagir (plante, arme, Naroue, boutique)    P : pause + récap du build    M / + / − : musique',
     'Libère les potichats, bannis les trolls, et arrive à la BFO avec le moins de retard possible.'];
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
