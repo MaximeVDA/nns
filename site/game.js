@@ -310,7 +310,7 @@ const POTICHATS = [
   { name: 'Foxyes', col: '#fab1a0', perk: 'Il fait -8000', desc: '25 % de chances que tes tirs gèlent l\'ennemi 1 seconde.', apply: p => { p.freezeShots = true; } },
   { name: 'Dubeys', col: '#636e72', perk: 'Pétition officielle', desc: 'Une pétition a été signée : +1 dash.', apply: p => { p.maxDashes++; p.dashes++; } },
   { name: 'Saucisson Normand', col: '#d63031', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max.', apply: p => { p.maxHp += 2; p.hp += 2; } },
-  { name: 'K4Y', col: '#e84393', perk: 'Fou rire', desc: 'Quand tu es touché, un fou rire efface les projectiles autour de toi.', apply: p => { p.fouRire = true; } },
+  { name: 'Chocapic07', col: '#8b5a2b', perk: 'Petit-déj de champion', desc: 'Un bol de céréales et ça cogne : +30 % de dégâts, et tes tirs envoient valser les trolls.', apply: p => { p.brute = true; } },
 ];
 
 const EDEF = {
@@ -786,7 +786,6 @@ function bgChunk(b, F, type, ox) {
       b.fillStyle = '#111'; b.fillRect(x + 52, y + 68, 4, 4); b.fillRect(x + 64, y + 68, 4, 4);
       b.fillStyle = '#9e9e9e'; for (let i = 0; i <= 8; i++) b.fillRect(x + i * 15, y, 3, 110);
       b.fillRect(x, y, 120, 4); b.fillRect(x, y + 106, 120, 4);
-      b.fillStyle = '#ff6b9a'; b.font = 'bold 11px sans-serif'; b.textAlign = 'center'; b.fillText(pick(['Adopte-moi', 'Câlin ?', '♥', 'Biscuit 2', 'Kyubi bis']), x + 60, y - 6);
     }
     b.globalAlpha = 1;
     if (first) {
@@ -923,7 +922,6 @@ function damagePlayer(n, src) {
   P.hp -= n; P.inv = P.invulnTime; shake = 8; rumble(160, 0.7, 0.4);
   burst(cx(P), cy(P), '#ff4757', 14, 220);
   if (src) { P.vx = (cx(P) < src ? -1 : 1) * 260; P.vy = -300; }
-  if (P.fouRire) { ebullets = ebullets.filter(b => dist(b.x, b.y, cx(P), cy(P)) > 220); floatText(cx(P), P.y - 34, 'AHAHAHAH', '#e84393', 16); }
   if (Math.random() < 0.6) chat(pick(CHAT_HIT));
   if (P.hp <= 0) { P.hp = 0; state = 'dead'; chat('NOOOON', 'Lolaptite'); chat('le stream a coupé ?', 'Julien'); }
 }
@@ -1018,7 +1016,7 @@ function firePatience() {
   bullets.push(b); P.charge = 0; P.fireCd = wp.delay * RAR(P.rarity).delay * P.rate; shake = 2 + 6 * f;
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
-function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1); }
+function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.brute ? 1.3 : 1); }
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
   const b = { x, y, vx: Math.cos(a) * wp.speed + (dx ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
@@ -1161,6 +1159,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (!e.boss) e.vx += kx * 0.4;
   if (!quiet) floatText(cx(e) + rand(-8, 8), e.y - 4, Math.round(dmg * 10) / 10, '#fff', 12);
   if (P.slowShots && fromPlayer) e.slow = 1.2;
+  if (P.brute && fromPlayer && !e.boss && !e.dead) { pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 26, -6); if (Math.random() < 0.15) floatText(cx(e), e.y - 16, pick(['BAM', 'POW', 'CRUNCH']), '#8b5a2b', 13); } // Chocapic07 : recul
   if (P.freezeShots && fromPlayer && !e.boss && Math.random() < 0.25) { e.frozen = 1; floatText(cx(e), e.y - 14, '-8000', '#74b9ff', 12); }
   if (e.hp <= 0 && !e.dead) killEnemy(e);
 }
@@ -2063,7 +2062,7 @@ function freeCage(c) {
   pc.apply(P); P.perks.push(pc);
   burst(c.x + 15, c.y + 15, pc.col, 24, 240);
   allies.push({ name: pc.name, col: pc.col, x: c.x, y: c.y, cd: 1 });
-  showBanner(pc.name + ' rejoint l\'équipe !', 'Passif « ' + pc.perk + ' » : ' + pc.desc, pc.col, 5);
+  showBanner(pc.name + ' rejoint l\'équipe !', 'Passif « ' + pc.perk + ' » : ' + pc.desc, pc.col, 6);
   chat(pick(['merci Naru <3', 'LIBRE !', 'câlin !!', 'je reste avec toi']), pc.name);
 }
 
@@ -2741,7 +2740,7 @@ function drawRoomStuff() {
     if (!n.cur && dist(cx(P), cy(P), x, by - 25) < 80) drawBubble(x, by - 64, `[${K('act')}] Raconte-m'en une autre`, '#e0e7ff');
   }
   // Naroue
-  if (room.wheel) drawWheel(room.wheel);
+  if (room.wheel && !room.wheel.used && dist(cx(P), cy(P), room.wheel.x, room.wheel.y + room.wheel.rad) < 170) drawBubble(cx(P), P.y - 20, `[${K('act')}] Lancer la Naroue`, '#fff7d1');
   // ballon
   if (room.ball) {
     const b = room.ball;
@@ -2813,7 +2812,6 @@ function drawWheel(w) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('LA NAROUE', w.x, 100);
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd'; ctx.fillText('Roue des stats : Attaque · Vie · Vitesse · Cadence… ou un malus', w.x, 120);
   if (w.result && !w.spd) { ctx.font = 'bold 16px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('Résultat : ' + w.result, w.x, 395); }
-  if (!w.used && dist(cx(P), cy(P), w.x, w.y + w.rad) < 170) drawBubble(cx(P), P.y - 20, `[${K('act')}] Lancer la Naroue`, '#fff7d1');
 }
 
 function drawHeart(x, y, s, fillFrac) {
@@ -3136,11 +3134,12 @@ function drawBanner() {
 
 function render() {
   ctx.save();
-  if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+  if (shake > 0 && state === 'play') ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5); // seulement en jeu (pas sur les menus)
   if (state === 'title') { drawTitle(); ctx.restore(); return; }
   ctx.translate(-Math.round(camX), 0);
   ctx.drawImage(room.bg, 0, 0);
   if (LV().water) { ctx.fillStyle = 'rgba(190,255,255,.25)'; for (let i = 0; i < 12; i++) { const x = camX + (i * 83 + time * 20) % W, y = H - ((time * 40 + i * 57) % H); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); } }
+  if (room.wheel) drawWheel(room.wheel); // la roue est au fond : les plateformes passent devant
   drawTiles();
   drawRoomStuff();
   drawPuddles();
@@ -3324,7 +3323,7 @@ function loop(now) {
       if (!boards[D().key] || boards[D().key].status !== 'loading') fetchBoard(D().key);
     }
     if (state === 'title' && hit('Enter', 'Space')) startGame();
-    else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; fetchBoard(D().key); }
+    else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; shake = 0; fetchBoard(D().key); }
     else if (state === 'play' && hit('KeyP', 'Escape')) state = 'pause';
     else if (state === 'pause' && hit('KeyP', 'Escape')) state = 'play';
     if (volMenu() && hit('ArrowUp')) Music.changeVolume(1);

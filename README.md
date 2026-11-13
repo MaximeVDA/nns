@@ -82,7 +82,7 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 | Foxyes | Il fait -8000 : 25 % de gel |
 | Dubeys | Pétition officielle : +1 dash |
 | Saucisson Normand | Je viens de débarquer : +1 cœur max |
-| K4Y | Fou rire : efface les projectiles proches quand tu es touché |
+| Chocapic07 | Petit-déj de champion : +30 % de dégâts, et tes tirs repoussent les trolls (pas les boss) |
 
 ## Contenu
 
