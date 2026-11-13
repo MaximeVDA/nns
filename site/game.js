@@ -219,6 +219,39 @@ addEventListener('keydown', e => {
   else if (e.key.length === 1 && /^[\p{L}\p{N} _\-.]$/u.test(e.key) && entry.name.length < 16) { entry.name += e.key; e.preventDefault(); }
 });
 
+// ---------- musique : M couper, + / - volume ----------
+let volFlash = 0;
+addEventListener('keydown', e => {
+  if (state === 'win' && entry && entry.active) return; // on tape son pseudo
+  if (e.code === 'KeyM') { Music.toggleMute(); volFlash = 1.6; }
+  else if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { Music.changeVolume(1); volFlash = 1.6; }
+  else if (e.key === '-' || e.code === 'NumpadSubtract') { Music.changeVolume(-1); volFlash = 1.6; }
+});
+let lastState = null;
+function updateMusic() {
+  if (state !== lastState) {
+    if (state === 'dead') Music.jingle('dead');
+    if (state === 'win') Music.jingle('win');
+    lastState = state;
+  }
+  Music.setPaused(state === 'pause');
+  if (state === 'title') Music.play('title');
+  else if (state === 'play' || state === 'pause') {
+    const boss = room && room.type === 'boss' && room.enemies.some(e => e.boss);
+    Music.play(boss ? 'boss' : 'floor' + floorIdx);
+  } else if (state === 'win' && !Music.jingleBusy) Music.play('title');
+}
+function drawVolume() {
+  if (volFlash <= 0) return;
+  const a = Math.min(1, volFlash / 0.4), v = Music.volume, m = Music.muted;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.roundRect(W / 2 - 110, 14, 220, 44, 10); ctx.fill();
+  ctx.textAlign = 'left'; ctx.font = 'bold 15px "Trebuchet MS"'; ctx.fillStyle = '#fff';
+  ctx.fillText(m || v === 0 ? '🔇' : '🎵', W / 2 - 98, 42);
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = !m && i < v ? '#ff9f1c' : '#444'; ctx.fillRect(W / 2 - 66 + i * 16, 42 - 6 - i * 1.4, 11, 8 + i * 1.4); }
+  ctx.restore();
+}
+
 let state = 'title';
 let runTime = 0;
 let P, room, floorIdx, roomIdx, floorRooms, retard, familiars, allies, rescued, kills, chatLog, chatTimer;
@@ -1981,7 +2014,7 @@ function drawTitle() {
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = D().col; ctx.fillText('◀ ▶  ' + D().desc, W / 2, 386);
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
   const L = ['Q/A · D : se déplacer    Z/W/Espace : sauter    S : descendre d\'une plateforme    Shift : dash',
-    'Flèches : tirer    E : interagir (plante, Naroue, boutique)    P : pause + récap du build',
+    'Flèches : tirer    E : interagir (plante, Naroue, boutique)    P : pause + récap du build    M / + / − : musique',
     'Libère les potichats, bannis les trolls, et arrive à la BFO avec le moins de retard possible.'];
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
@@ -2005,10 +2038,13 @@ function loop(now) {
     else if (state === 'play' && hit('KeyP', 'Escape')) state = 'pause';
     else if (state === 'pause' && hit('KeyP', 'Escape')) state = 'play';
     if (state === 'title') time += STEP; else update(STEP);
+    if (volFlash > 0) volFlash -= STEP;
     for (const k in pressed) delete pressed[k];
     acc -= STEP;
   }
   render();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawVolume(); ctx.restore();
+  updateMusic();
   fetchBoard(D().key);
 requestAnimationFrame(loop);
 }
