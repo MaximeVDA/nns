@@ -86,17 +86,22 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 
 ## Contenu
 
-- **7 niveaux, un par boss.** Chaque partie en tire **3 au hasard**. La difficulté dépend de l'étage, pas du niveau : à chaque étage, les trolls ont +40 % de PV (+50 % pour le boss), sont 12 % plus nerveux et tirent 8 % plus vite, et il y en a davantage. Les prix de Zato montent de 25 % par étage (le loot rapporte plus loin dans la partie).
+- **12 niveaux, un par boss.** Chaque partie en tire **3 au hasard**. La difficulté dépend de l'étage, pas du niveau : à chaque étage, les trolls ont +40 % de PV (+50 % pour le boss), sont 12 % plus nerveux et tirent 8 % plus vite, et il y en a davantage. Les prix de Zato montent de 25 % par étage (le loot rapporte plus loin dans la partie). Les neuf derniers parodient les jeux streamés par Naru.
 
-| Niveau | Boss | Ennemis propres |
+| Niveau | Jeu parodié | Boss |
 |---|---|---|
-| Le Narubar | Lolaptite énervée | Dame du CDI, Perruche, Joueur de Skyjo… |
-| Les abysses de Subnauticaca (gravité réduite, nage) | Léviathan | Bisounou, Méduse… |
-| Arène de la Croquette League | Julien, 1v1 Rocket League | Bot « What a save! », Spammeur… |
-| Le Refuge de la SPA (box de chiens et chats, jauge BFO) | La Panne Internet Générale | **Puce** (saute partout) |
-| Dans le PC en carton (circuits, scotch, ventilo) | La Mise à jour Windows | **Pop-up de pub** (« GAGNEZ UN IPHONE ») |
-| La Ferme de Monsieur Pooorc (grange, foin, comté à 31 €) | Monsieur Pooorc | **Meule de comté** (roule puis fonce) |
-| La Brocante de Zato (stands, guirlandes, étiquettes) | **Zato, le marchand** | **Arnaqueur** (fausses pièces, te vole 2 Narouuuz au contact, les rend à sa mort) |
+| Le Narubar | — | Lolaptite énervée |
+| Les abysses de Subnauticaca (gravité réduite, nage) | Subnautica | Léviathan |
+| Arène de la Croquette League | Rocket League | Julien, 1v1 Rocket League |
+| La Station Sébastopoubelle (conduits, écrans verts) | Alien: Isolation | **La Bête de Sébastopoubelle** |
+| Âtrebois : la boucle des 22 minutes (gravité réduite) | Outer Wilds | **Le Soleil — supernova dans 22 min** |
+| Le Supermarché de Zato (rayons, prix délirants) | Supermarket Simulator | **Zato, le marchand** |
+| Lumière : l'Expédition 33 (et demie) | Clair Obscur: Expedition 33 | **La Peintresse** |
+| Jour 7 : la Horde (lune de sang, ruines) | 7 Days to Die | **Le Zombie Démolisseur** |
+| La Vallée de Stardoux (ferme de M. Pooorc) | Stardew Valley | Monsieur Pooorc |
+| Les Zims 4 : la maison témoin | Les Sims 4 | **La Faucheuse des Zims** |
+| Le Tombeau de Tomb Raideur | Tomb Raider | **Le Pharaon maudit** |
+| ARK : Survie Approximative (volcan, fougères) | ARK | **Le Rex alpha** |
 - **Chaque étage est un labyrinthe de 12 salles** sur une grille : départ, salles de combat, trésor, boutique de Zato, La Naroue et le boss (toujours au bout d'une branche, à au moins 3 salles du départ). Les salles sont reliées par :
   - des **portes** à gauche et à droite, au niveau du sol ;
   - des **trappes** dans le sol : on descend avec S (↓ à la manette), comme pour quitter une plateforme ;
@@ -106,20 +111,25 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 - **Lieux clés mis en évidence** : enseignes néon au-dessus des portes (« ¤ ZATO », « ★ TRÉSOR », « ◎ NAROUE », « ☠ BOSS », « ▶ DÉPART »), flèches au bord de l'écran pour les portes hors champ, et une **mini-carte** qui se dévoile en explorant (salles visitées, salles voisines en « ? », icônes des lieux clés).
 - Après le boss, un **portail** mène à l'étage suivant (à la BFO au dernier étage).
 - Les salles de combat font 1,5 à 2 écrans de large : collines, trous (chute = −½ cœur et retour au dernier sol sûr), plateformes basses. Des flèches indiquent la cage hors écran.
-- **35 trolls, 5 propres à chaque niveau** (au moins un volant par niveau ; ✈ = vole, 👻 = traverse le décor). Une salle sur deux environ contient le **duo de synergie** du niveau.
+- **61 trolls, 5 propres à chaque niveau (6 au supermarché)** (au moins un volant par niveau ; ✈ = vole, 👻 = traverse le décor). Une salle sur deux environ contient le **duo de synergie** du niveau.
 
 | Niveau | Trolls | Duo de synergie |
 |---|---|---|
 | Le Narubar | Spoileur (crie la fin), Chocolatine (gros bonds, miettes au sol), Dame du CDI (onde « CHUT » : plus de tir), Perruche ✈ (piqué), **Banni fantôme** ✈👻 (réapparaît dans ton dos « nouveau compte ! ») | CHUT de la dame du CDI + piqués des perruches |
 | Les abysses de Subnauticaca | Bisounou ✈ (fonce), Méduse ✈ (s'électrifie), **Crabe « Bye la station »** (court de côté, bulles), **Anguille** ✈👻 (ondule à travers le décor, décharges), **Mine** ✈ (dérive, s'arme, explose) | Anguille + mines |
 | Arène de la Croquette League | Rusheur (charge), Spammeur (rafales de notes), Bot « What a save! » (voiture), **Ballon fou** ✈ (rebondit partout), **Supporter** (la ola au sol, **motive les trolls autour** : ils attaquent 60 % plus souvent) | Supporter + rusheurs |
-| Le Refuge de la SPA | Puce (petits bonds), Lag ✈ (téléportation), **Box Internet** (onde Wi-Fi qui **ralentit** Naru), **Wi-Fi fantôme** ✈👻 (disparaît, intouchable, réapparaît près de toi), **Aspirateur** (aspire Naru et avale les Narouuuz, rendus à sa mort) | Box Internet + Lag |
-| Dans le PC en carton | Pop-up de pub ✈, Bot de follow ✈ (te tourne autour en spammant « GG »), Mise à jour 200 Go (se divise en patchs), **Virus** ✈👻 (se recopie toutes les 6 s, 6 au maximum), **Ventilo** (rafales qui te repoussent) | Ventilo + virus |
-| La Ferme de Monsieur Pooorc | Meule de comté (roule puis fonce), **Cochonnet** (bondit sur toi), **Poule** ✈ (pond des œufs), **Mouches** ✈👻 (essaims de 3), **Épouvantail** (lâche des corbeaux qui te suivent) | Épouvantail + poules |
-| La Brocante de Zato | Arnaqueur (vole 2 ¤ au contact), Joueur de Skyjo (cartes), **Caddie fou** (n'arrive pas à freiner), **Pigeon voleur** ✈ (ramasse tes pièces et fuit), **Vase hanté** ✈👻 (tourne autour de toi, éclate en éclats) | Pigeon + arnaqueur |
+| La Station Sébastopoubelle | **Joe l'androïde** (avance sans courir, « restez calme », **se relève une fois** : il veut pas arrêter de mourir), **Câlinvisage** (saute au visage), **Paniqueur** (court partout en tirant au hasard, « PANIC ! »), **Queue dans les conduits** ✈👻 (suit Naru au plafond, puis plonge), **Caméra de sécurité** ✈ (laser, et **alerte les trolls autour**) | Caméra + androïdes |
+| Âtrebois | **Baudroie** ✈ (aveugle : **fonce sur le bruit** si Naru court, dashe ou tire), **Navette de Naru** ✈ (vol approximatif, puis FACEPLANT explosif), **Rôtisseur de guimauves** (guimauves enflammées en cloche), **Matière fantôme** ✈👻 (presque invisible), **La Lune qui veut pas** ✈ (orbite, te repousse, cratères) | Baudroies + navettes |
+| Le Supermarché de Zato | Caddie fou (n'arrive pas à freiner), Arnaqueur (vole 2 ¤ au contact), Meule de comté « Comteeey » (roule puis fonce), **Caisse enregistreuse** (rafales de tickets « BIP »), **Yaourt à 1000 $** (bondit, rapporte 3 ¤), **Voleur « Free money »** (ramasse tes pièces, t'en pique une et file) | Caddie + caisse |
+| L'Expédition 33 | **Nevron tour par tour** (« SON TOUR » : il attaque ; « TON TOUR » : il attend et **encaisse ×1,5**), **Mime** (t'envoie une boîte invisible qui **ralentit**), **Pinceau** ✈ (fait couler de la peinture), **Banane mâchouillée** (jette des peaux qui restent au sol), **Le rire de Lola** ✈ (couronne de « HA HI HO ») | Mime + pinceau |
+| Jour 7 : la Horde | **Zombie** (se jette sur toi), **Chien zombie** (charge), **Vautour** ✈ (piqué), **La hurleuse « WIWIWI »** (cri qui **ralentit** et **appelle un zombie**), **Zombie flic** (crache de l'acide, **explose en mourant**) | Hurleuse + zombies |
+| La Vallée de Stardoux | **Slime** (se divise en deux petits slimes), Cochonnet (bondit sur toi), Poule ✈ (pond des œufs), Mouches ✈👻 (essaims de 3), Épouvantail (lâche des corbeaux qui te suivent) | Épouvantail + poules |
+| Les Zims 4 | **Zim** (parle zimlish : « SUL SUL »), **Feu de cuisine** (braises, **se propage**, 4 au maximum), Aspirateur (aspire Naru et avale les Narouuuz), **Facture** ✈ (te suit, **te prend 2 ¤** au contact : « trop bien de l'argent… ah bah non »), **Fantôme de Zim** ✈👻 (« BOUH ») | Feu + Zims |
+| Le Tombeau de Tomb Raideur | **Momie** (bandelettes qui **ralentissent**), **Chauve-souris** ✈ (piqué), **Rocher roulant** (prend de la vitesse, rebondit sur les murs), **Piège à fléchettes** (tire quand tu passes devant), **Scarabées** ✈👻 (essaims de 3) | Piège + momies |
+| ARK : Survie Approximative | **Raptor** (charge en bondissant), **Dodo** (ne regarde pas où il va, tombe tout seul, « C'EST NUUUL »), **Ptérodactyle** ✈ (lâche des cailloux), **Dilophosaure** (collerette, venin qui **ralentit**), **Compys** (meutes de 3) | Dilophosaure + raptor |
 
-Les trolls qui volent tes Narouuuz (Arnaqueur, Aspirateur, Pigeon) les rendent à leur mort.
-- **7 boss**, chacun lié à son niveau : **Lolaptite énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Panne Internet Générale** (téléportation, coupure qui plonge la salle dans le noir, invoque des Lags), **La Mise à jour Windows** (pop-ups qui te suivent, écran bleu, patchs, redémarrage à 100 %), **Zato** (étiquettes de prix en cloche, blagues ratées à tête chercheuse, pluie de pièces « SOLDES », appelle deux arnaqueurs à mi-vie). Zato vaincu : -50 % et de nouveaux dialogues (vexés) dans ses boutiques.
+Les trolls qui volent tes Narouuuz (Arnaqueur, Aspirateur, Voleur, Facture) les rendent à leur mort.
+- **12 boss**, chacun lié à son niveau : **Lolaptite énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **La Bête de Sébastopoubelle** (rôde au sol, puis se cache dans les conduits où seul le bip du détecteur la trahit — intouchable — et retombe sur Naru ; coupures de courant à mi-vie), **Le Soleil d'Âtrebois** (éruptions, navettes, et toutes les « 22 minutes » une supernova en faisceaux), **Zato** (étiquettes de prix en cloche, blagues ratées à tête chercheuse, pluie de pièces « SOLDES », appelle deux arnaqueurs à mi-vie), **La Peintresse** (Gommage en faisceaux, pluie de pétales, invoque des Nevrons ; passe de 33 à 32 à mi-vie), **Le Zombie Démolisseur** (charges, sauts, appelle la horde ; à mi-vie, la bombe de son torse explose toutes les 5 s), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Faucheuse des Zims** (faux à tête chercheuse, « piscine sans échelle », fantômes), **Le Pharaon maudit** (scarabées, malédiction, ânkhs en cloche, rocher roulant), **Le Rex alpha** (charges, rugissement qui pétrifie, sauts, compys). Zato vaincu : -50 % et de nouveaux dialogues (vexés) dans ses boutiques.
 - Un potichat en cage par salle de combat : **obligatoire** à libérer (il suffit de passer devant) pour rouvrir les portes de la salle. Il donne son passif et devient un allié qui tire.
 - Plateformes générées pour être toujours atteignables (le double saut vient du potichat Honoré).
 - Jauge de **Retard** : admirer une plante soigne mais coûte +15 min ; toutes les 90 min le chat s'impatiente.

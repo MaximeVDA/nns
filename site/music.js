@@ -122,43 +122,7 @@ const Music = (() => {
       drumVol: 0.55,
     },
 
-    // Refuge de la SPA — tendre et un peu bancal (la connexion saute), miaous en fin de phrase
-    spa: {
-      bpm: 96, swing: 0.15, vol: 0.9,
-      chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
-      parts: c => [
-        ['pluck', melody(`
-          E5 - . G5 - . E5 - D5 - C5 - D5 - - -
-          C5 - . E5 - . C5 - A4 - - - . . . .
-          A4 - C5 - F5 - - - E5 - D5 - C5 - A4 -
-          B4 - - - D5 - - - G4 - - - . . . .`), 0.30],
-        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.08],
-        ['bass', fromChords(c, '0 - - . 2 - . . 0 - - . 2 - 1 .', -1), 0.36],
-        ['arp', fromChords(c, '. . 0 . . . 2 . . . 0 . o . 2 .', 1), 0.04],
-      ],
-      drums: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
-      drumVol: 0.4,
-      meow: [[1, 12], [3, 12]],
-    },
-
-    // Dans le PC en carton — bips de carte mère, arpèges d'ordi qui rame
-    pc: {
-      bpm: 132, swing: 0, vol: 0.8,
-      chords: ['E2 G2 B2', 'C2 E2 G2', 'D2 F#2 A2', 'B1 D#2 F#2'],
-      parts: c => [
-        ['pulse', melody(`
-          E5 . . E5 . . G5 . B5 - - . A5 . G5 .
-          E5 . . E5 . . G5 . C6 - - . B5 . G5 .
-          F#5 . . F#5 . . A5 . D6 - - . C6 . A5 .
-          B5 - - - A5 - - - G5 - - - F#5 - - -`), 0.11],
-        ['bass', fromChords(c, '0 . 0 . o . 0 . 0 . 0 . o . 2 .', 0), 0.4],
-        ['arp', fromChords(c, '0 1 2 o 0 1 2 o 0 1 2 o 0 1 2 o', 1), 0.035],
-      ],
-      drums: { k: 'x.....x.x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
-      drumVol: 0.5,
-    },
-
-    // La Ferme de Monsieur Pooorc — bourrée de village, un peu trop joyeuse
+    // La Vallée de Stardoux (ferme de Monsieur Pooorc) — bourrée de village, un peu trop joyeuse
     ferme: {
       bpm: 126, swing: 0.25, vol: 0.85,
       chords: ['G2 B2 D3', 'C3 E3 G3', 'G2 B2 D3', 'D3 F#3 A3'],
@@ -175,8 +139,44 @@ const Music = (() => {
       drumVol: 0.5,
     },
 
-    // La Brocante de Zato — musique d'ascenseur de supérette, faussement chic
-    brocante: {
+    // La Station Sébastopoubelle — synthé froid, pulsation de détecteur, tension qui pousse quand même
+    station: {
+      bpm: 120, swing: 0, vol: 0.85, delay: 0.25,
+      chords: ['A2 C3 E3', 'F2 A2 C3', 'D2 F2 A2', 'E2 G#2 B2'],
+      parts: c => [
+        ['pulse', melody(`
+          E5 - - . A4 . C5 . E5 - D5 . C5 - B4 .
+          C5 - - . F4 . A4 . C5 - B4 . A4 - - .
+          D5 - - . F5 - E5 . D5 . C5 . A4 - - .
+          B4 - - - G#4 - - - E4 - - - . . . .`), 0.11],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.08],
+        ['bass', fromChords(c, '0 . 0 . 0 . 0 . 0 . 0 . 2 . 1 .', -1), 0.4],
+        ['arp', fromChords(c, '0 . . . . . . . 2 . . . . . . .', 2), 0.05],   // bip du détecteur
+      ],
+      drums: { k: 'x...x...x...x...', s: '........x.......', h: '..x...x...x...x.' },
+      drumVol: 0.5,
+    },
+
+    // Âtrebois — banjo de feu de camp (koto) et nappe spatiale
+    outer: {
+      bpm: 108, swing: 0.18, vol: 0.9, delay: 0.3,
+      chords: ['G2 B2 D3', 'E2 G2 B2', 'C3 E3 G3', 'D3 F#3 A3'],
+      parts: c => [
+        ['pluck', melody(`
+          D5 . B4 . G4 . B4 . D5 - E5 . D5 . B4 .
+          E5 . D5 . B4 . G4 . E4 - - . G4 . B4 .
+          C5 . E5 . G5 - - . E5 . C5 . G4 . C5 .
+          D5 - - . F#5 - - . A5 - - . F#5 . D5 .`), 0.28],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.08],
+        ['bass', fromChords(c, '0 . . 2 . . 0 . 0 . . 2 . . 1 .', -1), 0.38],
+        ['arp', fromChords(c, '0 1 2 o 0 1 2 o 0 1 2 o 0 1 2 o', 1), 0.03],
+      ],
+      drums: { k: 'x.......x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.45,
+    },
+
+    // Le Supermarché de Zato — musique d'ascenseur de supérette, faussement chic
+    supermarche: {
       bpm: 104, swing: 0.3, vol: 0.85,
       chords: ['F2 A2 C3 E3', 'D2 F2 A2 C3', 'G2 Bb2 D3 F3', 'C3 E3 G3 Bb3'],
       parts: c => [
@@ -191,6 +191,93 @@ const Music = (() => {
       ],
       drums: { k: 'x.......x.......', s: '....x.......x...', h: 'x.xxx.xxx.xxx.xx' },
       drumVol: 0.35,
+    },
+
+    // Expédition 33 — valse mélancolique façon Belle Époque (pas de 3 sur une grille de 4… mais ça passe)
+    clair: {
+      bpm: 112, swing: 0.1, vol: 0.9, delay: 0.3,
+      chords: ['D3 F3 A3', 'Bb2 D3 F3', 'G2 Bb2 D3', 'A2 C#3 E3'],
+      parts: c => [
+        ['sine', melody(`
+          A4 - - - D5 - - - F5 - - - E5 - D5 -
+          D5 - - - Bb4 - - - F4 - - - G4 - A4 -
+          Bb4 - - - D5 - - - G5 - - - F5 - E5 -
+          E5 - - - C#5 - - - A4 - - - . . . .`), 0.2],
+        ['pluck', fromChords(c, '0 . . . 1 . 2 . 0 . . . 1 . 2 .', 1), 0.1],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.08],
+        ['bass', fromChords(c, '0 - - - . . . . 2 - - - . . . .', -1), 0.36],
+      ],
+      drums: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
+      drumVol: 0.35,
+    },
+
+    // Jour 7 — rock de survie, ça cogne
+    horde: {
+      bpm: 152, swing: 0, vol: 0.8,
+      chords: ['E2 G2 B2', 'C2 E2 G2', 'D2 F#2 A2', 'B1 D#2 F#2'],
+      parts: c => [
+        ['pulse', melody(`
+          E5 . E5 . G5 . E5 . B4 - - . D5 . E5 .
+          E5 . E5 . G5 . A5 . G5 - - . E5 . C5 .
+          D5 . D5 . F#5 . A5 . F#5 - - . D5 . A4 .
+          B4 - - . D#5 - - . F#5 - - . B5 - - -`), 0.12],
+        ['bass', fromChords(c, '0 0 0 0 0 0 0 0 0 0 0 0 2 2 1 1', -1), 0.36],
+        ['arp', fromChords(c, '0 . o . 0 . o . 0 . o . 0 . o .', 1), 0.04],
+      ],
+      drums: { k: 'x.x...x.x.x...x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.6,
+    },
+
+    // Les Zims 4 — musique de mode construction : guillerette, un peu trop
+    zims: {
+      bpm: 120, swing: 0.2, vol: 0.85,
+      chords: ['C3 E3 G3 B3', 'A2 C3 E3 G3', 'D3 F3 A3 C4', 'G2 B2 D3 F3'],
+      parts: c => [
+        ['pluck', melody(`
+          E5 . G5 . C6 - B5 . G5 . E5 . D5 - C5 .
+          C5 . E5 . A5 - G5 . E5 . C5 . A4 - - .
+          D5 . F5 . A5 - G5 . F5 . D5 . C5 - A4 .
+          B4 . D5 . G5 - F5 . D5 - B4 . G4 - - .`), 0.24],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.07],
+        ['bass', fromChords(c, '0 . . 2 . . 0 . 1 . . 3 . . 2 .', -1), 0.36],
+      ],
+      drums: { k: 'x.......x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.4,
+      meow: [[3, 12]],
+    },
+
+    // Le Tombeau de Tomb Raideur — gamme orientale, percussions de temple
+    tombeau: {
+      bpm: 116, swing: 0.1, vol: 0.85, delay: 0.3,
+      chords: ['E2 G#2 B2', 'F2 A2 C3', 'E2 G#2 B2', 'D2 F2 A2'],
+      parts: c => [
+        ['pluck', melody(`
+          E5 . F5 . G#5 - - . F5 . E5 . D5 - E5 .
+          F5 . E5 . D5 . C5 . B4 - - . C5 . B4 .
+          E5 . F5 . G#5 . A5 . B5 - - . A5 . G#5 .
+          F5 - - . E5 - - . D5 - - . E5 - - -`), 0.26],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.08],
+        ['bass', fromChords(c, '0 . . 0 . . 0 . 0 . . 0 . . 2 .', -1), 0.38],
+      ],
+      drums: { k: 'x..x..x.x..x..x.', s: '....x.......x...', h: '..x...x...x...x.' },
+      drumVol: 0.5,
+    },
+
+    // ARK — tambours de jungle et cuivres préhistoriques
+    ark: {
+      bpm: 132, swing: 0.05, vol: 0.85,
+      chords: ['D2 F2 A2', 'C2 E2 G2', 'Bb1 D2 F2', 'A1 C#2 E2'],
+      parts: c => [
+        ['pulse', melody(`
+          D5 - . . A4 . D5 . F5 - - . E5 . D5 .
+          C5 - . . G4 . C5 . E5 - - . D5 . C5 .
+          Bb4 - . . F4 . Bb4 . D5 - - . F5 . E5 .
+          A4 - - . C#5 - - . E5 - - . A5 - - -`), 0.12],
+        ['bass', fromChords(c, '0 . 0 . . 0 . . 0 . 0 . . 2 . .', 0), 0.42],
+        ['pluck', fromChords(c, '. . 1 . . . 2 . . . 1 . o . 2 .', 1), 0.1],
+      ],
+      drums: { k: 'x..x..x...x..x..', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.55,
     },
 
     // Boss — ninja en panique, gamme in-sen, tout à fond
