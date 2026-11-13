@@ -241,8 +241,31 @@ function updateMusic() {
     Music.play(boss ? 'boss' : 'floor' + floorIdx);
   } else if (state === 'win' && !Music.jingleBusy) Music.play('title');
 }
+// réglage du volume affiché à l'écran d'accueil et en pause : ↑ ↓, clic sur les barres, clic sur l'icône = muet
+let volWidget = null;
+const volMenu = () => state === 'title' || state === 'pause';
+function drawVolumeWidget(x, y) {
+  const v = Music.volume, m = Music.muted, w = 250, h = 40;
+  ctx.save(); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(10,6,20,.75)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
+  ctx.textAlign = 'left'; ctx.font = '18px "Trebuchet MS"'; ctx.fillStyle = '#fff';
+  ctx.fillText(m || v === 0 ? '🔇' : '🎵', x + 10, y + 27);
+  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('Musique', x + 38, y + 17);
+  ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText('↑ ↓ · M muet', x + 38, y + 31);
+  const bx = x + 110;
+  for (let i = 0; i < 10; i++) { const bh = 8 + i * 1.6; ctx.fillStyle = !m && i < v ? '#ff9f1c' : '#444'; ctx.fillRect(bx + i * 13, y + 30 - bh, 10, bh); }
+  ctx.restore();
+  volWidget = { x, y, w, h, bx, bw: 130 };
+}
+addEventListener('pointerdown', e => {
+  if (!volMenu() || !volWidget) return;
+  const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width, py = (e.clientY - r.top) * H / r.height, V = volWidget;
+  if (py < V.y || py > V.y + V.h || px < V.x || px > V.x + V.w) return;
+  if (px < V.x + 36) Music.toggleMute();
+  else if (px >= V.bx - 4) Music.changeVolume(clamp(Math.ceil((px - V.bx) / 13), 0, 10) - Music.volume);
+});
 function drawVolume() {
-  if (volFlash <= 0) return;
+  if (volFlash <= 0 || volMenu()) return;
   const a = Math.min(1, volFlash / 0.4), v = Music.volume, m = Music.muted;
   ctx.save(); ctx.globalAlpha = a;
   ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.beginPath(); ctx.roundRect(W / 2 - 110, 14, 220, 44, 10); ctx.fill();
@@ -1924,6 +1947,7 @@ function drawBuild() {
   });
   ctx.textAlign = 'center'; ctx.font = '14px "Trebuchet MS"'; ctx.fillStyle = '#aaa';
   ctx.fillText('P / Échap : reprendre le live', W / 2, H - 20);
+  drawVolumeWidget(W / 2 - 125, H - 84);
 }
 
 function drawBoard(x, y, w, diff, n, highlight) {
@@ -2020,6 +2044,7 @@ function drawTitle() {
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText('Appuie sur Entrée pour lancer le live', W / 2, 505);
   drawBoard(W - 262, 160, 250, D(), 5);
+  drawVolumeWidget(14, 14);
 }
 
 // ---------- boucle ----------
@@ -2037,6 +2062,8 @@ function loop(now) {
     else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; fetchBoard(D().key); }
     else if (state === 'play' && hit('KeyP', 'Escape')) state = 'pause';
     else if (state === 'pause' && hit('KeyP', 'Escape')) state = 'play';
+    if (volMenu() && hit('ArrowUp')) Music.changeVolume(1);
+    if (volMenu() && hit('ArrowDown')) Music.changeVolume(-1);
     if (state === 'title') time += STEP; else update(STEP);
     if (volFlash > 0) volFlash -= STEP;
     for (const k in pressed) delete pressed[k];
