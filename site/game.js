@@ -40,6 +40,7 @@ const hit = (...c) => c.some(k => pressed[k]);
 // ---------- manette Xbox / PlayStation ----------
 // Le navigateur présente les deux avec la même disposition « standard ». La manette « appuie » sur les touches
 // du clavier correspondantes : toute la logique du jeu reste la même, et clavier + manette marchent ensemble.
+let padAim = null; // direction exacte du stick droit (vecteur unitaire) ou null
 let inputMode = 'kb', padKind = 'xbox', padIdx = -1, padHeld = new Set(), padPrev = [], padDirPrev = {};
 const padKindOf = id => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /054c|playstation|dualsense|dualshock|wireless controller/i.test(id) ? 'ps' : 'xbox');
 addEventListener('keydown', () => { inputMode = 'kb'; });
@@ -50,6 +51,14 @@ const PAD_LABEL = {
   ps:   { act: '○', sell: '△', ok: '✕', pause: 'Options', back: '○', move: 'Stick gauche', jump: '✕', shoot: 'Stick droit', dash: 'R1', down: '↓', music: 'Share' },
 };
 const K = a => PAD_LABEL[inputMode][a];
+// souris : clic gauche maintenu = tir vers le curseur
+const mouse = { x: 0, y: 0, down: false };
+const toCanvas = e => { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height; };
+cv.addEventListener('pointermove', e => { toCanvas(e); });
+cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; } });
+addEventListener('pointerup', e => { if (e.button === 0) mouse.down = false; });
+addEventListener('blur', () => { mouse.down = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
 function activePad() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected) : [];
   const g = pads.find(x => x.index === padIdx) || pads[0] || null;
@@ -76,7 +85,7 @@ function padEntry(edge, dir) { // saisie du pseudo du classement à la manette
 }
 function pollGamepad() {
   const g = activePad();
-  if (!g) { for (const c of padHeld) keys[c] = false; padHeld.clear(); return; }
+  if (!g) { for (const c of padHeld) keys[c] = false; padHeld.clear(); padAim = null; return; }
   const b = i => !!(g.buttons[i] && g.buttons[i].pressed), ax = i => g.axes[i] || 0, edge = i => b(i) && !padPrev[i];
   const lx = ax(0), ly = ax(1), rx = ax(2), ry = ax(3);
   const dirs = { L: b(14) || lx < -0.45, R: b(15) || lx > 0.45, U: b(12) || ly < -0.6, D: b(13) || ly > 0.6 };
@@ -93,10 +102,11 @@ function pollGamepad() {
     if (b(1)) now.add('KeyE');                                     // B / ○ : interagir
     if (b(3)) now.add('KeyR');                                     // Y / △ : revendre (maintenu)
     if (b(9)) now.add('KeyP');                                     // Start / Options : pause
-    if (Math.hypot(rx, ry) > 0.5) now.add(Math.abs(rx) > Math.abs(ry) ? (rx < 0 ? 'ArrowLeft' : 'ArrowRight') : (ry < 0 ? 'ArrowUp' : 'ArrowDown')); // stick droit : tir 4 directions
   }
   if (edge(8)) { Music.toggleMute(); volFlash = 1.6; }            // Back / Share : musique
-  if (now.size || g.buttons.some(x => x.pressed) || Math.hypot(rx, ry) > 0.5) inputMode = padKind;
+  const rm = Math.hypot(rx, ry); // stick droit : on tire exactement dans sa direction (zone morte au centre)
+  padAim = state === 'play' && rm > 0.4 ? { x: rx / rm, y: ry / rm } : null;
+  if (now.size || g.buttons.some(x => x.pressed) || rm > 0.5) inputMode = padKind;
   for (const c of now) { if (!padHeld.has(c)) pressed[c] = true; keys[c] = true; }
   for (const c of padHeld) if (!now.has(c)) keys[c] = false;
   padHeld = now; padPrev = g.buttons.map(x => x.pressed); padDirPrev = dirs;
@@ -857,7 +867,7 @@ function ringRoll() {
 }
 const LOU = {
   intro: [
-    ['Naru… Enfin. Je t\'attendais.', 'Tu sais que je suis toujours en prems dans le chat ?', 'Aujourd\'hui aussi, je suis en prems.', '*pose un genou à terre* Naru… tu veux bien prendre cette bague ?'],
+    ['Naru… Enfin. Je t\'attendais.', 'Tu sais que je suis toujours en prems dans le chat ?', 'Aujourd\'hui aussi, je suis en prems.', 'Alors… Naru, tu veux bien prendre cette bague ?'],
     ['Prems !', '…pardon, réflexe.', 'Naru, ça fait des lives et des lives que je dis « prems ».', 'Aujourd\'hui, je veux dire « oui ». Enfin, que TU dises oui. Prends la bague ?'],
     ['Les portes sont fermées. C\'est normal. C\'est romantique.', 'J\'ai tout organisé sur le Discord. Même un salon #mariage.', 'Alors… cette bague, tu la prends ?'],
   ],
@@ -881,8 +891,8 @@ const LOU = {
     ['Pas grave. Je garde la bague.', 'Elle ira très bien à Biscuit.'],
     ['Je vois.', 'Je retourne en prems dans le chat. Comme d\'hab.', 'La porte, c\'est par là. Les poubelles aussi.'],
   ],
-  afterYes: ['On fera le vin d\'honneur à la BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « chéri·e » devant le chat ? Non ? Plus tard.', 'Lolap sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.'],
-  afterNo: ['Les poubelles. N\'oublie pas.', 'Ça va, ça va. J\'ai l\'habitude d\'être seul·e en prems.', 'Je ne pleure pas, c\'est le lag.', 'Tu as raté le meilleur parti du Discord. Et de loin.'],
+  afterYes: ['On fera le vin d\'honneur à la BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « ma chérie » devant le chat ? Non ? Plus tard.', 'Lolap sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.'],
+  afterNo: ['Les poubelles. N\'oublie pas.', 'Ça va, ça va. J\'ai l\'habitude d\'être seule en prems.', 'Je ne pleure pas, c\'est le lag.', 'Tu as raté le meilleur parti du Discord. Et de loin.'],
 };
 function louSay(seq) { const l = room.lou; l.queue = seq.slice(); l.cur = null; l.t = 0; l.idleT = rand(7, 10); }
 function louEnter() {
@@ -897,7 +907,7 @@ function louChoice(pd, yes) {
     const r = pd.ring; r.bonus.fx(); r.malus.fx(); P.ring = { bonus: r.bonus, malus: r.malus }; stats.items++;
     burst(cx(P), cy(P), '#ff9ff3', 40, 300); shake = 6; rumble(300, 0.6);
     for (let i = 0; i < 12; i++) particles.push({ x: rand(camX, camX + W), y: rand(-20, 60), vx: rand(-40, 40), vy: rand(80, 200), life: 3, max: 3, col: pick(['#ff6b9a', '#fff', '#ffd93d', '#ff9ff3']), size: 5 });
-    showBanner('Fiancé·e·s !', `Bague de Lou Prems — Bonus : ${r.bonus.desc}  ·  Malus : ${r.malus.desc}`, '#ff9ff3', 6);
+    showBanner('Fiancés !', `Bague de Lou Prems — Bonus : ${r.bonus.desc}  ·  Malus : ${r.malus.desc}`, '#ff9ff3', 6);
     louSay(pick(LOU.yes));
     chat('FÉLICITATIONS', 'Lolaptite'); chat(pick(['vive les mariés', 'je pleure', 'qui est le témoin ?', 'c\'est de toute beauté']), 'VinsGecko'); chat('je vous fais un prix pour la noce', 'Zato');
   } else {
@@ -920,20 +930,43 @@ function updateLou(dt) {
   }
 }
 function drawLou(l) {
-  const x = l.x, by = l.y, kneel = !l.choice, sad = l.choice === 'no';
+  const x = l.x, by = l.y, sad = l.choice === 'no', happy = !sad, skin = '#f3c9a8';
+  const bob = l.choice === 'yes' ? Math.abs(Math.sin(time * 6)) * 4 : Math.sin(time * 2) * 1;
+  const hy = by - 56 - bob; // centre de la tête
   ctx.save();
-  // costume, à genoux tant que Naru n'a pas répondu
-  ctx.fillStyle = '#2d3436';
-  if (kneel) { ctx.fillRect(x - 11, by - 34, 22, 20); ctx.fillRect(x - 11, by - 14, 10, 14); ctx.fillRect(x + 1, by - 14, 20, 8); ctx.fillRect(x + 13, by - 8, 8, 8); }
-  else { ctx.fillRect(x - 11, by - 46, 22, 26); ctx.fillRect(x - 10, by - 20, 8, 20); ctx.fillRect(x + 2, by - 20, 8, 20); }
-  const hy = kneel ? by - 46 : by - 58;
-  ctx.fillStyle = '#ff6b9a'; ctx.beginPath(); ctx.moveTo(x - 6, hy + 14); ctx.lineTo(x + 6, hy + 14); ctx.lineTo(x, hy + 22); ctx.fill(); // nœud pap'
-  drawCatHead(x, hy, 15, '#c39bd3', { sleep: sad });
-  if (l.choice === 'yes') for (let i = 0; i < 3; i++) { const a = time * 2 + i * 2.1; ctx.fillStyle = '#ff6b9a'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', x + Math.cos(a) * 26, hy - 10 + Math.sin(a) * 10); }
-  if (sad) { ctx.fillStyle = '#74b9ff'; ctx.beginPath(); ctx.ellipse(x - 6, hy + 4 + (time * 18) % 10, 1.8, 2.8, 0, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lou Prems', x, hy - 22);
+  // cheveux longs (derrière) : châtain en haut, blond aux pointes
+  const hg = ctx.createLinearGradient(0, hy - 14, 0, hy + 34);
+  hg.addColorStop(0, '#7a4b2a'); hg.addColorStop(0.55, '#a8743f'); hg.addColorStop(1, '#e2b877');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(x, hy + 2, 15, 15, 0, Math.PI, 0); ctx.lineTo(x + 15, hy + 32); ctx.quadraticCurveTo(x + 8, hy + 36, x + 4, hy + 30); ctx.lineTo(x - 4, hy + 30); ctx.quadraticCurveTo(x - 8, hy + 36, x - 15, hy + 32); ctx.closePath(); ctx.fill();
+  // jambes (jean) et débardeur magenta
+  ctx.fillStyle = '#3d4a6b'; ctx.fillRect(x - 9, by - 22 - bob, 8, 22 + bob); ctx.fillRect(x + 1, by - 22 - bob, 8, 22 + bob);
+  ctx.fillStyle = '#a8307a'; ctx.beginPath(); ctx.roundRect(x - 10, hy + 12, 20, 24, 4); ctx.fill();
+  ctx.fillStyle = skin; ctx.fillRect(x - 5, hy + 9, 10, 5); // cou / décolleté
+  ctx.fillStyle = '#a8307a'; ctx.fillRect(x - 8, hy + 10, 3, 4); ctx.fillRect(x + 5, hy + 10, 3, 4); // bretelles
+  // bras : un levé qui salue (comme sur la photo), l'autre le long du corps
+  ctx.strokeStyle = skin; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  const wave = happy ? Math.sin(time * (l.choice === 'yes' ? 9 : 4)) * 0.35 : 0;
+  ctx.beginPath(); ctx.moveTo(x - 9, hy + 15);
+  if (happy) { const ex = x - 18, ey = hy + 4; ctx.lineTo(ex, ey); ctx.lineTo(ex - 6 + Math.sin(wave) * 8, ey - 14); }
+  else ctx.lineTo(x - 12, hy + 36);
+  ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 9, hy + 15); ctx.lineTo(x + 12, hy + 36); ctx.stroke();
+  // tête
+  ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(x, hy, 11, 0, 7); ctx.fill();
+  // mèches devant, raie sur le côté
+  ctx.fillStyle = '#7a4b2a'; ctx.beginPath(); ctx.moveTo(x - 12, hy + 2); ctx.quadraticCurveTo(x - 12, hy - 14, x + 2, hy - 12); ctx.quadraticCurveTo(x - 6, hy - 6, x - 9, hy + 8); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 2, hy - 12); ctx.quadraticCurveTo(x + 13, hy - 11, x + 12, hy + 4); ctx.quadraticCurveTo(x + 9, hy - 5, x + 2, hy - 12); ctx.fill();
+  // visage : grand rire, yeux plissés de bonheur (ou triste après le refus)
+  ctx.strokeStyle = '#3b2314'; ctx.lineWidth = 1.6;
+  if (happy) { ctx.beginPath(); ctx.arc(x - 4, hy - 1, 2.2, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 4, hy - 1, 2.2, Math.PI, 0); ctx.stroke(); }
+  else { ctx.fillStyle = '#3b2314'; ctx.fillRect(x - 5, hy - 1, 2, 2); ctx.fillRect(x + 3, hy - 1, 2, 2); }
+  ctx.fillStyle = 'rgba(255,120,140,.45)'; ctx.beginPath(); ctx.arc(x - 7, hy + 3, 2.2, 0, 7); ctx.arc(x + 7, hy + 3, 2.2, 0, 7); ctx.fill();
+  if (happy) { ctx.fillStyle = '#7b1e2e'; ctx.beginPath(); ctx.arc(x, hy + 4, 4.5, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 3.5, hy + 4, 7, 1.6); }
+  else { ctx.beginPath(); ctx.arc(x, hy + 8, 3.5, Math.PI + 0.4, -0.4); ctx.stroke(); ctx.fillStyle = '#74b9ff'; ctx.beginPath(); ctx.ellipse(x - 5, hy + 3 + (time * 18) % 10, 1.6, 2.6, 0, 0, 7); ctx.fill(); }
+  if (l.choice === 'yes') for (let i = 0; i < 3; i++) { const a = time * 2 + i * 2.1; ctx.fillStyle = '#ff6b9a'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', x + Math.cos(a) * 28, hy - 12 + Math.sin(a) * 10); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lou Prems', x, hy - 30);
   ctx.restore();
-  if (l.cur) drawSpeech(x, hy - 30, l.cur, '#ffe3f1');
+  if (l.cur) drawSpeech(x, hy - 38, l.cur, '#ffe3f1');
 }
 
 // ---------- fond ----------
@@ -1164,21 +1197,27 @@ function updatePlayer(dt) {
   }
 
   // tir (flèches, façon Isaac)
+  // visée : stick droit (direction exacte), souris (vers le curseur), ou flèches (8 directions en combinant)
   let sx = 0, sy = 0;
-  if (down('ArrowLeft')) sx = -1; else if (down('ArrowRight')) sx = 1;
-  else if (down('ArrowUp')) sy = -1; else if (down('ArrowDown')) sy = 1;
+  if (padAim) { sx = padAim.x; sy = padAim.y; }
+  else if (mouse.down) { const ax = mouse.x + camX - cx(P), ay = mouse.y - (P.y + 14), m = Math.hypot(ax, ay) || 1; sx = ax / m; sy = ay / m; }
+  else {
+    sx = (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0); sy = (down('ArrowDown') ? 1 : 0) - (down('ArrowUp') ? 1 : 0);
+    if (sx && sy) { sx *= Math.SQRT1_2; sy *= Math.SQRT1_2; }
+  }
+  if (Math.abs(sx) < 1e-3) sx = 0; if (Math.abs(sy) < 1e-3) sy = 0;
   const wpc = WEAPONS[P.weapon];
   P.beamT = Math.max(0, (P.beamT || 0) - dt); if (P.beamT <= 0) P.heat = Math.max(0, (P.heat || 0) - dt * 2);
   if (wpc.charge) { // La Patience : on charge en maintenant, on tire en relâchant
     const full = wpc.charge * RAR(P.rarity).delay * P.rate;
     if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
-      const was = P.charge || 0; P.charge = Math.min(full, was + dt); P.chargeMax = full; P.chargeDir = { x: sx, y: sy }; if (sx) P.facing = sx;
+      const was = P.charge || 0; P.charge = Math.min(full, was + dt); P.chargeMax = full; P.chargeDir = { x: sx, y: sy }; if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
       if (was < full && P.charge >= full) { floatText(cx(P), P.y - 46, 'Nindô n°6 : prêt', '#ffd93d', 13); burst(cx(P), cy(P), '#ffd93d', 10, 160, 3); }
     } else if (P.charge > 0) firePatience();
   } else if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
     const wp = WEAPONS[P.weapon];
     P.fireDelay = wp.delay * RAR(P.rarity).delay * P.rate; P.fireCd = P.fireDelay;
-    if (sx) P.facing = sx;
+    if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
     P.shootDir = { x: sx, y: sy };
     fireShots(cx(P) + sx * 10, P.y + 14, sx, sy);
     familiars.filter(f => f.type === 'biscuit').forEach(f => {
@@ -1197,14 +1236,15 @@ function firePatience() {
 function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.brute ? 1.3 : 1); }
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
-  const b = { x, y, vx: Math.cos(a) * wp.speed + (dx ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
+  const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
+  const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
     rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
-  if (wp.bounce) { b.bounce = true; b.life = 1.6; if (dy === 0) b.vy = 120; } // départ façon Mario : vers le sol
-  else if (b.g && dy === 0) { b.vy = -330; b.vx *= 0.75; }
+  if (wp.bounce) { b.bounce = true; b.life = 1.6; if (flat) b.vy = 120; } // départ façon Mario : vers le sol
+  else if (b.g && flat) { b.vy = -330; b.vx *= 0.75; }
   if (wp.chain) b.chain = true;
   if (wp.deploy) { b.deploy = true; b.life = 2.5; b.pierce = false; b.vx *= rand(0.6, 1.35); } // lancers plus ou moins longs : les figurines s'étalent
   if (wp.sticky) { b.sticky = true; b.life = 3; b.pierce = false; }
-  if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (dy === 0) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
+  if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (flat) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
   if (wp.puddle) { b.puddle = true; b.life = 2; b.pierce = false; }
   if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; }
   if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; } // coup de katana : courte portée, traverse le groupe
@@ -1218,8 +1258,11 @@ function fireBeam(dx, dy, base) {
   let len = 0; while (len < range && !solid(Math.floor((x0 + dx * len) / TILE), Math.floor((y0 + dy * len) / TILE))) len += 8;
   const x1 = x0 + dx * len, y1 = y0 + dy * len, dmg = base * (1 + P.heat * 0.35);
   P.beam = { x0, y0, x1, y1, w: 6 + P.heat * 4 };
-  const lx = Math.min(x0, x1) - 9, hx = Math.max(x0, x1) + 9, ly = Math.min(y0, y1) - 9, hy = Math.max(y0, y1) + 9;
-  for (const e of room.enemies) if (!e.dead && e.x < hx && e.x + e.w > lx && e.y < hy && e.y + e.h > ly) hurtEnemy(e, dmg, 0, true, Math.random() < 0.7);
+  for (const e of room.enemies) { // distance du troll au rayon (marche aussi en diagonale)
+    if (e.dead) continue;
+    const t = clamp(((cx(e) - x0) * dx + (cy(e) - y0) * dy), 0, len), d = dist(cx(e), cy(e), x0 + dx * t, y0 + dy * t);
+    if (d < Math.max(e.w, e.h) / 2 + 9) hurtEnemy(e, dmg, 0, true, Math.random() < 0.7);
+  }
 }
 // La Mini-Naroue : chaque tir tire un effet au hasard
 const MINI_NAROUE = [
@@ -3353,6 +3396,7 @@ function drawBanner() {
 }
 
 function render() {
+  cv.style.cursor = state === 'play' ? 'crosshair' : 'default';
   ctx.save();
   if (shake > 0 && state === 'play') ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5); // seulement en jeu (pas sur les menus)
   if (state === 'title') { drawTitle(); ctx.restore(); return; }
@@ -3518,7 +3562,7 @@ function drawTitle() {
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = D().col; ctx.fillText('◀ ▶  ' + D().desc, W / 2, 386);
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
   const L = inputMode === 'kb' ? ['Q/A · D : se déplacer    Z/W/Espace : sauter    S : descendre    Shift : dash    R maintenu : revendre une arme',
-    'Flèches : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
+    'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
   L.push('Libère les potichats, bannis les trolls, et arrive à la BFO avec le moins de retard possible.');
