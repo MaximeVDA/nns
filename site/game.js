@@ -38,14 +38,28 @@ const down = (...c) => c.some(k => keys[k]);
 const hit = (...c) => c.some(k => pressed[k]);
 
 // ---------- données ----------
-const FLOORS = [
-  { name: 'Le Narubar', bg: ['#2b1830', '#46263f'], tile: '#5a3a2e', top: '#8a5a3c', plat: '#c98a4b', grav: 1800,
+// --- NIVEAUX : un par boss. Chaque partie en tire 3 au hasard ; la difficulté monte avec l'étage, pas avec le niveau ---
+const LEVELS = [
+  { key: 'narubar', name: 'Le Narubar', bg: ['#2b1830', '#46263f'], tile: '#5a3a2e', top: '#8a5a3c', plat: '#c98a4b', grav: 1800, music: 'floor0',
     enemies: ['spoileur', 'bot', 'chocolatine', 'cdi', 'perruche', 'skyjo'], boss: 'lolap' },
-  { name: 'Les abysses de Subnauticaca', bg: ['#05213a', '#0b4466'], tile: '#16485a', top: '#2a7a85', plat: '#3fb3a6', grav: 700, water: true,
+  { key: 'abysses', name: 'Les abysses de Subnauticaca', bg: ['#05213a', '#0b4466'], tile: '#16485a', top: '#2a7a85', plat: '#3fb3a6', grav: 700, water: true, music: 'floor1',
     enemies: ['bisounou', 'meduse', 'maj200', 'lag', 'meduse', 'spoileur'], boss: 'leviathan' },
-  { name: 'Arène de la Croquette League', bg: ['#0d2a18', '#1c4a2a'], tile: '#34344a', top: '#55557a', plat: '#ff8c1a', grav: 1800,
+  { key: 'arene', name: 'Arène de la Croquette League', bg: ['#0d2a18', '#1c4a2a'], tile: '#34344a', top: '#55557a', plat: '#ff8c1a', grav: 1800, music: 'floor2',
     enemies: ['rusheur', 'spammeur', 'wasave', 'maj200', 'perruche', 'lag', 'wasave'], boss: 'julien' },
+  { key: 'spa', name: 'Le Refuge de la SPA', bg: ['#2a2418', '#4d4129'], tile: '#6d5a44', top: '#7fa04f', plat: '#c9a26b', grav: 1800, music: 'spa',
+    enemies: ['puce', 'lag', 'perruche', 'bot', 'puce', 'spoileur'], boss: 'panne' },
+  { key: 'pc', name: 'Dans le PC en carton', bg: ['#0c1a13', '#173626'], tile: '#a07c4a', top: '#c8a165', plat: '#e6c98f', grav: 1800, music: 'pc',
+    enemies: ['pub', 'maj200', 'lag', 'bot', 'pub', 'spammeur'], boss: 'windows' },
+  { key: 'ferme', name: 'La Ferme de Monsieur Pooorc', bg: ['#2d2a4a', '#8a5a6a'], tile: '#6b4a2b', top: '#6ab04c', plat: '#d4a017', grav: 1800, music: 'ferme',
+    enemies: ['meule', 'chocolatine', 'rusheur', 'perruche', 'skyjo', 'meule'], boss: 'pooorc' },
+  { key: 'brocante', name: 'La Brocante de Zato', bg: ['#24180e', '#523620'], tile: '#4a4a5a', top: '#7a7a8a', plat: '#e17055', grav: 1800, music: 'brocante',
+    enemies: ['arnaque', 'bot', 'spoileur', 'skyjo', 'rusheur', 'arnaque', 'cdi'], boss: 'zato' },
 ];
+const RUN_FLOORS = 3;
+const LV = () => levels[floorIdx];
+// la difficulté grimpe d'un étage à l'autre (on accumule du stuff) : PV, nombre, nervosité et vitesse des tirs
+const DEPTH = { hp: 0.4, bossHp: 0.5, aggr: 0.12, bspd: 0.08 };
+const depth = k => 1 + floorIdx * DEPTH[k];
 
 const USERS = ['VinsGecko', 'Valentin', 'Lolaptite', 'Julien', 'Zato', 'LyricSkipper', 'ChesterZedog', 'cocoline99',
   'Acres_Sharingan', 'Titi_Tc59', 'Dubeys', 'Honoré', 'Klorokin', 'Tonewa2020', 'Foxyes', 'EdwigeRiyuk'];
@@ -109,9 +123,49 @@ const ZATO = {
     'Merci ! Quelque part, un potichat est heureux. Moi.',
     'Ah, ça c\'est de l\'achat ! Je te mets une étoile sur ma tier-list des clients.',
   ],
+  // dans sa propre brocante, avant le combat
+  home: [
+    'Bienvenue dans MA brocante ! Profite bien. Au bout de l\'étage, c\'est moi le boss.',
+    'Tu te promènes chez moi, Naru. Tout ce que tu casses, tu le paies. Au fond de l\'étage.',
+    'Ici, c\'est le Juste Prix version belge. Et à la fin, c\'est moi qui fixe le prix de ta défaite.',
+  ],
+  // après l'avoir battu : -50 % et un moral en berne
+  beaten: {
+    greet: [
+      'Ah… c\'est toi. Bienvenue. Moins 50 %, comme convenu. Sous la contrainte.',
+      'Le client qui m\'a battu ! Entre. Achète. Et ne raconte rien à Julien.',
+      'Prix cassés. Comme mon moral.',
+      'Tout est à moitié prix. Mon ego aussi.',
+    ],
+    talk: [
+      ['Tu sais ce qui fait mal ?', 'Pas tes shurikens.', 'La remise de 50 %.'],
+      ['J\'ai appelé mon avocat.', 'Il m\'a facturé 200 Narouuuz pour me dire « c\'est pas faux ».', 'Même lui me fait des marges.'],
+      ['N:Tu m\'en veux encore ?', 'Moi ? Rancunier ?', 'Non. J\'ai juste noté ton pseudo dans un petit carnet.', 'Le carnet des clients à -50 %. Il est très court.'],
+      ['Lolap m\'a prévenu : si je remonte les prix…', '…elle me bannit du serveur.', 'Alors voilà. Les prix sont bas. Moi aussi.'],
+      ['Avant, j\'étais radin et j\'assumais.', 'Maintenant, je suis radin et je suis triste.', 'C\'est une évolution.'],
+      ['N:Tu fais toujours des blagues ratées ?', 'Old but gold.', 'Comme mes prix. Enfin… plus vraiment gold.'],
+      ['Le Juste Prix, version belge, édition défaite :', 'tout est à moitié prix.', 'Et cette blague aussi : je n\'en dis que la moit—'],
+      ['Tu veux un conseil gratuit ?', 'Ici, rien n\'est gratuit.', 'Mais pour toi, il est à 1 Narouuuz. Moitié prix. Je te fais crédit.'],
+    ],
+    buy: [
+      'Vendu. À perte. Je sens mon cœur de commerçant qui saigne.',
+      'Merci… Pense à me mettre 5 étoiles. Il ne me reste que ça.',
+      'Moitié prix, double regret.',
+      'Prends, prends. Je compte jusqu\'à 10 pour ne pas pleurer.',
+    ],
+    broke: [
+      'Même à -50 %, t\'as pas assez ? Là, c\'est toi qui me fais de la peine.',
+      'Je baisse déjà mes prix. Plus bas, j\'ai une dignité. Enfin, j\'en avais une.',
+    ],
+  },
+  // en plein combat
+  fight: ['C\'est pas faux.', 'Un Belge entre dans un magasin…', 'Je suis radin, et j\'assume !', 'Les méchants c\'est pas nous. C\'est pire.', 'Qui veut gagner de l\'argent en masse ?'],
 };
+let zatoBeaten = false;
+const zatoLines = k => (zatoBeaten ? ZATO.beaten[k] : ZATO[k]);
 function zatoContext() {
   const c = [];
+  if (zatoBeaten) { if (P.coins < 6) c.push('Même à moitié prix, tes poches sonnent creux.'); return c; }
   if (retard > 90) c.push(`T'as déjà ${fmtRetard(retard)} de retard. Même pour toi, c'est un record.`);
   if (P.hp <= 2) c.push('T\'as une sale mine. Le gaspacho d\'Acres te ferait du bien.');
   if (P.weapon === 'claquette') c.push('Jolie claquette boomerang. Le confort avant tout.');
@@ -122,10 +176,17 @@ function zatoContext() {
   if (P.coins < 6) c.push('Tes poches sonnent creux, Naru. Je les entends d\'ici.');
   return c;
 }
-let zatoPool = [];
+let zatoPool = [], zatoPoolSrc = null;
 function zatoSay(seq) { const n = room.npc; if (!n) return; n.queue = seq.slice(); n.cur = null; n.t = 0; n.idleT = rand(6, 9); }
-function zatoNext() { if (!zatoPool.length) zatoPool = shuffle(ZATO.talk.slice()); zatoSay(zatoPool.pop()); }
-function zatoGreet() { const ctxl = zatoContext(); zatoSay([pick(ZATO.greet), ...(ctxl.length ? [pick(ctxl)] : [])]); room.npc.idleT = 2; }
+function zatoNext() {
+  const src = zatoLines('talk');
+  if (!zatoPool.length || zatoPoolSrc !== src) { zatoPool = shuffle(src.slice()); zatoPoolSrc = src; }
+  zatoSay(zatoPool.pop());
+}
+function zatoGreet() {
+  const ctxl = zatoContext(), home = LV().boss === 'zato' && !zatoBeaten;
+  zatoSay([pick(home ? ZATO.home : zatoLines('greet')), ...(ctxl.length ? [pick(ctxl)] : [])]); room.npc.idleT = 2;
+}
 
 // --- COMPAGNONS : récompense de boss ---
 const COMPANIONS = {
@@ -168,12 +229,17 @@ const EDEF = {
   spammeur:    { hp: 10, w: 26, h: 28, coin: 2, say: ['!honteux', '!combien', '!sip', '!honteux !honteux'] },
   wasave:      { hp: 12, w: 44, h: 22, coin: 2, say: ['What a save!', 'Nice shot!', 'Wow!', 'Calculated.'] },
   juju:        { hp: 30, w: 56, h: 26, coin: 6, say: ['1v1 fiston', '!honteux'] },
+  puce:        { hp: 4, w: 16, h: 12, coin: 1, say: ['Gratte gratte', 'On s\'incruste !', 'Hop !', 'Pas de collier ?'] },
+  pub:         { hp: 7, w: 36, h: 26, coin: 1, fly: true, say: ['Vous avez gagné !', 'Cliquez ici', 'Offre limitée', 'Fermer (X)'] },
+  meule:       { hp: 14, w: 30, h: 30, coin: 2, say: ['Ça roule !', 'Comté 31 €', 'Fromage volé ?', 'Je pue, et alors ?'] },
+  arnaque:     { hp: 9, w: 24, h: 28, coin: 2, say: ['Arnaque !', 'Vends PC en carton TBE', 'Prix d\'ami !', 'Livraison offerte*', '*hors frais'] },
   lolap:       { hp: 75, w: 40, h: 56, coin: 0, boss: true, title: 'LOLAP ÉNERVÉE', sub: 'Il ne fallait pas l\'énerver.' },
   leviathan:   { hp: 80, w: 44, h: 44, coin: 0, boss: true, fly: true, title: 'LE LÉVIATHAN DE SUBNAUTICACA', sub: 'Version early access. Très early.' },
   julien:      { hp: 95, w: 74, h: 34, coin: 0, boss: true, title: 'JULIEN — 1v1 ROCKET LEAGUE', sub: '« Faut souffrir pour la cause Naru. »' },
   pooorc:      { hp: 80, w: 70, h: 48, coin: 0, boss: true, title: 'MONSIEUR POOORC', sub: '« On m\'appelle MONSIEUR POOORC ! »' },
   panne:       { hp: 75, w: 56, h: 40, coin: 0, boss: true, fly: true, title: 'LA PANNE INTERNET GÉNÉRALE', sub: 'Souvenir de la BFO. Le stream va couper…' },
   windows:     { hp: 85, w: 96, h: 66, coin: 0, boss: true, fly: true, title: 'LA MISE À JOUR WINDOWS', sub: 'Ne pas éteindre votre ordinateur. Ni votre live.' },
+  zato:        { hp: 85, w: 40, h: 56, coin: 0, boss: true, title: 'ZATO, LE MARCHAND', sub: '« Le client est roi. Le marchand est empereur. »' },
 };
 
 // ---------- état global ----------
@@ -238,7 +304,7 @@ function updateMusic() {
   if (state === 'title') Music.play('title');
   else if (state === 'play' || state === 'pause') {
     const boss = room && room.type === 'boss' && room.enemies.some(e => e.boss);
-    Music.play(boss ? 'boss' : 'floor' + floorIdx);
+    Music.play(boss ? 'boss' : LV().music);
   } else if (state === 'win' && !Music.jingleBusy) Music.play('title');
 }
 // réglage du volume affiché à l'écran d'accueil et en pause : ↑ ↓, clic sur les barres, clic sur l'icône = muet
@@ -278,7 +344,7 @@ function drawVolume() {
 let state = 'title';
 let runTime = 0;
 let P, room, floorIdx, roomIdx, floorRooms, retard, familiars, allies, rescued, kills, chatLog, chatTimer;
-let potiQueue = [], bossOrder = [];
+let potiQueue = [], levels = [LEVELS[0]];
 let RC = COLS, RW = W, camX = 0; // largeur de la salle courante (cases / px) et caméra
 let bullets, ebullets, particles, floats, banner, shake, fade, bossRef, time, retardEvent, stats;
 
@@ -297,8 +363,8 @@ function newPlayer() {
 function startGame() {
   P = newPlayer();
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
-  potiQueue = shuffle([...POTICHATS]); zatoPool = [];
-  bossOrder = shuffle(Object.keys(EDEF).filter(k => EDEF[k].boss)).slice(0, 3);
+  potiQueue = shuffle([...POTICHATS]); zatoPool = []; zatoBeaten = false;
+  levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
   runTime = 0; entry = null;
   chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = [];
   banner = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
@@ -313,11 +379,11 @@ function startFloor() {
   floorRooms = ['combat', ...mid, 'boss'];
   roomIdx = 0;
   enterRoom();
-  showBanner(FLOORS[floorIdx].name, 'Étage ' + (floorIdx + 1), '#fff');
+  showBanner(LV().name, ['Étage 1/3', 'Étage 2/3 — les trolls ont pris du niveau', 'Étage 3/3 — dernière ligne droite avant la BFO'][floorIdx], '#fff');
 }
 
 function enterRoom() {
-  room = genRoom(floorRooms[roomIdx], FLOORS[floorIdx]);
+  room = genRoom(floorRooms[roomIdx], LV());
   bullets = []; ebullets = []; particles = [];
   P.x = 45; P.y = (ROWS - 1) * TILE - P.h; P.vx = 0; P.vy = 0; P.safe = { x: P.x, y: P.y }; camX = 0;
   familiars.forEach(f => { f.x = P.x; f.y = P.y; });
@@ -325,7 +391,7 @@ function enterRoom() {
   room.enemies.forEach(e => { if (e.boss) e.t = 2.2; });
   if (room.npc) zatoGreet();
   if (room.type === 'boss') {
-    const d = EDEF[bossOrder[floorIdx]];
+    const d = EDEF[LV().boss];
     showBanner(d.title, d.sub, '#ff5c5c');
     chat(pick(['BOSS !!', 'oh non', 'on y croit', 'GL Naru', 'je sens le !honteux arriver']));
   }
@@ -381,7 +447,7 @@ function genRoom(type, F) {
       if (gh[px] > 0) r.plants.push({ x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
     }
   } else if (type === 'boss') {
-    const bk = bossOrder[floorIdx];
+    const bk = F.boss;
     plat(4, 14, 6); plat(COLS - 10, 14, 6); plat(12, 11, 8);
     if (bk !== 'julien') { plat(8, 8, 5); plat(COLS - 13, 8, 5); }
     spawnEnemy(r, bk, W * 0.7 - EDEF[bk].w / 2, EDEF[bk].fly ? 120 : (ROWS - 1) * TILE - EDEF[bk].h);
@@ -394,9 +460,10 @@ function genRoom(type, F) {
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
       const w1 = randomWeapon(), w2 = randomWeapon([w1]);
-      r.pedestals.push(makePedestal(W / 2 - 150, (ROWS - 1) * TILE, w1, Math.round(15 * D().price)));
-      r.pedestals.push(makePedestal(W / 2 + 170, (ROWS - 1) * TILE, 'gaspacho', 6));
-      r.pedestals.push(makePedestal(W / 2 + 280, (ROWS - 1) * TILE, w2, Math.round(20 * D().price)));
+      const sale = (x, item, full) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, zatoBeaten ? Math.max(1, Math.round(full / 2)) : full); if (zatoBeaten) pd.full = full; r.pedestals.push(pd); };
+      sale(W / 2 - 150, w1, Math.round(15 * D().price));
+      sale(W / 2 + 170, 'gaspacho', 6);
+      sale(W / 2 + 280, w2, Math.round(20 * D().price));
     } else if (type === 'naroue') {
       r.wheel = { x: W / 2, y: 250, rad: 110, ang: 0, spd: 0, used: false, result: null, done: false };
     }
@@ -423,8 +490,7 @@ function freeSpot(r, wide) {
 
 function spawnEnemy(r, type, x, y) {
   const d = EDEF[type];
-  const scale = 1 + floorIdx * 0.35;
-  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * (d.boss ? 1 + floorIdx * 0.4 : scale) * D().ehp, maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
+  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * depth(d.boss ? 'bossHp' : 'hp') * D().ehp, maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
     t: rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp;
   if (x !== undefined) { e.x = x; e.y = y; }
@@ -451,8 +517,70 @@ function renderBg(F, type, width) {
   for (let ox = 0; ox < width; ox += W) { b.save(); b.translate(ox, 0); bgChunk(b, F, type, ox); b.restore(); }
   return c;
 }
+function bgSign(b, text, x, y, glow, col, size = 26) {
+  b.font = `bold ${size}px "Trebuchet MS", sans-serif`; b.textAlign = 'center';
+  b.shadowColor = glow; b.shadowBlur = 18; b.fillStyle = col; b.fillText(text, x, y); b.shadowBlur = 0;
+}
 function bgChunk(b, F, type, ox) {
-  if (F === FLOORS[0]) {
+  const first = (ox / W) % 2 === 0 && type !== 'boss' && type !== 'naroue';
+  if (F.key === 'spa') {
+    // refuge : rangée de box avec chiens et chats qui attendent la BFO
+    b.globalAlpha = 0.35;
+    for (let k = 0; k < 6; k++) {
+      const x = 40 + k * 150, y = 170;
+      b.fillStyle = '#3b3122'; b.fillRect(x, y, 120, 110);
+      const cat = Math.random() < 0.5, col = pick(['#f7a541', '#b08968', '#dfe6e9', '#2d3436', '#a0785a']);
+      b.fillStyle = col; b.beginPath(); b.arc(x + 60, y + 72, 20, 0, 7); b.fill();
+      if (cat) { b.beginPath(); b.moveTo(x + 42, y + 66); b.lineTo(x + 45, y + 44); b.lineTo(x + 56, y + 55); b.fill(); b.beginPath(); b.moveTo(x + 78, y + 66); b.lineTo(x + 75, y + 44); b.lineTo(x + 64, y + 55); b.fill(); }
+      else { b.beginPath(); b.ellipse(x + 39, y + 76, 7, 15, 0.3, 0, 7); b.ellipse(x + 81, y + 76, 7, 15, -0.3, 0, 7); b.fill(); }
+      b.fillStyle = '#111'; b.fillRect(x + 52, y + 68, 4, 4); b.fillRect(x + 64, y + 68, 4, 4);
+      b.fillStyle = '#9e9e9e'; for (let i = 0; i <= 8; i++) b.fillRect(x + i * 15, y, 3, 110);
+      b.fillRect(x, y, 120, 4); b.fillRect(x, y + 106, 120, 4);
+      b.fillStyle = '#ff6b9a'; b.font = 'bold 11px sans-serif'; b.textAlign = 'center'; b.fillText(pick(['Adopte-moi', 'Câlin ?', '♥', 'Biscuit 2', 'Kyubi bis']), x + 60, y - 6);
+    }
+    b.globalAlpha = 1;
+    if (first) {
+      bgSign(b, '🐾 REFUGE DE LA SPA', W / 2, 128, '#7bed9f', '#d4ffd9');
+      b.fillStyle = 'rgba(0,0,0,.4)'; b.fillRect(W / 2 - 150, 138, 300, 18); b.fillStyle = '#ff6b9a'; b.fillRect(W / 2 - 148, 140, 296 * 0.87, 14);
+      b.fillStyle = '#fff'; b.font = 'bold 11px sans-serif'; b.fillText('BFO : objectif de dons 87 % — connexion stable : 0 %', W / 2, 151);
+    }
+  } else if (F.key === 'pc') {
+    // l'intérieur du PC en carton : pistes de circuit, scotch, ventilo et puces
+    b.globalAlpha = 0.3; b.strokeStyle = '#4cd964'; b.lineWidth = 3;
+    for (let i = 0; i < 14; i++) { let x = rand(0, W), y = rand(40, H - 60); b.beginPath(); b.moveTo(x, y); for (let k = 0; k < 4; k++) { if (k % 2) y += rand(-80, 80); else x += rand(-140, 140); b.lineTo(x, y); } b.stroke(); b.fillStyle = '#ffd93d'; b.beginPath(); b.arc(x, y, 5, 0, 7); b.fill(); }
+    b.globalAlpha = 0.35;
+    for (let k = 0; k < 3; k++) { const x = 100 + k * 300 + rand(-30, 30), y = rand(150, 300); b.fillStyle = '#222'; b.fillRect(x, y, 90, 70); b.fillStyle = '#aaa'; for (let i = 0; i < 6; i++) { b.fillRect(x - 8, y + 6 + i * 11, 8, 4); b.fillRect(x + 90, y + 6 + i * 11, 8, 4); } b.fillStyle = '#ddd'; b.font = 'bold 10px monospace'; b.textAlign = 'center'; b.fillText(pick(['CPU (carton)', 'RAM 2 Go', 'GPU ???', 'BIOS 1998']), x + 45, y + 40); }
+    b.strokeStyle = '#ddd'; b.lineWidth = 4; b.beginPath(); b.arc(W - 120, 120, 50, 0, 7); b.stroke();
+    for (let k = 0; k < 5; k++) { const a = k * 1.256; b.beginPath(); b.moveTo(W - 120, 120); b.lineTo(W - 120 + Math.cos(a) * 46, 120 + Math.sin(a) * 46); b.stroke(); }
+    b.fillStyle = 'rgba(240,230,180,.5)'; b.save(); b.translate(rand(100, W - 200), 60); b.rotate(-0.2); b.fillRect(0, 0, 160, 24); b.restore();
+    b.globalAlpha = 1;
+    if (first) { bgSign(b, '📦 PC EN CARTON — NE PAS MOUILLER', W / 2, 150, '#4cd964', '#d9ffd9', 22); b.fillStyle = '#c8a165'; b.font = '12px monospace'; b.fillText('Espace disque : 3 Go libres sur 200 Go demandés', W / 2, 172); }
+  } else if (F.key === 'ferme') {
+    // la ferme de Monsieur Pooorc : lune, grange, clôture, foin et meules de fromage
+    b.fillStyle = 'rgba(255,248,220,.8)'; b.beginPath(); b.arc(W - 140, 80, 34, 0, 7); b.fill();
+    b.globalAlpha = 0.4;
+    b.fillStyle = '#7a2e2e'; b.fillRect(140, 200, 220, 170); b.beginPath(); b.moveTo(120, 205); b.lineTo(250, 120); b.lineTo(380, 205); b.fill();
+    b.fillStyle = '#f5f0e1'; b.fillRect(220, 270, 60, 100); b.strokeStyle = '#f5f0e1'; b.lineWidth = 4; b.beginPath(); b.moveTo(220, 270); b.lineTo(280, 370); b.moveTo(280, 270); b.lineTo(220, 370); b.stroke();
+    b.fillStyle = '#c9a66b'; for (let x = 0; x < W; x += 40) b.fillRect(x, 400, 6, 70); b.fillRect(0, 415, W, 6); b.fillRect(0, 445, W, 6);
+    for (let k = 0; k < 4; k++) { const x = rand(420, W - 80), y = 440; b.fillStyle = '#ffd32a'; b.beginPath(); b.arc(x, y, 22, 0, 7); b.fill(); b.fillStyle = '#e1a100'; b.beginPath(); b.arc(x - 6, y - 5, 4, 0, 7); b.arc(x + 7, y + 4, 3, 0, 7); b.fill(); }
+    b.fillStyle = '#d4a017'; for (let k = 0; k < 3; k++) b.fillRect(rand(30, W - 100), 430, 60, 40);
+    b.globalAlpha = 1;
+    if (first) { bgSign(b, '🐷 FERME DE MONSIEUR POOORC', W / 2 + 120, 150, '#f8a5c2', '#ffe0ec', 24); b.fillStyle = '#ffd32a'; b.font = 'bold 13px "Trebuchet MS"'; b.fillText('Comté affiné : 31 € — les voleurs de fromage seront chargés', W / 2 + 120, 172); }
+  } else if (F.key === 'brocante') {
+    // la brocante de Zato : guirlandes, stands rayés, étiquettes de prix
+    b.globalAlpha = 0.6;
+    for (let k = 0; k < 2; k++) { const y = 60 + k * 40; b.strokeStyle = '#555'; b.lineWidth = 2; b.beginPath(); b.moveTo(0, y); b.quadraticCurveTo(W / 2, y + 40, W, y); b.stroke(); for (let x = 20; x < W; x += 40) { const yy = y + 40 * (1 - Math.pow((x - W / 2) / (W / 2), 2)) * 0.5; b.fillStyle = pick(['#ffd93d', '#ff6b6b', '#7bed9f', '#74b9ff']); b.beginPath(); b.arc(x, yy + 6, 4, 0, 7); b.fill(); } }
+    b.globalAlpha = 0.35;
+    for (let k = 0; k < 4; k++) {
+      const x = 30 + k * 235, y = 260;
+      for (let i = 0; i < 6; i++) { b.fillStyle = i % 2 ? '#fff' : '#e17055'; b.fillRect(x + i * 30, y, 30, 26); }
+      b.fillStyle = '#6d4c41'; b.fillRect(x + 4, y + 26, 6, 150); b.fillRect(x + 170, y + 26, 6, 150); b.fillRect(x, y + 120, 180, 14);
+      for (let i = 0; i < 4; i++) { b.fillStyle = pick(['#c8a165', '#54a0ff', '#f9ca24', '#b2bec3', '#ff9f43']); b.fillRect(x + 14 + i * 40, y + 92, 26, 28); }
+      b.fillStyle = '#fffbe6'; b.fillRect(x + 60, y + 40, 60, 24); b.fillStyle = '#111'; b.font = 'bold 11px sans-serif'; b.textAlign = 'center'; b.fillText(pick(['14 298 ¤', '200 % marge', 'PROMO -0 %', 'Ni repris', 'Prix ami']), x + 90, y + 56);
+    }
+    b.globalAlpha = 1;
+    if (first) { bgSign(b, '🏷️ BROCANTE DE ZATO', W / 2, 160, '#ffd93d', '#fff3c4'); b.fillStyle = '#ddd'; b.font = 'italic 13px "Trebuchet MS"'; b.fillText('Ni repris, ni échangé, ni regretté.', W / 2, 182); }
+  } else if (F.key === 'narubar') {
     // Narubar : étagères de bouteilles + néon
     b.globalAlpha = 0.25;
     for (let s = 0; s < 3; s++) {
@@ -464,7 +592,7 @@ function bgChunk(b, F, type, ox) {
     b.shadowColor = '#ff4fd8'; b.shadowBlur = 20; b.fillStyle = '#ffb3f0';
     if (type !== 'boss' && type !== 'naroue' && (ox / W) % 2 === 0) b.fillText('🍺 NARUBAR', W / 2, 78);
     b.shadowBlur = 0;
-  } else if (F === FLOORS[1]) {
+  } else if (F.key === 'abysses') {
     b.globalAlpha = 0.12; b.fillStyle = '#bff';
     for (let i = 0; i < 6; i++) { b.beginPath(); const x = rand(0, W); b.moveTo(x, 0); b.lineTo(x + 60, 0); b.lineTo(x + 220, H); b.lineTo(x + 120, H); b.fill(); }
     b.globalAlpha = 0.3;
@@ -551,7 +679,7 @@ function damagePlayer(n, src) {
 }
 
 function updatePlayer(dt) {
-  const F = FLOORS[floorIdx];
+  const F = LV();
   P.inv = Math.max(0, P.inv - dt); P.anim += dt; P.dropT = Math.max(0, P.dropT - dt);
   P.fireCd -= dt; P.dashCd -= dt; P.swimCd -= dt; P.silence = Math.max(0, P.silence - dt);
   if (P.freeze > 0) { P.freeze -= dt; P.vx = 0; moveBody(P, dt, F.grav); return; }
@@ -650,7 +778,7 @@ function killEnemy(e) {
   e.dead = true; kills++;
   burst(cx(e), cy(e), e.boss ? '#ffd93d' : '#c77dff', e.boss ? 60 : 14, e.boss ? 400 : 220, e.boss ? 7 : 4);
   const d = EDEF[e.type];
-  const n = d.coin + (d.coin ? P.coinBonus : 0);
+  const n = d.coin + (d.coin ? P.coinBonus : 0) + (e.stolen || 0); // l'arnaqueur rend ce qu'il a volé
   for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: cx(e) + rand(-8, 8), y: cy(e), vx: rand(-120, 120), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
   if (e.type === 'maj200') {
     for (const s of [-1, 1]) { const p = spawnEnemy(room, 'patch', clamp(e.x + 10 + s * 12, 40, RW - 60), e.y + 10); p.vx = s * 200; p.vy = -300; p.t = 0.6; }
@@ -671,6 +799,11 @@ function killEnemy(e) {
     room.pickups.push({ kind: 'heart', x: W / 2 - 60, y: 300, vx: 0, vy: 0, w: 14, h: 12, t: 0 });
     room.ball = null; room.hazards = []; ebullets = []; room.blackout = 0;
     room.enemies.forEach(o => { if (o !== e) o.dead = true; });
+    if (e.type === 'zato') {
+      zatoBeaten = true;
+      showBanner('ZATO CAPITULE !', '« D\'accord, d\'accord ! -50 % sur toute ma boutique jusqu\'à la fin du live. Mais tu le dis à personne. »', '#ffd93d', 5);
+      chat('il a battu le marchand ??', 'Julien'); chat('PROMO PROMO PROMO', 'Tonewa2020');
+    }
   }
 }
 
@@ -680,11 +813,11 @@ function enemyShoot(x, y, tx, ty, spd, kind = 'orb', extra = {}) {
 }
 
 function updateEnemy(e, dt) {
-  const F = FLOORS[floorIdx];
+  const F = LV();
   if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e)) damagePlayer(1, cx(e)); return; }
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
   dt *= sm;
-  e.flash -= dt; e.t -= dt * D().aggr; e.anim += dt;
+  e.flash -= dt; e.t -= dt * D().aggr * depth('aggr'); e.anim += dt;
   const px = cx(P), py = cy(P), ex = cx(e), ey = cy(e);
   const d = EDEF[e.type];
   if (d.say && !e.boss) { e.sayT -= dt; if (e.sayT <= 0) { e.say = pick(d.say); e.sayLife = 1.6; e.sayT = rand(4, 9); } }
@@ -823,6 +956,42 @@ function updateEnemy(e, dt) {
       if (e.hitWall) e.dir *= -1;
       break;
     }
+    case 'puce': { // saute partout, petite et agaçante
+      if (e.onGround) { e.vx *= 0.7; if (e.t <= 0) { e.t = rand(0.35, 0.9); e.dir = Math.sign(px - ex) || 1; e.vx = e.dir * rand(140, 260); e.vy = -rand(480, 700); } }
+      moveBody(e, dt, F.grav);
+      break;
+    }
+    case 'pub': { // pop-up de pub : flotte, puis s'ouvre et crache son offre
+      e.hx += clamp(px - e.hx, -1, 1) * 50 * dt;
+      e.x = e.hx + Math.sin(e.anim * 1.1) * 40; e.y = e.hy + Math.sin(e.anim * 1.7) * 20;
+      if (e.t <= 0 && dist(ex, ey, px, py) < 360) {
+        e.t = rand(1.8, 2.6); e.open = 0.4;
+        enemyShoot(ex, ey, px, py, 200, 'text', { txt: pick(['GAGNEZ UN IPHONE', 'CLIQUEZ ICI', 'VIRUS DÉTECTÉ', '(1) MESSAGE', 'NARU NU ?!']) });
+      }
+      e.open = Math.max(0, (e.open || 0) - dt);
+      break;
+    }
+    case 'meule': { // meule de comté qui roule, puis fonce
+      if (e.st === 'idle') {
+        e.vx += ((Math.sign(px - ex) || 1) * 70 - e.vx) * 2 * dt;
+        if (e.t <= 0 && Math.abs(px - ex) < 380 && Math.abs(py - ey) < 90) { e.st = 'tele'; e.t = 0.45; e.dir = Math.sign(px - ex) || 1; e.say = pick(['Ça roule !', 'Comté 31 € !']); e.sayLife = 1; }
+      } else if (e.st === 'tele') { e.vx = -e.dir * 30; if (e.t <= 0) { e.st = 'roll'; e.t = 1.3; } }
+      else { e.vx = e.dir * 360; if (e.t <= 0 || e.hitWall) { e.st = 'idle'; e.t = rand(1.4, 2.2); } }
+      moveBody(e, dt, F.grav);
+      if (e.st === 'idle' && (e.hitWall || (e.onGround && !groundAhead(e)))) e.vx = -e.vx;
+      e.rot = (e.rot || 0) + e.vx * dt / 15;
+      break;
+    }
+    case 'arnaque': { // vend du vent, lance de fausses pièces, vole tes Narouuuz au contact
+      e.vx = e.dir * 60; moveBody(e, dt, F.grav);
+      if (e.hitWall || (e.onGround && !groundAhead(e))) e.dir *= -1;
+      if (e.t <= 0 && dist(ex, ey, px, py) < 380) {
+        e.t = rand(2, 2.8); e.say = pick(d.say); e.sayLife = 1.2;
+        for (let i = 0; i < 2; i++) ebullets.push({ x: ex, y: e.y, vx: (px - ex) / 0.9 + (i ? 60 : -60), vy: -360, r: 7, kind: 'fakecoin', life: 3, g: 650, rot: 0 });
+      }
+      break;
+    }
+    case 'zato': bossZato(e, dt, F); break;
     case 'lolap': bossLolap(e, dt, F); break;
     case 'leviathan': bossLeviathan(e, dt); break;
     case 'julien': bossJulien(e, dt, F); break;
@@ -840,7 +1009,51 @@ function updateEnemy(e, dt) {
     damagePlayer(e.boss ? 2 : 1, ex);
     if (P.thorns && was <= 0 && P.inv > 0) { hurtEnemy(e, 6, 0); e.slow = 2; floatText(ex, e.y - 16, '!honteux', '#e17055', 13); }
     if (e.type === 'julien' && was <= 0) { e.st = 'idle'; e.vx = -(Math.sign(cx(P) - ex) || 1) * 350; e.t = 1.2; }
+    if (e.type === 'arnaque' && was <= 0 && P.inv > 0 && P.coins > 0) {
+      const s = Math.min(P.coins, 2); P.coins -= s; e.stolen = (e.stolen || 0) + s;
+      floatText(cx(P), P.y - 30, `-${s} Narouuuz : ARNAQUE !`, '#ffd93d', 14); e.say = 'Merci pour l\'achat !'; e.sayLife = 1.2;
+      chat(pick(['il s\'est fait arnaquer KEKW', 'ARNAQUE', 'rends l\'argent !']));
+    }
   }
+}
+
+// --- Boss : Zato, le marchand ---
+function bossZato(e, dt, F) {
+  const px = cx(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
+  if (rage && !e.raged) {
+    e.raged = true; e.say = 'Bon. On passe aux prix pros.'; e.sayLife = 2; shake = 8;
+    for (const s of [-1, 1]) spawnEnemy(room, 'arnaque', clamp(ex + s * 60, 60, W - 90), e.y + e.h - EDEF.arnaque.h);
+    chat('il appelle ses fournisseurs KEKW', 'VinsGecko');
+  }
+  if (e.st === 'idle') {
+    // garde ses distances, comme avec un client qui négocie trop
+    const want = Math.abs(px - ex) < 220 ? -1 : Math.abs(px - ex) > 360 ? 1 : 0;
+    e.vx += ((Math.sign(px - ex) || 1) * want * 160 - e.vx) * 3 * dt;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.32) { // étiquettes de prix en cloche
+        const n = rage ? 5 : 3;
+        for (let i = 0; i < n; i++) { const tt = 0.8 + i * 0.14; ebullets.push({ x: ex, y: e.y + 10, vx: (px - ex) / tt + rand(-70, 70), vy: -460 + rand(-60, 40), r: 10, kind: 'tag', txt: pick(['14 298 ¤', '20 ¤', '-0 %', 'PROMO', '+200 %']), life: 4, g: 900, rot: 0 }); }
+        e.say = pick(['Le Juste Prix !', 'Tout doit partir !', 'Prix d\'ami !']); e.sayLife = 1.3; e.t = rage ? 1 : 1.4;
+      } else if (r < 0.55) { // blague ratée : lente, mais elle te suit
+        for (let i = 0; i < (rage ? 2 : 1); i++) ebullets.push({ x: ex + i * 30, y: e.y - 10, vx: 0, vy: -40, r: 14, kind: 'joke', txt: pick(ZATO.fight), life: 5, g: 0, rot: 0 });
+        e.say = 'Tu la connais, celle-là ?'; e.sayLife = 1.3; e.t = rage ? 1.3 : 1.8;
+      } else if (r < 0.8) { // soldes : pluie de pièces
+        const n = rage ? 12 : 8;
+        for (let k = 0; k < n; k++) ebullets.push({ x: rand(50, W - 50), y: TILE + 8, vx: 0, vy: 40, r: 7, kind: 'coinrain', life: 4, g: 520, rot: 0, wait: 0.5 + k * 0.12 });
+        e.say = 'SOLDES ! Tout doit disparaître !'; e.sayLife = 1.5; e.t = rage ? 1.6 : 2.1;
+        chat('il jette ses pièces ??', 'Tonewa2020');
+      } else { // saut sur le client
+        e.st = 'air'; e.vy = -740; e.vx = clamp((px - ex) * 1.2, -420, 420); e.say = 'Satisfait ou… satisfait !'; e.sayLife = 1.2;
+      }
+    }
+  }
+  moveBody(e, dt, F.grav);
+  if (e.st === 'air' && e.onGround) {
+    e.st = 'idle'; e.t = rage ? 0.7 : 1.1; shake = 10;
+    for (const s of [-1, 1]) ebullets.push({ x: cx(e), y: e.y + e.h - 10, vx: s * 300, vy: 0, r: 10, kind: 'wave', life: 2.5, g: 0, rot: 0 });
+  }
+  e.dir = Math.sign(px - ex) || 1;
 }
 
 // --- Boss 1 : Lolap énervée ---
@@ -954,7 +1167,7 @@ function bossPooorc(e, dt, F) {
   moveBody(e, dt, F.grav);
   if (e.st === 'charge' && (e.hitWall || e.t <= 0)) {
     e.st = 'stun'; e.t = 1; shake = 14; e.say = 'Aïe.'; e.sayLife = 0.8;
-    for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: -10 - k * 40, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0 });
+    for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
   }
   if (e.st === 'air' && e.onGround) {
     e.st = 'idle'; e.t = rage ? 0.7 : 1; shake = 10;
@@ -1034,7 +1247,7 @@ function updateBall(dt) {
 function update(dt) {
   time += dt;
   if (state !== 'play') return;
-  const F = FLOORS[floorIdx];
+  const F = LV();
   retard += dt * P.retardMul; runTime += dt;
   if (retard >= retardEvent) {
     retardEvent += 90;
@@ -1084,15 +1297,16 @@ function update(dt) {
 
   // tirs ennemis
   for (const b of ebullets) {
+    if (b.wait > 0) { b.wait -= dt; continue; } // tir annoncé (chute depuis le plafond)
     b.life -= dt; b.rot += dt * 10; b.vy += (b.g || 0) * dt;
-    b.x += b.vx * dt * D().bspd; b.y += b.vy * dt * D().bspd;
+    const bs = D().bspd * depth('bspd'); b.x += b.vx * dt * bs; b.y += b.vy * dt * bs;
     if (b.kind === 'wave') { if (b.x < TILE || b.x > RW - TILE) b.life = 0; }
     else if (b.kind === 'cheese') {
       if (solid(Math.floor(b.x / TILE), Math.floor((b.y + b.r) / TILE)) && b.vy > 0) { b.y = Math.floor((b.y + b.r) / TILE) * TILE - b.r; b.vy = -Math.max(220, Math.abs(b.vy) * 0.6); }
       if (solid(Math.floor((b.x + Math.sign(b.vx) * b.r) / TILE), Math.floor(b.y / TILE))) b.life = 0;
-    } else if (b.kind === 'popup') {
+    } else if (b.kind === 'popup' || b.kind === 'joke') {
       const a = Math.atan2(cy(P) - b.y, cx(P) - b.x); b.vx += Math.cos(a) * 140 * dt; b.vy += Math.sin(a) * 140 * dt;
-      const sp = Math.hypot(b.vx, b.vy); if (sp > 130) { b.vx *= 130 / sp; b.vy *= 130 / sp; }
+      const sp = Math.hypot(b.vx, b.vy), mx = b.kind === 'joke' ? 105 : 130; if (sp > mx) { b.vx *= mx / sp; b.vy *= mx / sp; }
     }
     else if (b.kind !== 'bubble' && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) b.life = 0;
     if (b.y < -50 || b.y > H + 50) b.life = 0;
@@ -1277,7 +1491,7 @@ function updateWheel(dt, interact) {
 
 function nextRoom() {
   if (room.type === 'boss') {
-    if (floorIdx === FLOORS.length - 1) { state = 'win'; banner = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: online === true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; if (online) fetchBoard(D().key); return; }
+    if (floorIdx === levels.length - 1) { state = 'win'; banner = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: online === true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; if (online) fetchBoard(D().key); return; }
     floorIdx++; startFloor(); return;
   }
   roomIdx++; enterRoom();
@@ -1415,6 +1629,45 @@ function drawEnemy(e) {
       break;
     }
     case 'juju': drawCar(e, '#4d96ff', 'JU'); break;
+    case 'puce': {
+      ctx.save(); ctx.translate(x, y); ctx.scale(e.dir, 1);
+      ctx.fillStyle = '#5d4037'; ctx.beginPath(); ctx.ellipse(0, 0, 8, 6, -0.2, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 1.5; for (const lx of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(lx, 3); ctx.lineTo(lx - 3, 8); ctx.stroke(); }
+      ctx.fillStyle = '#ff2e2e'; ctx.beginPath(); ctx.arc(5, -2, 1.8, 0, 7); ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'pub': {
+      const o = e.open > 0 ? 3 : 0;
+      ctx.fillStyle = '#f5f6fa'; ctx.fillRect(e.x - o, e.y - o, e.w + o * 2, e.h + o * 2);
+      ctx.fillStyle = '#e84393'; ctx.fillRect(e.x - o, e.y - o, e.w + o * 2, 7);
+      ctx.fillStyle = '#d63031'; ctx.fillRect(e.x + e.w - 7 + o, e.y - o + 1, 5, 5);
+      ctx.fillStyle = '#d63031'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(Math.sin(time * 8) > 0 ? 'PUB !' : '100 % ', x, e.y + 17);
+      ctx.fillStyle = '#ffd93d'; ctx.fillText('★', x - 12, e.y + 23); ctx.fillText('★', x + 12, e.y + 23);
+      break;
+    }
+    case 'meule': {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(e.rot || 0);
+      if (e.st === 'tele') ctx.translate(rand(-1.5, 1.5), 0);
+      ctx.fillStyle = '#ffd32a'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#c69500'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 13.5, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#e1a100'; ctx.beginPath(); ctx.arc(-5, -4, 3, 0, 7); ctx.arc(5, 3, 2.5, 0, 7); ctx.arc(-2, 7, 2, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ff2e2e'; ctx.fillRect(x - 6, y - 5, 4, 3); ctx.fillRect(x + 2, y - 5, 4, 3);
+      if (e.st !== 'idle') { ctx.fillStyle = 'rgba(160,200,80,.6)'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) ctx.fillText('~', x - e.dir * (18 + k * 6), y - 8 + Math.sin(time * 9 + k) * 4); }
+      break;
+    }
+    case 'arnaque': {
+      drawCatHead(x, y + 2, 12, '#a4b0be', { evil: true });
+      ctx.fillStyle = '#2d3436'; ctx.fillRect(x - 11, y - 13, 22, 4); ctx.fillRect(x - 7, y - 21, 14, 9); // chapeau
+      ctx.fillStyle = '#111'; ctx.fillRect(x - 10, y - 3, 9, 4); ctx.fillRect(x + 1, y - 3, 9, 4); // lunettes noires
+      ctx.fillStyle = '#ffd93d'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('€', x + e.dir * 15, y + 10);
+      break;
+    }
+    case 'zato': {
+      drawZato(x, e.y + e.h, 1.15, { angry: true, rage: e.raged });
+      break;
+    }
     case 'wasave': drawCar(e, '#a4b0be', 'BOT'); break;
     case 'cdi': {
       const by = e.y + e.h;
@@ -1583,7 +1836,7 @@ function drawBubble(x, y, text, bg = '#fff') {
 }
 
 function drawTiles() {
-  const F = FLOORS[floorIdx];
+  const F = LV();
   const x0 = Math.max(0, Math.floor(camX / TILE) - 1), x1 = Math.min(RC - 1, Math.ceil((camX + W) / TILE) + 1);
   for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) {
     const t = room.grid[y][x], px = x * TILE, py = y * TILE;
@@ -1633,7 +1886,13 @@ function drawRoomStuff() {
     if (pd.taken) continue;
     const by = pd.y + Math.sin(time * 3 + pd.bob) * 4;
     drawItemIcon(pd.item, pd.x + 15, by + 4);
-    if (pd.price) { ctx.fillStyle = P.coins >= pd.price ? '#ffd93d' : '#ff7675'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pd.price + ' ¤', pd.x + 15, pd.y + 56); }
+    if (pd.price) {
+      ctx.fillStyle = P.coins >= pd.price ? '#ffd93d' : '#ff7675'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      if (pd.full) {
+        ctx.fillText(pd.price + ' ¤', pd.x + 30, pd.y + 56);
+        ctx.fillStyle = '#aaa'; ctx.fillText(pd.full, pd.x + 4, pd.y + 56); ctx.fillStyle = '#ff4757'; ctx.fillRect(pd.x - 6, pd.y + 51, 20, 2);
+      } else ctx.fillText(pd.price + ' ¤', pd.x + 15, pd.y + 56);
+    }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
       drawBubble(pd.x + 15, pd.y - 16, (pd.price ? '[E] Acheter — ' : '') + inf.kind + ' : ' + inf.name, '#fff7d1');
@@ -1642,11 +1901,8 @@ function drawRoomStuff() {
   // PNJ Zato
   if (room.npc) {
     const n = room.npc, x = cx(n), by = n.y + n.h;
-    ctx.fillStyle = '#2d6a4f'; ctx.fillRect(x - 12, by - 22, 24, 22);
-    ctx.fillStyle = '#5865f2'; ctx.beginPath(); ctx.arc(x, by - 34, 16, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 6, by - 36, 3, 4, 0, 0, 7); ctx.ellipse(x + 6, by - 36, 3, 4, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffd93d'; ctx.fillRect(x - 20, by - 50, 40, 6);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Marchand Zato', x, by - 56);
+    drawZato(x, by, 1, { sad: zatoBeaten });
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(zatoBeaten ? 'Marchand Zato (−50 %)' : 'Marchand Zato', x, by - 56);
     // comptoir
     ctx.fillStyle = '#8d6e63'; ctx.fillRect(x - 60, by - 14, 120, 14);
     if (n.cur && n.cur.startsWith('N:')) drawSpeech(cx(P), P.y - 22, n.cur.slice(2), '#ffe3c2');
@@ -1670,6 +1926,22 @@ function drawRoomStuff() {
       ctx.fillStyle = '#e1a100'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', p.x, p.y + 3);
     } else drawHeart(p.x - 7, p.y - 6, 14, 1);
   }
+}
+
+function drawZato(x, by, s, o = {}) {
+  ctx.save(); ctx.translate(x, by); ctx.scale(s, s);
+  if (o.rage) { ctx.fillStyle = 'rgba(255,217,61,.22)'; ctx.beginPath(); ctx.arc(0, -28, 36 + Math.sin(time * 10) * 4, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#2d6a4f'; ctx.fillRect(-12, -22, 24, 22);
+  ctx.fillStyle = '#ffd93d'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('¤', 0, -8);
+  ctx.fillStyle = '#5865f2'; ctx.beginPath(); ctx.arc(0, -34, 16, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-6, -36, 3, 4, 0, 0, 7); ctx.ellipse(6, -36, 3, 4, 0, 0, 7); ctx.fill();
+  if (o.angry) { ctx.strokeStyle = '#111'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-11, -44); ctx.lineTo(-3, -40); ctx.moveTo(11, -44); ctx.lineTo(3, -40); ctx.stroke(); }
+  if (o.sad) { ctx.fillStyle = '#74b9ff'; ctx.beginPath(); ctx.ellipse(-7, -29 + (time * 20) % 8, 1.6, 2.6, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5; ctx.beginPath();
+  if (o.sad) ctx.arc(0, -22, 5, Math.PI + 0.4, -0.4); else ctx.arc(0, -30, 5, 0.3, Math.PI - 0.3);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd93d'; ctx.fillRect(-20, -50, 40, 6);
+  ctx.restore();
 }
 
 function itemInfo(k) {
@@ -1734,8 +2006,24 @@ function drawShots() {
     ctx.restore();
   }
   for (const b of ebullets) {
+    if (b.wait > 0) { // annonce de chute
+      if (Math.sin(time * 25) > 0) { ctx.fillStyle = 'rgba(255,217,61,.8)'; ctx.beginPath(); ctx.moveTo(b.x - 6, b.y - 4); ctx.lineTo(b.x + 6, b.y - 4); ctx.lineTo(b.x, b.y + 6); ctx.fill(); }
+      continue;
+    }
     ctx.save(); ctx.translate(b.x, b.y);
-    if (b.kind === 'text') {
+    if (b.kind === 'tag') {
+      ctx.rotate(b.rot); ctx.fillStyle = '#fffbe6'; ctx.strokeStyle = '#111'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-22, -8); ctx.lineTo(16, -8); ctx.lineTo(24, 0); ctx.lineTo(16, 8); ctx.lineTo(-22, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d63031'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.txt, -2, 1);
+    } else if (b.kind === 'joke') {
+      ctx.font = 'bold 12px "Trebuchet MS"'; const w = ctx.measureText(b.txt).width + 14;
+      ctx.fillStyle = '#e0e7ff'; ctx.strokeStyle = '#5865f2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-w / 2, -11, w, 22, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.txt, 0, 1);
+    } else if (b.kind === 'coinrain' || b.kind === 'fakecoin') {
+      const fake = b.kind === 'fakecoin';
+      ctx.fillStyle = fake ? '#b8a04a' : '#ffd93d'; ctx.beginPath(); ctx.ellipse(0, 0, 7 * Math.abs(Math.cos(b.rot)) + 1, 7, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = fake ? '#6b5a1e' : '#e1a100'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(fake ? '?' : 'N', 0, 3);
+    } else if (b.kind === 'text') {
       ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ff4757'; ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeText(b.txt, 0, 0); ctx.fillText(b.txt, 0, 0);
     } else if (b.kind === 'hammer') {
@@ -1809,7 +2097,7 @@ function drawHUD() {
   // mini-carte
   const n = floorRooms.length, mw = n * 22;
   ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Trebuchet MS"';
-  ctx.fillText(FLOORS[floorIdx].name + ' — ' + (floorIdx + 1) + '/3', W / 2, 18);
+  ctx.fillText(LV().name + ' — ' + (floorIdx + 1) + '/' + levels.length, W / 2, 18);
   const ICONS = { combat: '⚔', treasure: '★', shop: '¤', naroue: '◎', boss: '☠' };
   for (let i = 0; i < n; i++) {
     const x = W / 2 - mw / 2 + i * 22;
@@ -1887,7 +2175,7 @@ function render() {
   if (state === 'title') { drawTitle(); ctx.restore(); return; }
   ctx.translate(-Math.round(camX), 0);
   ctx.drawImage(room.bg, 0, 0);
-  if (FLOORS[floorIdx].water) { ctx.fillStyle = 'rgba(190,255,255,.25)'; for (let i = 0; i < 12; i++) { const x = camX + (i * 83 + time * 20) % W, y = H - ((time * 40 + i * 57) % H); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); } }
+  if (LV().water) { ctx.fillStyle = 'rgba(190,255,255,.25)'; for (let i = 0; i < 12; i++) { const x = camX + (i * 83 + time * 20) % W, y = H - ((time * 40 + i * 57) % H); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); } }
   drawTiles();
   drawRoomStuff();
   drawHazards();
@@ -1910,7 +2198,7 @@ function render() {
   drawBanner();
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') drawBuild();
-  if (state === 'dead') overlay('LE STREAM A COUPÉ', ['Batterie à 1%… puis 0%.', '', `Retard final : +${fmtRetard(retard)}  ·  ${rescued} potichats sauvés  ·  ${kills} trolls bannis`, `Étage atteint : ${FLOORS[floorIdx].name}  ·  Mode ${D().name}`, '', 'Seules les parties terminées entrent au classement.', '', 'Entrée : retour au menu']);
+  if (state === 'dead') overlay('LE STREAM A COUPÉ', ['Batterie à 1%… puis 0%.', '', `Retard final : +${fmtRetard(retard)}  ·  ${rescued} potichats sauvés  ·  ${kills} trolls bannis`, `Étage atteint : ${LV().name}  ·  Mode ${D().name}`, '', 'Seules les parties terminées entrent au classement.', '', 'Entrée : retour au menu']);
   if (state === 'win') drawWin();
 }
 
@@ -2049,6 +2337,7 @@ function drawTitle() {
 
 // ---------- boucle ----------
 P = newPlayer(); time = 0;
+fetchBoard(D().key); // classement de l'écran d'accueil, chargé une fois (puis à chaque changement de difficulté / retour au menu)
 let last = performance.now(), acc = 0;
 const STEP = 1 / 60;
 function loop(now) {
@@ -2072,7 +2361,6 @@ function loop(now) {
   render();
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawVolume(); ctx.restore();
   updateMusic();
-  fetchBoard(D().key);
-requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

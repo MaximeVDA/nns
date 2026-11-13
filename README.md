@@ -38,7 +38,7 @@ En ligne : https://nns.maxvda4.synology.me — mis à jour automatiquement depui
 | Salle au trésor / boutique de Zato | Une **arme** (une seule équipée ; l'ancienne reste sur le piédestal) |
 | La Naroue | Un **boost de stats** (Attaque, Vie, Vitesse, Cadence, Soin, Jackpot) ou un malus (200 pompes, Spoilers) |
 | Potichat libéré | Un **passif unique**, propre à chaque potichat |
-| Boss vaincu | Un **compagnon** (Kyubi après l'étage 1, Biscuit après l'étage 2) |
+| Boss vaincu | Un **compagnon** (Kyubi après l'étage 1, Biscuit après l'étage 2). Battre **Zato** donne en plus -50 % dans ses boutiques pour le reste de la partie |
 
 `P` met le jeu en pause et affiche le récap complet du build.
 
@@ -67,14 +67,24 @@ Shuriken (base), Le ChesterSong (notes à tête chercheuse), Beignets de poulpe 
 
 ## Contenu
 
-- 3 étages de 8 salles : **Le Narubar**, **Les abysses de Subnauticaca** (gravité réduite, nage), **Arène de la Croquette League**.
+- **7 niveaux, un par boss.** Chaque partie en tire **3 au hasard** (8 salles chacun). La difficulté dépend de l'étage, pas du niveau : à chaque étage, les trolls ont +40 % de PV (+50 % pour le boss), sont 12 % plus nerveux et tirent 8 % plus vite, et il y en a davantage.
+
+| Niveau | Boss | Ennemis propres |
+|---|---|---|
+| Le Narubar | Lolap énervée | Dame du CDI, Perruche, Joueur de Skyjo… |
+| Les abysses de Subnauticaca (gravité réduite, nage) | Léviathan | Bisounou, Méduse… |
+| Arène de la Croquette League | Julien, 1v1 Rocket League | Bot « What a save! », Spammeur… |
+| Le Refuge de la SPA (box de chiens et chats, jauge BFO) | La Panne Internet Générale | **Puce** (saute partout) |
+| Dans le PC en carton (circuits, scotch, ventilo) | La Mise à jour Windows | **Pop-up de pub** (« GAGNEZ UN IPHONE ») |
+| La Ferme de Monsieur Pooorc (grange, foin, comté à 31 €) | Monsieur Pooorc | **Meule de comté** (roule puis fonce) |
+| La Brocante de Zato (stands, guirlandes, étiquettes) | **Zato, le marchand** | **Arnaqueur** (fausses pièces, te vole 2 Narouuuz au contact, les rend à sa mort) |
 - Les salles de combat sont **longues** (2,5 à 3,5 écrans, défilement horizontal) : collines, trous (chute = −½ cœur et retour au dernier sol sûr), plateformes basses. Des flèches indiquent la cage et la sortie hors écran.
 - Salles : combat, trésor, boutique du Marchand Zato, **La Naroue**, boss.
 - Ennemis :
   - Étage 1 : Spoileur, Bot, Chocolatine, **Dame du CDI** (onde « CHUT » qui empêche de tirer), **Perruche** (« coucou petite perruche », attaque en piqué), **Joueur de Skyjo** (lance des cartes).
   - Étage 2 : Bisounou, Lag, **Méduse** (s'électrifie), **Mise à jour 200 Go** (barre de téléchargement ; à 100 % elle explose, à sa mort elle se divise en patchs de 50 Go).
   - Étage 3 : Rusheur, **Spammeur de commandes sonores** (rafales de notes, Nindô n°4), **Bot « What a save! »** (petite voiture), Mise à jour 200 Go, Perruche, Lag.
-- **Pool de 6 boss**, 3 tirés au hasard à chaque partie (PV adaptés à l'étage) : **Lolap énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Panne Internet Générale** (téléportation, coupure qui plonge la salle dans le noir, invoque des Lags), **La Mise à jour Windows** (pop-ups qui te suivent, écran bleu, patchs, redémarrage à 100 %).
+- **7 boss**, chacun lié à son niveau : **Lolap énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Panne Internet Générale** (téléportation, coupure qui plonge la salle dans le noir, invoque des Lags), **La Mise à jour Windows** (pop-ups qui te suivent, écran bleu, patchs, redémarrage à 100 %), **Zato** (étiquettes de prix en cloche, blagues ratées à tête chercheuse, pluie de pièces « SOLDES », appelle deux arnaqueurs à mi-vie). Zato vaincu : -50 % et de nouveaux dialogues (vexés) dans ses boutiques.
 - Un potichat en cage par salle de combat : **obligatoire** à libérer (il suffit de passer devant) pour ouvrir la porte. Il donne son passif et devient un allié qui tire.
 - Plateformes générées pour être toujours atteignables (le double saut vient du potichat Honoré).
 - Jauge de **Retard** : admirer une plante soigne mais coûte +15 min ; toutes les 90 min le chat s'impatiente.
