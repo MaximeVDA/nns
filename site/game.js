@@ -188,7 +188,7 @@ const WEAPONS = {
   comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.4, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
   painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
   manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
-  flash:     { name: 'Le Flash de la caméra de stream', desc: '« Souriez, vous êtes en live. » Tous les trolls à l\'écran prennent la pose et restent figés 1,5 s (les boss sont juste éblouis). Peu de dégâts, beaucoup de selfies.', icon: '📸', col: '#fff6b0', dmg: 0.4, delay: 1.4, speed: 0, size: 0, count: 1, flash: true },
+  terminal:  { name: 'Le Terminal sans contact de Zato', desc: 'Loué par Zato, frais de dossier offerts (pas les autres). Chaque tir encaisse 1 Narouuuz et lance une grosse pièce perçante. Plus un sou ? Il tire « à crédit » : un petit ticket d\'ardoise qui pique moins fort. Zato note tout.', icon: '💳', col: '#ffd93d', dmg: 2.3, delay: 0.42, speed: 560, size: 9, count: 1, pay: true, broke: 0.35 },
   micro:     { name: 'Le Micro de karaoké', desc: 'Tiré du clip « Karaoké ». Les ondes traversent les murs et s\'élargissent en avançant : de plus en plus larges, de moins en moins justes.', icon: '🎤', col: '#ff9ff3', dmg: 1, delay: 0.65, speed: 300, size: 10, count: 1, grow: true },
   sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'Toujours épique. À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti. 22 minutes, version slow-mo.', icon: '⏳', col: '#7fd8ff', dmg: 0.9, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true, fixedRar: 2 },
   yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Toujours épique. Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.9, delay: 0.32, speed: 560, size: 7, count: 1, rich: true, fixedRar: 2 },
@@ -344,6 +344,7 @@ function zatoContext() {
   if (P.weapon === 'figurines') c.push('Les figurines de VinsGecko ? Je t\'en donne 3 Narouuuz. Non ? 4. Dernier prix.');
   if (P.weapon === 'bazookat') c.push('Un BazooKat ? Tu tires des chats sur mes clients ? …Je t\'en rachète un. Pour la vitrine.');
   if (P.weapon === 'katana') c.push('Un katana ? Range-moi ça, on n\'est pas dans un anime. …Enfin, si, un peu.');
+  if (P.weapon === 'terminal') c.push(P.coins > 0 ? 'Mon terminal ! Chaque tir, une petite commission. Tire, Naru, tire.' : 'Tu tires à crédit sur mon terminal ? Je note. Je note tout.');
   if (P.weapon === 'calin') c.push('Pas de câlin électrique dans ma boutique. La dernière fois, j\'ai perdu trois néons.');
   if (P.skin === 'narudjette') c.push('La Narudjette… Ça te va bien. Je dis ça, je dis rien.');
   if (rescued >= 6) c.push(`${rescued} potichats derrière toi ? Ils achètent aussi, eux ?`);
@@ -603,7 +604,6 @@ const FIG_MAX = 3, FIG_LIFE = 5, DASH_SPEED = 820;
 let slashFx = []; // effets du dash au katana : traînée, images rémanentes, entailles
 let figs = [];
 let waves = [], rings = [], puddles = [], traps = [], bubbles = []; // cri, explosions, flaques de thé, manettes posées, bulles de temps
-let flashT = 0; // éclair du flash de la caméra
 const vinsHere = () => P.perks.some(pc => pc.name === 'VinsGecko'); // VinsGecko sauvé : il veille sur sa collection (+3 s)
 function dropFig(x, y) {
   const t = pick(FIGS);
@@ -649,7 +649,7 @@ function startGame() {
   levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   runTime = 0; entry = null;
-  chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = []; flashT = 0;
+  chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
   state = 'play';
@@ -1715,7 +1715,6 @@ function updateWeaponFx(dt) {
     if (d > 30) { const k = Math.min(1, 900 * dt / d); e.x += (tx - cx(e)) * k; e.y += (ty - cy(e)) * k; e.vx = 0; e.vy = 0; }
     if (e.pull <= 0) { e.frozen = Math.max(e.frozen || 0, 0.8); e.x = clamp(e.x, 32, RW - 32 - e.w); if (inWall(e)) { e.x = e.hx; e.y = e.hy; } }
   }
-  flashT = Math.max(0, flashT - dt);
   for (const r of rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, 14 * dt); }
   rings = rings.filter(r => r.life > 0);
 }
@@ -1743,13 +1742,14 @@ function fireShots(x, y, dx, dy) {
   }
   if (wp.ricochet) { const balls = bullets.filter(b => b.ric); if (balls.length >= 3) balls[0].life = 0; }
   if (wp.random) { miniNaroueShot(x, y, dx, dy, playerDmg() * rm); return; }
-  if (wp.flash) { // le flash : tous les trolls à l'écran prennent la pose
-    flashT = 0.3; shake = 4;
-    for (const e of room.enemies) if (!e.dead && cx(e) > camX && cx(e) < camX + W) {
-      hurtEnemy(e, base, 0, true);
-      if (e.boss) e.slow = 1.5; else { e.frozen = 1.5; floatText(cx(e), e.y - 14, pick(['*pose*', 'cheese !', '*clic*', 'mon bon profil']), '#fff6b0', 11); }
-    }
-    chat(pick(['les trolls posent KEKW', 'clip it', 'le flash dans les yeux']));
+  if (wp.pay) { // terminal de Zato : 1 Narouuuz par tir, sinon tir « à crédit » plus faible
+    const paid = P.coins > 0; if (paid) P.coins--;
+    const sh = makeShot(x, y, dx, dy, base * (paid ? 1 : wp.broke), 0, P.weapon);
+    sh.paid = paid;
+    if (paid) sh.pierce = true; else { sh.r = 6; sh.vx *= 0.8; sh.vy *= 0.8; }
+    bullets.push(sh);
+    if (!paid && Math.random() < 0.12) floatText(cx(P), P.y - 18, pick(['à crédit', 'mis sur l\'ardoise', 'paiement refusé']), '#b2bec3', 11);
+    else if (paid && Math.random() < 0.04) chat(pick(['il tire avec son PEL', 'free money (pour Zato)', 'bip, paiement accepté', 'c\'est mes subs qu\'il dépense là']));
     return;
   }
   if (wp.trap) { const mine = bullets.filter(b => b.trap).length + traps.length; if (mine >= 3) { if (traps.length) traps.shift(); else bullets.find(b => b.trap).life = 0; } }
@@ -4365,6 +4365,10 @@ function drawShots() {
     else if (b.wp === 'manette') { ctx.rotate(b.rot * -0.6); ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.ellipse(-4, 0, 6, 5, 0, 0, 7); ctx.ellipse(4, 0, 6, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ff4757'; ctx.fillRect(3, -2, 2, 2); ctx.fillStyle = '#7bed9f'; ctx.fillRect(6, 0, 2, 2); ctx.fillStyle = '#dfe6e9'; ctx.fillRect(-6, -1, 4, 1.5); ctx.fillRect(-4.8, -2.2, 1.5, 4); }
     else if (b.wp === 'micro') { ctx.rotate(-b.rot); const a = 0.25 + 0.6 * (1 - Math.min(1, b.age / 1.6)); ctx.strokeStyle = `rgba(255,159,243,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, b.r * 0.6, 0, 7); ctx.stroke(); ctx.fillStyle = `rgba(255,159,243,${a})`; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♪', Math.cos(b.age * 6) * b.r * 0.6, Math.sin(b.age * 6) * b.r * 0.6); }
     else if (b.wp === 'sablier') { ctx.rotate(b.rot * 0.3); ctx.fillStyle = '#7fd8ff'; ctx.beginPath(); ctx.moveTo(-6, -9); ctx.lineTo(6, -9); ctx.lineTo(0, 0); ctx.lineTo(6, 9); ctx.lineTo(-6, 9); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(3, 9); ctx.lineTo(0, 4); ctx.fill(); ctx.fillStyle = '#8d6e63'; ctx.fillRect(-7, -10, 14, 2); ctx.fillRect(-7, 8, 14, 2); }
+    else if (b.wp === 'terminal') {
+      if (b.paid) { ctx.rotate(-b.rot); ctx.scale(Math.cos(b.age * 14), 1); ctx.shadowColor = '#ffd93d'; ctx.shadowBlur = 10; ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#c69500'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, b.r - 2, 0, 7); ctx.stroke(); ctx.fillStyle = '#8a6d00'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('¤', 0, 1); }
+      else { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.fillStyle = '#f5f6fa'; ctx.fillRect(-7, -5, 14, 10); ctx.fillStyle = '#b2bec3'; ctx.fillRect(-5, -3, 10, 1.5); ctx.fillRect(-5, 0, 7, 1.5); ctx.fillStyle = '#d63031'; ctx.fillRect(-5, 2.5, 10, 1.5); }
+    }
     else if (b.wp === 'yaourt') { ctx.rotate(b.rot * 0.4); ctx.fillStyle = '#fdfdfd'; ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(5, -5); ctx.lineTo(4, 6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ff9ff3'; ctx.fillRect(-6, -7, 12, 2.5); ctx.fillStyle = '#2ecc71'; ctx.font = 'bold 5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('$', 0, 3); }
     else if (b.wp === 'bazookat') { // missile-chat : corps de fusée, tête de chat, flamme
       ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx));
@@ -4697,7 +4701,6 @@ function render() {
     ctx.fillStyle = g2; ctx.fillRect(camX - 20, -20, W + 40, H + 40);
     ctx.fillStyle = '#ff4757'; ctx.font = 'bold 18px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(room.blackoutTxt || '⚡✖  COUPURE DE COURANT', camX + W / 2, 120);
   }
-  if (flashT > 0) { ctx.fillStyle = `rgba(255,255,240,${flashT / 0.3 * 0.75})`; ctx.fillRect(camX - 20, -20, W + 40, H + 40); }
   drawFamiliars();
   drawSlashFx(false);
   drawNaru();
