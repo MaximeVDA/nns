@@ -148,7 +148,7 @@ const DEPTH = { hp: 0.4, bossHp: 0.5, aggr: 0.12, bspd: 0.08 };
 const depth = k => 1 + floorIdx * DEPTH[k];
 
 const USERS = ['VinsGecko', 'Valentin', 'Lolaptite', 'Julien', 'Zato', 'LyricSkipper', 'ChesterZedog', 'cocoline99',
-  'Acres_Sharingan', 'Titi_Tc59', 'Dubeys', 'Honoré', 'Klorokin', 'Tonewa2020', 'Foxyes', 'EdwigeRiyuk'];
+  'Acres_Sharingan', 'Titi_Tc59', 'Dubeys', 'Honoré', 'Klorokin', 'Tonewa2020', 'Foxyes', 'EdwigeRiyuk', 'CrazyGroot', 'tchernobyl_7', 'ctarwen'];
 const UCOL = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#c77dff', '#ff9f1c', '#2ec4b6', '#f15bb5', '#9bf6ff', '#fdffb6'];
 const userColor = u => UCOL[[...u].reduce((s, c) => s + c.charCodeAt(0), 0) % UCOL.length];
 
@@ -183,6 +183,7 @@ const WEAPONS = {
   gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. À 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 3.2, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 2, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
+  bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1.5, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, legendary: true },
 };
 // --- RARETÉS : chaque arme trouvée a une rareté ; elle multiplie dégâts et cadence, le prix et la revente ---
 const RARITY = [
@@ -333,6 +334,7 @@ function zatoContext() {
   if (P.weapon === 'pcCarton') c.push('Tu tires avec un PC en carton ? Ça explique tes FPS.');
   if (P.weapon === 'fleurFeu') c.push('Une plante en feu ? Reste loin de mon stock. Et de mes plantes en plastique.');
   if (P.weapon === 'figurines') c.push('Les figurines de VinsGecko ? Je t\'en donne 3 Narouuuz. Non ? 4. Dernier prix.');
+  if (P.weapon === 'bazookat') c.push('Un BazooKat ? Tu tires des chats sur mes clients ? …Je t\'en rachète un. Pour la vitrine.');
   if (P.weapon === 'katana') c.push('Un katana ? Range-moi ça, on n\'est pas dans un anime. …Enfin, si, un peu.');
   if (P.weapon === 'calin') c.push('Pas de câlin électrique dans ma boutique. La dernière fois, j\'ai perdu trois néons.');
   if (P.skin === 'narudjette') c.push('La Narudjette… Ça te va bien. Je dis ça, je dis rien.');
@@ -365,7 +367,7 @@ const POTICHATS = [
   { name: 'Lolaptite', col: '#fd79a8', perk: 'Naruto Run', desc: 'Sa récompense de chaîne préférée : ton dash blesse les ennemis.', apply: p => { p.dashDmg = true; } },
   { name: 'VinsGecko', col: '#00b894', perk: 'Roi des mèmes', desc: 'Chaque ennemi vaincu envoie un mème sur l\'ennemi le plus proche.', apply: p => { p.memes = true; } },
   { name: 'Valentin', col: '#6c5ce7', perk: 'Favoritisme, révolte !', desc: '+50 % de dégâts quand il te reste 1 cœur ou moins.', apply: p => { p.revolte = true; } },
-  { name: 'LyricSkipper', col: '#fdcb6e', perk: 'Quart d\'heure béarnais', desc: 'Le retard s\'accumule deux fois moins vite. C\'est culturel.', apply: p => { p.retardMul = 0.5; } },
+  { name: 'LyricSkipper', col: '#fdcb6e', perk: 'Quart d\'heure béarnais', desc: 'Le retard s\'accumule deux fois moins vite. C\'est culturel.', apply: p => { p.retardMul *= 0.5; } },
   { name: 'ChesterZedog', col: '#a29bfe', perk: 'Le ChesterSong', desc: 'Tes potichats alliés tirent des notes à tête chercheuse.', apply: p => { p.chesterSong = true; } },
   { name: 'Acres_Sharingan', col: '#e67e22', perk: 'Chef à domicile', desc: 'Chaque salle nettoyée te sert ½ cœur. Mnom mnom mnom.', apply: p => { p.chef = true; } },
   { name: 'cocoline99', col: '#81ecec', perk: 'Reine du Skyjo', desc: 'La Naroue ne tombe plus jamais sur un malus. (Elle triche.)', apply: p => { p.noMalus = true; } },
@@ -377,6 +379,10 @@ const POTICHATS = [
   { name: 'Dubeys', col: '#636e72', perk: 'Pétition officielle', desc: 'Une pétition a été signée : +1 dash.', apply: p => { p.maxDashes++; p.dashes++; } },
   { name: 'Saucisson Normand', col: '#d63031', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max.', apply: p => { p.maxHp += 2; p.hp += 2; } },
   { name: 'Chocapic07', col: '#8b5a2b', perk: 'Petit-déj de champion', desc: 'Un bol de céréales et ça cogne : +30 % de dégâts, et tes tirs envoient valser les trolls.', apply: p => { p.brute = true; } },
+  { name: 'CrazyGroot', col: '#a3cb38', perk: 'CrazyGoat', desc: 'Tout le monde l\'appelle CrazyGoat. À force, il gambade comme une chèvre de montagne : +40 vitesse de déplacement.', apply: p => { p.speed += 40; } },
+  { name: 'tchernobyl_7', col: '#c4e538', perk: 'Réacteur n°7', desc: 'Ton arme entre en fusion : cadence de tir +15 %. Le compteur Geiger fait « tic tic tic »… comme ses clips.', apply: p => { p.rate /= 1.15; } },
+  { name: 'ctarwen', col: '#dff9fb', perk: 'Grâce elfique', desc: 'Arwen a renoncé à l\'immortalité, mais elle t\'en prête un bout : +0,5 s d\'invulnérabilité après un coup.', apply: p => { p.invulnTime += 0.5; } },
+  { name: 'EdwigeRiyuk', col: '#ff7f50', perk: 'Pommes flambées', desc: 'Comme Ryuk, elle adore les pommes. Flambées. Tes tirs enflamment les trolls : ils brûlent 2 s et perdent encore 30 % des dégâts du tir.', apply: p => { p.burn = true; } },
 ];
 
 const EDEF = {
@@ -618,7 +624,7 @@ let bullets, ebullets, particles, floats, banner, shake, fade, bossRef, time, re
 function newPlayer() {
   return {
     x: 50, y: 0, w: 22, h: 34, vx: 0, vy: 0, onGround: false, facing: 1,
-    hp: 6, maxHp: 6, inv: 0, invulnTime: 1,
+    hp: 6, maxHp: 6, shield: 0, inv: 0, invulnTime: 1, // shield : câlins (2 points par câlin), perdus en premier, jamais soignés
     speed: 250, dmg: 3.5, rate: 1, fireDelay: 0.36, fireCd: 0, weapon: 'shuriken', rarity: 0, perks: [], companions: [],
     slowShots: false, dashDmg: false, retardMul: 1,
     maxJumps: 1, jumps: 0, maxDashes: 1, dashes: 1, dashT: 0, dashCd: 0,
@@ -648,10 +654,11 @@ function startGame() {
 const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 3, CHESTS_PER_FLOOR = 3;
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
-const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
+const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
 // salle de la clé vidée : plus d'icône ni de panneau, c'est une salle comme les autres
 const keyGone = c => c.type === 'cles' && !!c.room && c.room.pedestals.every(p => p.taken);
-const roomSign = c => (c && !keyGone(c) ? ROOM_SIGN[c.type] : null);
+const roomDone = c => keyGone(c) || (c.type === 'defi' && !!c.room && !!c.room.waveDone); // clé prise / défi réussi
+const roomSign = c => (c && !roomDone(c) ? ROOM_SIGN[c.type] : null);
 const neighbor = (c, d) => fmap.cells[ckey(c.x + DIRS[d][0], c.y + DIRS[d][1])];
 function mapDistances(cells, start) {
   for (const c of Object.values(cells)) c.d = Infinity;
@@ -678,7 +685,7 @@ function genFloorMap() {
     const boss = ends[0]; boss.type = 'boss';
     // lieux clés : de préférence au bout des branches
     const pool = ends.slice(1).concat(shuffle(list.filter(c => c !== start && c !== boss && !ends.includes(c) && c.d >= 2)));
-    ['shop', 'treasure', 'naroue', 'cles', ...(floorIdx === premsFloor ? ['prems'] : [])].forEach((t, i) => { if (pool[i]) pool[i].type = t; });
+    ['shop', 'treasure', 'naroue', 'cles', 'defi', ...(floorIdx === premsFloor ? ['prems'] : [])].forEach((t, i) => { if (pool[i]) pool[i].type = t; });
     start.type = 'start';
     // coffres et cages : seulement dans quelques salles de combat (pas une cage par salle)
     const fights = shuffle(list.filter(c => c.type === 'combat'));
@@ -734,6 +741,11 @@ function enterRoom(from) {
   room.enemies.forEach(e => { if (e.boss) e.t = 2.2; });
   if (room.npc) zatoGreet();
   if (room.lou && firstVisit) louEnter();
+  if (room.type === 'defi' && room.wave === undefined) {
+    room.wave = 0; room.waveT = 2.2;
+    showBanner('⚑ SALLE DE DÉFI', `${room.waves.length} vagues de trolls. Les portes restent fermées jusqu'au bout… et le loot est énorme.`, '#ff9f43', 3.5);
+    chat(pick(['oh une salle de défi', 'c\'est un piège ??', 'GL Naru, gros loot à la clé']));
+  }
   if (room.type === 'boss' && room.enemies.some(e => e.boss)) {
     const d = EDEF[LV().boss];
     showBanner(d.title, d.sub, '#ff5c5c');
@@ -744,9 +756,140 @@ function enterRoom(from) {
 const WATER = () => !!LV().water;
 
 // ---------- génération de salle ----------
+// ---------- relief des salles de combat et de défi ----------
+// sol à étages reliés par des escaliers (plus de trous), plafond qui descend par endroits, corniches aux murs,
+// murs flottants (dans le style du niveau), quelques plateformes et des tremplins.
+function buildTerrain(r, g, RC, doors, nearDoor, plat) {
+  const gh = Array(RC).fill(1), ch = Array(RC).fill(1); // hauteur du sol / épaisseur du plafond (en cases)
+  const edge = x => x < 10 || x >= RC - 10 || nearDoor(x);
+  // 1) sol : paliers, reliés par des escaliers d'une case
+  let x = 1, h = 1;
+  while (x < RC - 1) {
+    if (edge(x)) { gh[x++] = 1; h = 1; continue; }
+    const target = clamp(h + pick([-3, -2, -1, 0, 1, 2, 3]), 1, 5);
+    while (h !== target && x < RC - 10 && !edge(x)) { // escalier : une marche par case (ou deux)
+      h += Math.sign(target - h);
+      const w = randi(1, 2); for (let k = 0; k < w && x < RC - 10 && !edge(x); k++) gh[x++] = h;
+    }
+    const len = randi(3, 8);
+    for (let k = 0; k < len && x < RC - 10 && !edge(x); k++) gh[x++] = h;
+  }
+  // jamais de marche de plus d'une case : partout des escaliers, aucune falaise
+  for (let x2 = 2; x2 < RC - 1; x2++) gh[x2] = Math.min(gh[x2], gh[x2 - 1] + 1);
+  for (let x2 = RC - 3; x2 > 0; x2--) gh[x2] = Math.min(gh[x2], gh[x2 + 1] + 1);
+  for (let x2 = 1; x2 < RC - 1; x2++) for (let k = 0; k < gh[x2]; k++) g[ROWS - 1 - k][x2] = 1;
+  // 2) plafond : il descend par endroits (jamais au-dessus des portes ni de l'ouverture du plafond)
+  for (let x2 = randi(4, 9); x2 < RC - 4; ) {
+    const len = randi(3, 9), depth = randi(2, 4);
+    if (Math.random() < 0.55) for (let k = 0; k < len && x2 + k < RC - 3; k++) { if (!nearDoor(x2 + k)) { ch[x2 + k] = depth - (k === 0 || k === len - 1 ? 1 : 0); for (let y = 1; y < ch[x2 + k]; y++) g[y][x2 + k] = 1; } }
+    x2 += len + randi(2, 8);
+  }
+  // 3) corniches qui sortent des murs, à mi-hauteur (la salle n'est plus un rectangle)
+  for (const side of [1, RC - 2]) if (Math.random() < 0.6) {
+    const y0 = randi(4, 7), hh = randi(2, 4), w = randi(1, 3);
+    for (let y = y0; y < y0 + hh; y++) for (let k = 0; k < w; k++) g[y][side === 1 ? 1 + k : RC - 2 - k] = 1;
+  }
+  // 4) murs immobiles qui lévitent
+  const walls = [];
+  for (let t = 0, n = randi(2, 4); t < 40 && walls.length < n; t++) {
+    const w = randi(1, 3), hh = w === 1 ? randi(3, 4) : randi(1, 3), wx = randi(12, RC - 14);
+    let lo = ROWS; for (let k = -1; k <= w; k++) lo = Math.min(lo, ROWS - gh[wx + k]);
+    const bottom = lo - randi(4, 6), top = bottom - hh + 1;
+    if (top <= Math.max(...ch.slice(wx - 1, wx + w + 1)) + 2) continue;
+    if (walls.some(o => Math.abs(o.x - wx) < 7)) continue;
+    let ok = true; for (let k = -1; k <= w; k++) if (nearDoor(wx + k)) ok = false;
+    if (!ok) continue;
+    for (let y = top; y <= bottom; y++) for (let k = 0; k < w; k++) g[y][wx + k] = 1;
+    walls.push({ x: wx, w, top, bottom });
+  }
+  // 5) quelques plateformes (avec de la place au-dessus)
+  const free = (x0, y, len) => { for (let k = 0; k < len; k++) { const xx = x0 + k; if (xx < 1 || xx >= RC - 1 || g[y][xx] || g[y - 1][xx] || g[y - 2][xx] || y - 2 < ch[xx]) return false; } return true; };
+  for (let px = randi(11, 15); px < RC - 12; px += randi(7, 12)) {
+    const len = randi(3, 5);
+    let top = ROWS - 1; for (let k = 0; k < len; k++) top = Math.min(top, ROWS - gh[px + k]);
+    const y = top - 3;
+    if (y < 5 || walls.some(o => px + len > o.x - 2 && px < o.x + o.w + 2)) continue;
+    if (free(px, y, len)) plat(px, y, len);
+    if (Math.random() < 0.35 && y - 3 >= 5 && free(px + 1, y - 3, 3)) plat(px + 1, y - 3, 3);
+  }
+  // 6) tremplins posés sur le sol, sur une marche bien plate
+  r.springs = [];
+  for (let t = 0, n = randi(1, 3); t < 60 && r.springs.length < n; t++) {
+    const sx = randi(12, RC - 13);
+    if (nearDoor(sx) || gh[sx] !== gh[sx - 1] || gh[sx] !== gh[sx + 1] || r.springs.some(s => Math.abs(s.tx - sx) < 8)) continue;
+    const gy = (ROWS - gh[sx]) * TILE;
+    let clear = true; for (let y = ROWS - gh[sx] - 1; y >= ROWS - gh[sx] - 3; y--) if (g[y][sx]) clear = false;
+    if (clear) r.springs.push({ tx: sx, x: sx * TILE + 2, y: gy - 10, w: TILE - 4, h: 10, sq: 0 });
+  }
+  r.gh = gh; r.ch = ch;
+}
+
+function updateSprings(dt) {
+  if (!room.springs) return;
+  const boing = WATER() ? -560 : -1020;
+  for (const s of room.springs) {
+    s.sq = Math.max(0, s.sq - dt);
+    const on = b => b.vy >= 0 && b.x + b.w > s.x + 3 && b.x < s.x + s.w - 3 && b.y + b.h >= s.y - 2 && b.y + b.h <= s.y + 16;
+    if (on(P)) {
+      P.y = s.y - P.h; P.vy = boing; P.onGround = false; P.coyote = 0; P.jumps = 1; s.sq = 0.25;
+      burst(s.x + s.w / 2, s.y, LV().plat, 8, 160, 3); rumble(60, 0.3);
+      if (Math.random() < 0.15) chat(pick(['BOING', 'il s\'envole', 'trampoline > escalier']));
+    }
+    for (const e of room.enemies) if (!e.boss && !EDEF[e.type].fly && on(e)) { e.y = s.y - e.h; e.vy = boing * 0.8; e.onGround = false; s.sq = 0.25; }
+  }
+}
+// ---------- SALLE DE DÉFI : des vagues de trolls, un gros loot à la clé ----------
+function makeWaves(F) {
+  const nW = floorIdx >= 2 ? 4 : 3, waves = [];
+  for (let w = 0; w < nW; w++) {
+    const n = clamp(Math.round((3 + w * 2 + floorIdx) * D().count), 3, 12), list = [];
+    if (w === nW - 1 && F.combo) list.push(...F.combo, ...F.combo); // dernière vague : le duo de synergie, en double
+    while (list.length < n) list.push(pick(F.enemies));
+    waves.push(list);
+  }
+  return waves;
+}
+function spawnWave() {
+  const list = room.waves[room.wave]; room.wave++;
+  for (const t of list) {
+    let e;
+    for (let k = 0; k < 8; k++) { // pas sur la tête de Naru
+      e = spawnEnemy(room, t);
+      if (dist(cx(e), cy(e), cx(P), cy(P)) > 170 || k === 7) break;
+      room.enemies.pop();
+    }
+    e.t = rand(0.8, 1.6); burst(cx(e), cy(e), '#ff9f43', 12, 180, 4);
+    const pk = EDEF[t].pack; if (pk) for (let k = 1; k < pk; k++) spawnEnemy(room, t, clamp(e.x + rand(-30, 30), 40, RW - 60), EDEF[t].fly ? clamp(e.y + rand(-30, 30), 40, H - 80) : e.y);
+  }
+  const last = room.wave === room.waves.length;
+  showBanner(`Vague ${room.wave} / ${room.waves.length}`, last ? 'Dernière vague : le duo de synergie, en double !' : pick(['Ça arrive de partout.', 'Le chat compte sur toi.', 'Courage, pépouze.']), '#ff9f43', 2);
+  chat(last ? pick(['DERNIÈRE VAGUE', 'allez allez allez', 'on y croit !!']) : pick(['encore ?!', 'ils sont combien', 'tiens bon Naru']));
+}
+function updateDefi(dt) {
+  if (room.type !== 'defi' || room.waveDone || room.wave === undefined) return;
+  if (room.enemies.length) return;
+  room.waveT -= dt;
+  if (room.waveT > 0) return;
+  if (room.wave < room.waves.length) { spawnWave(); room.waveT = 1.6; return; }
+  // défi réussi : la récompense
+  room.waveDone = true; room.locked = false; shake = 10; rumble(400, 0.8);
+  const tx = clamp(Math.floor(cx(P) / TILE), 13, room.cols - 14), fy = (ROWS - room.gh[tx]) * TILE;
+  const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, Math.random() < 0.35 ? 3 : 2); // au moins épique
+  const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
+  const b = pick(BOOSTS), sub = b.fx();
+  const nCoins = 10 + floorIdx * 5;
+  for (let i = 0; i < nCoins; i++) room.pickups.push({ kind: 'coin', x: cx(P) + rand(-20, 20), y: cy(P) - 40, vx: rand(-260, 260), vy: rand(-520, -260), w: 10, h: 10, t: 0 });
+  room.pickups.push({ kind: 'key', x: cx(P), y: cy(P) - 40, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
+  room.pickups.push({ kind: 'heart', x: cx(P) + 30, y: cy(P) - 40, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
+  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur  ·  et une arme ${RAR(rar).name} sur le piédestal`, '#ffd93d', 6);
+  burst(cx(P), cy(P), '#ffd93d', 50, 380, 6);
+  chat('GGGGG LE DÉFI', 'VinsGecko'); chat(pick(['le loot de fou', 'c\'est de toute beauté', 'incroyaaaaable']), 'ChesterZedog');
+}
+
 function genRoom(type, F, c) {
   // les salles de combat font 1,5 à 2 écrans de large (défilement horizontal), les autres tiennent dans un écran
-  RC = type === 'combat' ? randi(46, 62) : COLS; RW = RC * TILE;
+  const wide = type === 'combat' || type === 'defi';
+  RC = type === 'combat' ? randi(46, 62) : type === 'defi' ? randi(34, 40) : COLS; RW = RC * TILE;
   const doors = c.doors;
   const g = Array.from({ length: ROWS }, () => Array(RC).fill(0));
   for (let x = 0; x < RC; x++) { g[ROWS - 1][x] = 1; g[0][x] = 1; }
@@ -756,49 +899,19 @@ function genRoom(type, F, c) {
   // ouverture au plafond (3 cases) et trappe au sol (4 cases) : jamais au centre des petites salles (piédestaux, Zato, Naroue)
   const side = () => (type === 'shop' || Math.random() < 0.5 ? randi(3, 6) : randi(COLS - 9, COLS - 7)); // boutique : à gauche, loin des piédestaux
   let up = null, down = null;
-  if (doors.U) up = type === 'combat' ? randi(12, RC - 16) : pick([9, 10, 20]); // en haut de l'écran : entre le HUD, la mini-carte et le chat
+  if (doors.U) up = wide ? randi(12, RC - 16) : pick([9, 10, 20]); // en haut de l'écran : entre le HUD, la mini-carte et le chat
   if (doors.D) {
-    for (let t = 0; t < 30; t++) { down = type === 'combat' ? randi(12, RC - 16) : side(); if (up === null || Math.abs(down - up) >= 9) break; }
+    for (let t = 0; t < 30; t++) { down = wide ? randi(12, RC - 16) : side(); if (up === null || Math.abs(down - up) >= 9) break; }
   }
-  const r = { type, cols: RC, grid: g, blackout: 0, open: type !== 'combat' && type !== 'boss', enemies: [], cages: [], chests: [], plants: [], pickups: [],
+  const r = { type, cols: RC, grid: g, blackout: 0, open: !wide && type !== 'boss', enemies: [], cages: [], chests: [], plants: [], pickups: [],
     pedestals: [], wheel: null, npc: null, hazards: [], ball: null, cleared: false, deco: [], up, down, portal: null };
   const nearDoor = x => (up !== null && x >= up - 6 && x <= up + 8) || (down !== null && x >= down - 2 && x <= down + 5);
 
   const plat = (x, y, len) => { for (let i = 0; i < len; i++) if (x + i > 0 && x + i < RC - 1 && g[y][x + i] === 0) g[y][x + i] = 2; };
 
   if (type === 'combat') {
-    // terrain façon plateforme classique : sol à hauteur variable, trous, plateformes basses
-    const gh = Array(RC).fill(1);
-    let x = 1, h = 1, lastPit = true;
-    while (x < RC - 1) {
-      if (x < 10 || x >= RC - 10 || nearDoor(x)) { gh[x++] = 1; h = 1; continue; } // sol plat aux portes, trappes et escaliers
-      if (!lastPit && !doors.D && Math.random() < 0.22) { // pas de trou si la salle a une trappe : on ne confond pas les deux // trou de 2-3 cases
-        const w = randi(2, 3); for (let k = 0; k < w && x < RC - 10; k++) gh[x++] = 0;
-        lastPit = true; h = Math.min(h, randi(1, h + 1)); continue;
-      }
-      const prevH = h;
-      h = clamp(h + pick([-2, -1, 0, 0, 1, 1, 2]), 1, 4);
-      if (lastPit) h = Math.min(h, prevH + 1);
-      const len = randi(4, 10);
-      for (let k = 0; k < len && x < RC - 10 && !nearDoor(x); k++) gh[x++] = h;
-      lastPit = false;
-    }
-    for (let x2 = 1; x2 < RC - 1; x2++) { if (gh[x2] === 0) g[ROWS - 1][x2] = 0; for (let k = 0; k < gh[x2]; k++) g[ROWS - 1 - k][x2] = 1; }
-    r.gh = gh;
-    // plateformes basses (atteignables depuis le sol), souvent un 2e étage, parfois un 3e
-    for (let px = randi(11, 14); px < RC - 12; px += randi(6, 11)) {
-      const len = randi(3, 6);
-      let top = ROWS - 1;
-      for (let k = 0; k < len; k++) top = Math.min(top, ROWS - Math.max(1, gh[px + k]));
-      const y = top - 3;
-      if (y < 4) continue;
-      plat(px, y, len);
-      if (Math.random() < 0.4 && y - 3 >= 4) {
-        const x2 = px + randi(-2, 2), len2 = randi(3, 5);
-        plat(x2, y - 3, len2);
-        if (Math.random() < 0.15 && y - 6 >= 4) plat(x2 + randi(-1, 2), y - 6, randi(3, 4));
-      }
-    }
+    buildTerrain(r, g, RC, doors, nearDoor, plat);
+    const gh = r.gh;
     const n = clamp(Math.round((RC / 12 + floorIdx * 1.5 + c.d / 3) * D().count), 4, 14);
     const roster = Math.random() < 0.55 && F.combo ? [...F.combo] : []; // une salle sur deux : le duo de synergie du niveau
     for (let i = 0; i < n; i++) {
@@ -812,6 +925,9 @@ function genRoom(type, F, c) {
       const px = randi(12, RC - 12);
       if (gh[px] > 0) r.plants.push({ x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
     }
+  } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
+    buildTerrain(r, g, RC, doors, nearDoor, plat);
+    r.locked = true; r.waves = makeWaves(F);
   } else if (type === 'start') {
     plat(5, 14, 5); plat(COLS - 10, 14, 5); plat(12, 11, 8);
     if (Math.random() < 0.5) r.plants.push({ x: 15 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
@@ -859,7 +975,9 @@ function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY -
 function weaponOffer(exclude = []) {
   const pool = Object.keys(WEAPONS).filter(w => w !== 'shuriken' && !exclude.includes(w) && !(w === P.weapon && P.rarity >= 3));
   if (pool.includes(P.weapon)) pool.push(P.weapon); // ton arme compte double : environ 1 chance sur 10 de la retrouver
-  const k = pick(pool);
+  let k = pick(pool);
+  if (k === 'bazookat' && Math.random() < 0.5) k = pick(pool.filter(w => w !== 'bazookat')) || k; // le BazooKat est rare
+  if (WEAPONS[k].legendary) return { k, rar: 3, up: false }; // n'existe qu'en légendaire
   if (k === P.weapon) return { k, rar: P.rarity + 1, up: true };
   return { k, rar: rollRarity(), up: false };
 }
@@ -880,7 +998,13 @@ function spawnEnemy(r, type, x, y) {
     t: rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp;
   if (x !== undefined) { e.x = x; e.y = y; }
-  else if (d.fly) { const tx = randi(14, RC - 4), gtop = ROWS - Math.max(1, r.gh ? r.gh[tx] : 1); e.x = tx * TILE; e.y = randi(Math.max(3, gtop - 7), Math.max(4, gtop - 3)) * TILE; }
+  else if (d.fly) {
+    for (let t = 0; t < 12; t++) { // une case libre dans le ciel (pas dans un mur flottant ni dans le plafond)
+      const tx = randi(14, RC - 4), gtop = ROWS - Math.max(1, r.gh ? r.gh[tx] : 1), ty = randi(Math.max(4, gtop - 7), Math.max(5, gtop - 3));
+      e.x = tx * TILE; e.y = ty * TILE;
+      if (!r.grid[ty][tx] && !r.grid[Math.min(ROWS - 1, ty + 1)][tx]) break;
+    }
+  }
   else { const s = freeSpot(r); e.x = s.x + (TILE - e.w) / 2; e.y = s.y - e.h; }
   e.hx = e.x; e.hy = e.y;
   if (type === 'leviathan') { e.segs = []; for (let i = 0; i < 12; i++) e.segs.push({ x: e.x + i * 20, y: e.y }); e.tx = W / 2; e.ty = H / 2; }
@@ -909,7 +1033,7 @@ const BOOSTS = [
   { label: '+1 Cœur', col: '#ff8ad8', fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
   { label: '+Vitesse', col: '#74b9ff', fx: () => { P.speed += 30; return `Vitesse : ${P.speed}`; } },
   { label: '+Cadence', col: '#ffeaa7', fx: () => { P.rate *= 0.9; return `Cadence de tir : ${Math.round(100 / P.rate)} %`; } },
-  { label: '+1 Dash', col: '#ff9f1c', fx: () => { P.maxDashes++; P.dashes++; return `Dashs : ${P.maxDashes}`; } },
+  { label: '!câlin', col: '#ff9ff3', fx: () => { P.shield += 2; chat('!calin', pick(USERS)); return 'Un câlin : il encaisse le prochain coup à la place d\'un cœur. Il ne revient pas.'; } },
 ];
 function openChest(ch) {
   P.keys--; ch.opened = true; shake = 5; rumble(150, 0.5);
@@ -963,6 +1087,11 @@ const RING_BONUS = [
   { tier: 1, desc: '+40 vitesse', fx: () => { P.speed += 40; } },
   { tier: 1, desc: '+1 dash', fx: () => { P.maxDashes++; P.dashes++; } },
   { tier: 1, desc: '+2 clés (cadeau de mariage)', fx: () => { P.keys += 2; } },
+  { tier: 1, desc: '+1 câlin (!calin de la mariée)', fx: () => { P.shield += 2; } },
+  { tier: 2, desc: '+1 saut (on saute de joie)', fx: () => { P.maxJumps++; } },
+  { tier: 1, desc: 'le retard monte 25 % moins vite (Lou gère l\'agenda)', fx: () => { P.retardMul *= 0.75; } },
+  { tier: 1, desc: '+1 Narouuuz par troll (la cagnotte des mariés)', fx: () => { P.coinBonus++; } },
+  { tier: 1, desc: '+0,5 s d\'invulnérabilité après un coup (l\'amour protège)', fx: () => { P.invulnTime += 0.5; } },
 ];
 const RING_MALUS = [
   { tier: 2, desc: '−1 cœur max', ok: () => P.maxHp > 4, fx: () => { P.maxHp -= 2; P.hp = Math.min(P.hp, P.maxHp); } },
@@ -971,6 +1100,11 @@ const RING_MALUS = [
   { tier: 1, desc: '−35 vitesse', ok: () => P.speed > 200, fx: () => { P.speed -= 35; } },
   { tier: 1, desc: '+45 min de retard (préparatifs)', fx: () => { retard += 45; } },
   { tier: 1, desc: 'Zato facture le traiteur : −15 Narouuuz', fx: () => { P.coins = Math.max(0, P.coins - 15); } },
+  // jamais moins d'un saut : sans double saut, ce malus n'est pas tiré
+  { tier: 2, desc: '−1 saut (la robe de mariée est trop longue)', ok: () => P.maxJumps >= 2, fx: () => { P.maxJumps--; } },
+  { tier: 1, desc: 'le retard monte 25 % plus vite (on passe dire bonjour à belle-maman)', fx: () => { P.retardMul *= 1.25; } },
+  { tier: 1, desc: '−1 Narouuuz par troll (la liste de mariage)', ok: () => P.coinBonus >= 0, fx: () => { P.coinBonus--; } },
+  { tier: 1, desc: '−0,3 s d\'invulnérabilité après un coup (tu as la tête ailleurs)', ok: () => P.invulnTime >= 1, fx: () => { P.invulnTime -= 0.3; } },
 ];
 function ringRoll() {
   const bonus = pick(RING_BONUS);
@@ -1301,6 +1435,11 @@ function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0
 function damagePlayer(n, src) {
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
   n = Math.ceil(n * D().dmg);
+  if (P.shield > 0) { // le câlin encaisse en premier
+    const a = Math.min(P.shield, n); P.shield -= a; n -= a;
+    floatText(cx(P), P.y - 34, P.shield % 2 ? 'câlin à moitié perdu !' : 'câlin perdu !', '#ff9ff3', 13);
+    if (Math.random() < 0.5) chat(pick(['NON PAS LE CÂLIN', '!calin', 'il a perdu un câlin :(']));
+  }
   P.hp -= n; P.inv = P.invulnTime; shake = 8; rumble(160, 0.7, 0.4);
   burst(cx(P), cy(P), '#ff4757', 14, 220);
   if (src) { P.vx = (cx(P) < src ? -1 : 1) * 260; P.vy = -300; }
@@ -1437,6 +1576,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (flat) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
   if (wp.puddle) { b.puddle = true; b.life = 2; b.pierce = false; }
   if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; }
+  if (wp.missile) { b.missile = true; b.life = 2.6; b.pierce = false; b.homing = false; P.vx -= Math.cos(a) * 160; if (Math.random() < 0.3) floatText(x, y - 18, pick(['MIAOU', 'MIAOUUU', 'NYAAA']), '#ff9f43', 12); } // recul : c'est un bazooka
   if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; } // coup de katana : courte portée, traverse le groupe
   if (b.g && dy > 0) b.vy *= 0.5;
   return b;
@@ -1469,6 +1609,12 @@ function miniNaroueShot(x, y, dx, dy, d) {
   floatText(cx(P), P.y - 22, o.label, o.col, 12);
 }
 // Explosion de zone (téléphone, GTA 6)
+function catBoom(b) { // MIAOUBOUM
+  if (b.boomed) return; b.boomed = true; b.life = 0;
+  explode(b.x, b.y, WEAPONS.bazookat.blast, b.dmg * 1.3, '#ff9f43');
+  floatText(b.x, b.y - 24, pick(['MIAOUBOUM', 'KABOUMIAOU', 'MRRRAOUM']), '#ff9f43', 17);
+  for (let k = 0; k < 6; k++) particles.push({ x: b.x, y: b.y, vx: rand(-200, 200), vy: rand(-320, -80), life: 0.8, max: 0.8, col: pick(['#f7a541', '#b08968', '#dfe6e9']), size: 5 }); // des poils partout
+}
 function explode(x, y, r, dmg, col) {
   for (const e of room.enemies) if (!e.dead && dist(cx(e), cy(e), x, y) < r + Math.max(e.w, e.h) / 2) hurtEnemy(e, dmg, Math.sign(cx(e) - x) * 300, true);
   rings.push({ x, y, r: 10, max: r, col, life: 0.35 });
@@ -1572,6 +1718,9 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (!quiet) floatText(cx(e) + rand(-8, 8), e.y - 4, Math.round(dmg * 10) / 10, '#fff', 12);
   if (P.slowShots && fromPlayer) e.slow = 1.2;
   if (P.brute && fromPlayer && !e.boss && !e.dead) { pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 26, -6); if (Math.random() < 0.15) floatText(cx(e), e.y - 16, pick(['BAM', 'POW', 'CRUNCH']), '#8b5a2b', 13); } // Chocapic07 : recul
+  if (P.burn && fromPlayer && !e.dead) { // EdwigeRiyuk : brûlure de 2 s = 30 % des dégâts du tir (on garde la plus forte, ça ne s'empile pas)
+    const dps = dmg * 0.15; if (!(e.burnT > 0) || dps > e.burnDps) e.burnDps = dps; e.burnT = 2;
+  }
   if (P.freezeShots && fromPlayer && !e.boss && Math.random() < 0.25) { e.frozen = 1; floatText(cx(e), e.y - 14, '-8000', '#74b9ff', 12); }
   if (e.hp <= 0 && !e.dead) killEnemy(e);
 }
@@ -1749,6 +1898,11 @@ function bossExtra(e) {
 }
 
 function updateEnemy(e, dt) {
+  if (e.burnT > 0) { // brûlure : dégâts par paliers de 0,5 s
+    e.burnT -= dt; e.burnAcc = (e.burnAcc || 0) + dt;
+    if (Math.random() < 0.3) particles.push({ x: e.x + rand(0, e.w), y: e.y + rand(0, e.h * 0.6), vx: rand(-20, 20), vy: rand(-90, -40), life: 0.4, max: 0.4, col: pick(['#ff7f50', '#ffd93d', '#ff4757']), size: 3 });
+    if (e.burnAcc >= 0.5) { e.burnAcc -= 0.5; const d = e.burnDps * 0.5; floatText(cx(e) + rand(-6, 6), e.y - 6, Math.round(d * 10) / 10, '#ff9f43', 11); hurtEnemy(e, d, 0, false, true); if (e.dead) return; }
+  }
   const F = LV();
   if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e)) damagePlayer(1, cx(e)); return; }
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
@@ -2613,6 +2767,7 @@ function update(dt) {
     if (room.type === 'combat' && !room.open) spawnEnemy(room, 'rusheur');
   }
   updatePlayer(dt);
+  updateSprings(dt);
 
   // tirs joueur
   for (const b of bullets) {
@@ -2634,8 +2789,17 @@ function update(dt) {
       for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !b.hits.has(e)) { bd = d; best = e; } }
       if (best) { const a = Math.atan2(cy(best) - b.y, cx(best) - b.x), sp = Math.hypot(b.vx, b.vy); const ca = Math.atan2(b.vy, b.vx); let da = a - ca; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = ca + clamp(da, -6 * dt, 6 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
     }
+    if (b.missile) { // missile-chat : accélère, file vers le troll le plus proche, explose à l'impact
+      let best = null, bd = 420;
+      for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !e.intangible) { bd = d; best = e; } }
+      const sp = Math.min(780, Math.hypot(b.vx, b.vy) + 900 * dt); let ca = Math.atan2(b.vy, b.vx);
+      if (best) { let da = Math.atan2(cy(best) - b.y, cx(best) - b.x) - ca; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; ca += clamp(da, -3 * dt, 3 * dt); }
+      b.vx = Math.cos(ca) * sp; b.vy = Math.sin(ca) * sp;
+      if (Math.random() < 0.7) particles.push({ x: b.x - Math.cos(ca) * 14, y: b.y - Math.sin(ca) * 14, vx: rand(-30, 30), vy: rand(-30, 30), life: 0.4, max: 0.4, col: pick(['#ff9f43', '#ffd93d', '#b2bec3']), size: 4 });
+    }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.y > H + 40) b.life = 0;
+    if (b.missile && (b.life <= 0 || solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE)))) { catBoom(b); continue; }
     if (b.vortex) { // GTA 6 : aspire les trolls, explose à 100 %
       if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.y -= b.vy * dt; b.vx = b.vy = 0; }
       for (const e of room.enemies) if (!e.dead && !e.boss) { const d = dist(cx(e), cy(e), b.x, b.y); if (d < 190 && d > 6) { const k = Math.min(1, 150 * dt / d); pushEnemy(e, (b.x - cx(e)) * k, (b.y - cy(e)) * k); } }
@@ -2671,6 +2835,7 @@ function update(dt) {
       else h = b.x + b.r > e.x && b.x - b.r < e.x + e.w && b.y + b.r > e.y && b.y - b.r < e.y + e.h;
       if (h) {
         b.hits.add(e);
+        if (b.missile) { catBoom(b); break; }
         if (b.sticky) { b.stuck = e; b.ox = b.x - e.x; b.oy = b.y - e.y; b.vx = b.vy = 0; b.fuse = WEAPONS.telephone.fuse; b.life = 1; floatText(b.x, b.y - 16, 'bip… bip…', '#ff4757', 12); break; }
         hurtEnemy(e, b.dmg, Math.sign(b.vx) * 120, !b.ally || b.meme);
         if (b.freezeHit && !e.boss) { e.frozen = b.freezeHit; floatText(cx(e), e.y - 14, 'gelé !', '#74b9ff', 12); }
@@ -2831,6 +2996,7 @@ function update(dt) {
   }
   updateLou(dt);
   updateWheel(dt, interact);
+  updateDefi(dt);
 
   // ouverture de la porte
   if (!room.open && room.enemies.length === 0 && room.cages.length && !room.hinted) {
@@ -2913,6 +3079,7 @@ function takePedestal(pd) {
   if (P.rarity === 3) chat(pick(['LÉGENDAIRE !!!', 'le build est cassé', 'GG le loot']));
   burst(cx(P), cy(P), wp.col, 24, 260);
   chat(pick(CHAT_ITEM));
+  if (k === 'bazookat') { chat('UN BAZOOKAT ???', 'Lolaptite'); chat('la SPA est au courant ?', 'Julien'); chat('Kyubi regarde ça d\'un sale œil', 'VinsGecko'); }
   if (k === 'figurines') {
     chat('MA COLLECTION ?! Tu en prends soin hein', 'VinsGecko'); chat('pas la Bionicle de 2003 surtout', 'VinsGecko');
     if (vinsHere()) floatText(cx(P), P.y - 50, 'VinsGecko veille sur sa collection : figurines +3 s', '#00b894', 13);
@@ -2935,7 +3102,7 @@ const WHEEL = [
   { label: 'Lag', col: '#4b4b5e', good: false, fx: () => { const o = P.speed; P.speed = Math.max(170, P.speed - 25); return `Malus : ping 999. Vitesse : ${o} → ${P.speed}`; } },
   { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { P.hp = P.maxHp; chat('câlin collectif !!', 'Lolaptite'); return 'Câlin collectif : toute ta vie est restaurée.'; } },
   { label: 'Patch de nerf', col: '#a4b0be', good: false, fx: () => { const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
-  { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.speed += 20; P.skin = 'narudjette'; P.invulnTime = 1.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, +vitesse, invincibilité prolongée.'; } },
+  { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.speed += 20; P.rate /= 1.09; P.skin = 'narudjette'; P.invulnTime += 0.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, +vitesse, cadence +9 %, invincibilité prolongée.'; } },
   { label: '+30 min', col: '#d63031', good: false, fx: () => { retard += 30; chat('il arrive quand ?'); return 'Malus : quart d\'heure béarnais ×2. Retard +30 min.'; } },
 ];
 function updateWheel(dt, interact) {
@@ -3039,7 +3206,7 @@ function drawNaru() {
   const hy = -33 + bob;
   ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, hy, 15, 0, Math.PI * 2); ctx.fill();
   // cheveux
-  ctx.fillStyle = nd ? '#ffe066' : '#3b2a20';
+  ctx.fillStyle = nd ? '#ff4fa3' : '#3b2a20'; // Narudjette : cheveux roses (plus vifs que la robe)
   ctx.beginPath(); ctx.arc(0, hy - 3, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
   if (nd) { ctx.beginPath(); ctx.arc(-15, hy + 2, 6, 0, 7); ctx.arc(15, hy + 2, 6, 0, 7); ctx.fill(); }
   // bandeau ninja
@@ -3892,6 +4059,18 @@ function doorPos(d) {
   const x = (room.down + 2) * TILE; return { x, ax: x, ay: (ROWS - 1) * TILE - 12, sx: x, sy: (ROWS - 1) * TILE - 36, align: 'center' };
 }
 
+function drawSprings() {
+  if (!room.springs) return;
+  const F = LV();
+  for (const s of room.springs) {
+    const k = s.sq > 0 ? 0.45 + (0.25 - s.sq) * 2 : 1, top = s.y + s.h - s.h * k - 4; // compression au rebond
+    ctx.fillStyle = '#2d3436'; ctx.fillRect(s.x, s.y + s.h - 3, s.w, 3);
+    ctx.strokeStyle = '#b2bec3'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 4; i++) { const yy = s.y + s.h - 3 - (s.y + s.h - 3 - top - 2) * i / 4; ctx.lineTo(s.x + (i % 2 ? s.w - 5 : 5), yy); } ctx.stroke();
+    ctx.fillStyle = F.plat; ctx.fillRect(s.x - 2, top - 2, s.w + 4, 5); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(s.x, top - 2, s.w, 1.5);
+    ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.4 * Math.sin(time * 5 + s.x)})`; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('▲', s.x + s.w / 2, top - 6);
+  }
+}
 function drawRoomStuff() {
   // plantes
   for (const pl of room.plants) {
@@ -4043,6 +4222,20 @@ function drawWheel(w) {
   if (w.result && !w.spd) { ctx.font = 'bold 16px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('Résultat : ' + w.result, w.x, 395); }
 }
 
+// « !calin » : un cœur qui se fait un câlin à lui-même (bras, yeux fermés, joues roses)
+function drawCalin(x, y, s, fillFrac) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - 4, y - 4, (s + 8) * fillFrac, s + 8); ctx.clip(); // à moitié perdu : on n'en voit que la moitié
+  const cxh = x + s / 2, sq = 1 + Math.sin(time * 4) * 0.04;
+  ctx.translate(cxh, y + s / 2); ctx.scale(sq, 1 / sq); ctx.translate(-cxh, -(y + s / 2));
+  ctx.fillStyle = '#ff9ff3'; ctx.beginPath(); ctx.moveTo(cxh, y + s * 0.9); ctx.bezierCurveTo(x - s * 0.2, y + s * 0.4, x + s * 0.1, y - s * 0.2, cxh, y + s * 0.25); ctx.bezierCurveTo(x + s * 0.9, y - s * 0.2, x + s * 1.2, y + s * 0.4, cxh, y + s * 0.9); ctx.fill();
+  ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + s * 0.33, y + s * 0.42, 1.8, Math.PI * 1.1, Math.PI * 1.9); ctx.arc(x + s * 0.67, y + s * 0.42, 1.8, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); // ^ ^
+  ctx.fillStyle = 'rgba(255,80,120,.6)'; ctx.fillRect(x + s * 0.18, y + s * 0.5, 3, 2); ctx.fillRect(x + s * 0.72, y + s * 0.5, 3, 2);
+  ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); // les bras qui serrent
+  ctx.moveTo(x - 1, y + s * 0.35); ctx.quadraticCurveTo(x + s * 0.2, y + s * 0.85, cxh + 2, y + s * 0.62);
+  ctx.moveTo(x + s + 1, y + s * 0.35); ctx.quadraticCurveTo(x + s * 0.8, y + s * 0.85, cxh - 2, y + s * 0.62); ctx.stroke();
+  ctx.restore();
+}
 function drawHeart(x, y, s, fillFrac) {
   const draw = () => { ctx.beginPath(); ctx.moveTo(x + s / 2, y + s * 0.9); ctx.bezierCurveTo(x - s * 0.2, y + s * 0.4, x + s * 0.1, y - s * 0.2, x + s / 2, y + s * 0.25); ctx.bezierCurveTo(x + s * 0.9, y - s * 0.2, x + s * 1.2, y + s * 0.4, x + s / 2, y + s * 0.9); ctx.fill(); };
   ctx.fillStyle = '#3d1f2a'; draw();
@@ -4089,6 +4282,15 @@ function drawShots() {
       ctx.fillText(Math.min(100, Math.floor(b.age / 2.2 * 100)) + ' %', 0, -26); ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#ff6bcb'; ctx.fillText('GTA VI', 0, 4);
     }
     else if (b.wp === 'patience') { ctx.shadowColor = '#ffd93d'; ctx.shadowBlur = 8 + 14 * (b.charge || 0); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6c4'; ctx.beginPath(); ctx.arc(0, 0, b.r * 0.5, 0, 7); ctx.fill(); }
+    else if (b.wp === 'bazookat') { // missile-chat : corps de fusée, tête de chat, flamme
+      ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx));
+      const fl = 8 + Math.random() * 8; ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.moveTo(-12, -4); ctx.lineTo(-12 - fl, 0); ctx.lineTo(-12, 4); ctx.fill();
+      ctx.fillStyle = '#b2bec3'; ctx.fillRect(-14, -5, 16, 10); ctx.fillStyle = '#d63031'; ctx.beginPath(); ctx.moveTo(-14, -5); ctx.lineTo(-18, -10); ctx.lineTo(-8, -5); ctx.moveTo(-14, 5); ctx.lineTo(-18, 10); ctx.lineTo(-8, 5); ctx.fill();
+      ctx.fillStyle = '#f7a541'; ctx.beginPath(); ctx.arc(6, 0, 8, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(2, -6); ctx.lineTo(4, -13); ctx.lineTo(8, -7); ctx.moveTo(6, 6); ctx.lineTo(4, 13); ctx.lineTo(8, 7); ctx.fill(); // oreilles (au vent)
+      ctx.fillStyle = '#111'; ctx.fillRect(8, -3, 2, 2); ctx.fillRect(8, 2, 2, 2); ctx.fillStyle = '#ff6b9a'; ctx.fillRect(12, -1, 2, 2);
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(12, -2); ctx.lineTo(17, -5); ctx.moveTo(12, 2); ctx.lineTo(17, 5); ctx.stroke(); // moustaches
+    }
     else if (b.wp === 'katana') { // croissant de lame
       ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.globalAlpha = 0.9; ctx.fillStyle = '#e8ecf5'; ctx.shadowColor = '#9bf6ff'; ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.arc(-10, 0, 24, -1.1, 1.1); ctx.arc(-18, 0, 20, 1.1, -1.1, true); ctx.fill(); ctx.globalAlpha = 1; }
@@ -4263,6 +4465,7 @@ function drawFamiliars() {
 function drawHUD() {
   // cœurs
   for (let i = 0; i < P.maxHp / 2; i++) { const v = clamp((P.hp - i * 2) / 2, 0, 1); drawHeart(14 + i * 22, 12, 18, v); }
+  for (let i = 0; i < Math.ceil(P.shield / 2); i++) drawCalin(14 + (P.maxHp / 2 + i) * 22, 12, 18, clamp((P.shield - i * 2) / 2, 0, 1)); // les câlins, à droite des cœurs
   ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"';
   ctx.fillStyle = '#ffd93d'; ctx.fillText('¤ ' + P.coins + ' Narouuuz', 14, 50);
   if (P.keys) { const kx = 24 + ctx.measureText('¤ ' + P.coins + ' Narouuuz').width; drawKey(kx + 8, 45, 0.9); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#f9ca24'; ctx.fillText('×' + P.keys, kx + 20, 50); }
@@ -4332,7 +4535,7 @@ function drawHUD() {
   if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60); }
 }
 
-const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', prems: '♥', boss: '☠' };
+const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', defi: '⚑', prems: '♥', boss: '☠' };
 function drawMinimap() {
   const cs = Object.values(fmap.cells).filter(c => c.seen); if (!cs.length) return;
   const cw = 26, ch = 16, gap = 5, minX = Math.min(...cs.map(c => c.x)), maxX = Math.max(...cs.map(c => c.x)), minY = Math.min(...cs.map(c => c.y)), maxY = Math.max(...cs.map(c => c.y));
@@ -4347,9 +4550,8 @@ function drawMinimap() {
     const here = c === cell;
     ctx.fillStyle = here ? '#ff9f1c' : c.visited ? '#5d5d78' : '#221c33'; ctx.fillRect(px(c), py(c), cw, ch);
     ctx.strokeStyle = here ? '#fff' : c.visited ? '#aaa' : '#6a6a80'; ctx.lineWidth = 1; ctx.strokeRect(px(c) + 0.5, py(c) + 0.5, cw - 1, ch - 1);
-    const ic = keyGone(c) ? null : MAP_ICON[c.type];
-    if (keyGone(c)) { /* rien : la clé a été prise */ }
-    else if (ic) { ctx.fillStyle = here ? '#111' : ROOM_SIGN[c.type].col; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ic, px(c) + cw / 2, py(c) + 13); }
+    const ic = MAP_ICON[c.type];
+    if (ic) { ctx.fillStyle = here ? '#111' : roomDone(c) ? '#777788' : ROOM_SIGN[c.type].col; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ic, px(c) + cw / 2, py(c) + 13); } // grisée une fois la clé prise / le défi réussi
     else if (c.visited && c.room && !c.room.cleared && !here) { ctx.fillStyle = '#ff7675'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔', px(c) + cw / 2, py(c) + 12); }
     else if (!c.visited) { ctx.fillStyle = '#9a9ab0'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', px(c) + cw / 2, py(c) + 12); }
     // rappels : coffre vu mais pas ouvert (en bas à gauche), clé oubliée (en bas à droite)
@@ -4390,6 +4592,7 @@ function render() {
   if (LV().water) { ctx.fillStyle = 'rgba(190,255,255,.25)'; for (let i = 0; i < 12; i++) { const x = camX + (i * 83 + time * 20) % W, y = H - ((time * 40 + i * 57) % H); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); } }
   if (room.wheel) drawWheel(room.wheel); // la roue est au fond : les plateformes passent devant
   drawTiles();
+  drawSprings();
   drawRoomStuff();
   drawPuddles();
   drawHazards();

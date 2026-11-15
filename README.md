@@ -60,7 +60,7 @@ Chaque arme trouvée (trésor, boutique) a une rareté, visible à l'anneau de c
 Le bonus de dégâts s'applique aussi aux effets des armes : dash du katana, arcs du câlin, figurines, explosions, flaques, croquettes en orbite, rayon de la Ring Light.
 
 ### Armes (20 à trouver + le shuriken de départ)
-Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Beignets de poulpe (éventail ×3), PC en carton (lent et dévastateur), Fibre optique (rayons perçants rapides), Claquette boomerang, Marteau BAN (en cloche), Cartes Pokémon holo (rafale), Fleur de feu en pot (boules de feu qui rebondissent au sol), Câlin collectif électrique (le troll touché électrocute jusqu'à 4 voisins à 60 %), Katana du Hokage de Wish (coup de lame de près qui traverse le groupe, et le dash tranche ×3), La Collection de VinsGecko (figurines Monster Hunter, Bionicle et gecko qui tirent seules 5 s, 3 au maximum ; +3 s si le potichat VinsGecko est sauvé), Le Téléphone à 1 % (se colle au troll ou au décor, puis explose en zone 1,5 s plus tard), Le Cri de Naru (cône qui repousse les trolls et efface leurs tirs), La Ring Light (rayon continu sur toute la ligne, qui chauffe tant qu'on maintient ; Naru ralentit), Les Croquettes en orbite (4 croquettes tournent et mordent au contact ; les flèches en lancent une, elle revient en 1,2 s), Le Ballon de la Croquette League (rebondit sur le sol, les murs, le plafond et les trolls ; 3 au maximum), La Mini-Naroue (chaque tir au hasard : feu, gel, géant, triple… ou 200 pompes), Le Thé du sip (laisse une flaque brûlante 3 s), Le Téléchargement de GTA 6 (orbe lente qui aspire les trolls puis explose à 100 %), La Patience — Nindô n°6 (maintenir pour charger, relâcher pour tirer ; jusqu'à ×5 et perçant à pleine charge).
+Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Beignets de poulpe (éventail ×3), PC en carton (lent et dévastateur), Fibre optique (rayons perçants rapides), Claquette boomerang, Marteau BAN (en cloche), Cartes Pokémon holo (rafale), Fleur de feu en pot (boules de feu qui rebondissent au sol), Câlin collectif électrique (le troll touché électrocute jusqu'à 4 voisins à 60 %), Katana du Hokage de Wish (coup de lame de près qui traverse le groupe, et le dash tranche ×3), La Collection de VinsGecko (figurines Monster Hunter, Bionicle et gecko qui tirent seules 5 s, 3 au maximum ; +3 s si le potichat VinsGecko est sauvé), Le Téléphone à 1 % (se colle au troll ou au décor, puis explose en zone 1,5 s plus tard), Le Cri de Naru (cône qui repousse les trolls et efface leurs tirs), La Ring Light (rayon continu sur toute la ligne, qui chauffe tant qu'on maintient ; Naru ralentit), Les Croquettes en orbite (4 croquettes tournent et mordent au contact ; les flèches en lancent une, elle revient en 1,2 s), Le Ballon de la Croquette League (rebondit sur le sol, les murs, le plafond et les trolls ; 3 au maximum), La Mini-Naroue (chaque tir au hasard : feu, gel, géant, triple… ou 200 pompes), Le Thé du sip (laisse une flaque brûlante 3 s), Le Téléchargement de GTA 6 (orbe lente qui aspire les trolls puis explose à 100 %), La Patience — Nindô n°6 (maintenir pour charger, relâcher pour tirer ; jusqu'à ×5 et perçant à pleine charge), **Le BazooKat** (uniquement légendaire, plus rare que les autres : missiles-chats qui accélèrent, filent vers le troll le plus proche et explosent à l'impact — « MIAOUBOUM » ; recul à chaque tir).
 
 **Retrouver son arme** : ton arme actuelle peut réapparaître (environ 1 fois sur 10) et elle arrive alors **une rareté au-dessus** (« ⬆ AMÉLIORATION »). L'ancienne reste sur le piédestal, à revendre avec R. Une arme légendaire ne réapparaît plus.
 
@@ -83,6 +83,10 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 | Dubeys | Pétition officielle : +1 dash |
 | Saucisson Normand | Je viens de débarquer : +1 cœur max |
 | Chocapic07 | Petit-déj de champion : +30 % de dégâts, et tes tirs repoussent les trolls (pas les boss) |
+| CrazyGroot | CrazyGoat : +40 vitesse de déplacement |
+| tchernobyl_7 | Réacteur n°7 : cadence de tir +15 % |
+| ctarwen | Grâce elfique : +0,5 s d'invulnérabilité après un coup |
+| EdwigeRiyuk | Pommes flambées : tes tirs enflamment les trolls (2 s de brûlure = 30 % des dégâts du tir, ne s'empile pas) |
 
 ## Contenu
 
@@ -103,14 +107,17 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 | Le Tombeau de Tomb Raideur | Tomb Raider | **Le Pharaon maudit** |
 | ARK : Survie Approximative (volcan, fougères) | ARK | **Le Rex alpha** |
 - **Chaque étage est un labyrinthe de 12 salles** sur une grille : départ, salles de combat, trésor, boutique de Zato, La Naroue et le boss (toujours au bout d'une branche, à au moins 3 salles du départ). Les salles sont reliées par :
+- **Salle de défi** (une par étage, « ⚑ DÉFI ») : les portes se verrouillent et 3 vagues de trolls du niveau arrivent (4 au dernier étage ; la dernière vague contient le duo de synergie en double). Récompense : une arme au moins épique (35 % de légendaire), un boost de stat, 10 à 20 Narouuuz, une clé et un cœur.
   - des **portes** à gauche et à droite, au niveau du sol ;
   - des **trappes** dans le sol : on descend avec S (↓ à la manette), comme pour quitter une plateforme ;
   - des **ouvertures au plafond**, atteintes par un escalier de plateformes (en nageant dans les abysses).
 - Il y a toujours **plusieurs chemins** (2 à 4 boucles par étage). On peut **revenir en arrière** : les salles gardent leur état (arme laissée sur un piédestal, Zato, plantes…).
 - Les **salles de combat sont facultatives** : on peut filer au boss pour limiter le retard, ou tout nettoyer pour les potichats, les Narouuuz et le loot. Une salle de combat dans laquelle on entre se verrouille jusqu'à ce qu'elle soit nettoyée et son potichat libéré.
 - **Lieux clés mis en évidence** : enseignes néon au-dessus des portes (« ¤ ZATO », « ★ TRÉSOR », « ◎ NAROUE », « ☠ BOSS », « ▶ DÉPART »), flèches au bord de l'écran pour les portes hors champ, et une **mini-carte** qui se dévoile en explorant (salles visitées, salles voisines en « ? », icônes des lieux clés).
+- Sur la mini-carte, l'icône de la salle de la clé et celle de la salle de défi se **grisent** une fois la clé récupérée ou le défi réussi.
+- **Câlin (« !calin »)** : un cœur bonus (icône : un cœur qui se fait un câlin), affiché à droite des cœurs. Il encaisse les coups en premier et ne se soigne jamais. Il peut sortir d'un coffre ou d'une salle de défi (boost « !câlin »), ou de la bague de Lou Prems.
 - Après le boss, un **portail** mène à l'étage suivant (à la BFO au dernier étage) : on y entre avec la touche d'action (E, B ou ○), comme pour admirer une plante.
-- Les salles de combat font 1,5 à 2 écrans de large : collines, trous (chute = −½ cœur et retour au dernier sol sûr), plateformes basses. Des flèches indiquent la cage hors écran.
+- Les salles de combat font 1,5 à 2 écrans de large et ne sont plus rectangulaires : sol en paliers reliés par des **escaliers** (plus aucun trou), plafond qui descend par endroits, corniches qui sortent des murs, **murs flottants** dans le style du niveau, quelques plateformes et 1 à 3 **tremplins** (gros rebond, ~9 cases ; les trolls qui marchent rebondissent aussi). Des flèches indiquent la cage hors écran.
 - **61 trolls, 5 propres à chaque niveau (6 au supermarché)** (au moins un volant par niveau ; ✈ = vole, 👻 = traverse le décor). Une salle sur deux environ contient le **duo de synergie** du niveau.
 
 | Niveau | Trolls | Duo de synergie |
