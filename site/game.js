@@ -184,7 +184,7 @@ const WEAPONS = {
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 2, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
   bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1.5, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, fixedRar: 3 },
-  chargeur:  { name: 'Le Chargeur introuvable', desc: 'Le seul chargeur de la maison. Naru l\'a enfin retrouvé… pour lasser les trolls avec. Le câble attrape un troll (même volant, même loin) et le ramène, sonné, à tes pieds. Le téléphone, lui, reste à 1 %.', icon: '🔌', col: '#dfe6e9', dmg: 1.1, delay: 0.7, speed: 720, size: 7, count: 1, lasso: true, range: 430 },
+  bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts.', icon: '⏰', col: '#ff9f43', dmg: 0.75, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
   comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.4, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
   painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
   manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
@@ -370,6 +370,61 @@ const COMPANIONS = {
   kyubi:   { name: 'Kyubi', desc: 'Attaque mimi-queue ! C\'est très efficace.', icon: '🐈', col: '#f7a541' },
   biscuit: { name: 'Biscuit', desc: 'Dort près de papa… et tire avec toi.', icon: '🐱', col: '#b08968' },
 };
+// --- JULIEN : une fois libéré, il chambre Naru de temps en temps (taquin, façon chat Twitch / Discord) ---
+const JULIEN_PIQUES = [
+  '!honteux',
+  'Fiston, même mon ballon vise mieux que toi.',
+  '2 mois pour finir une salle ? 2 mois ?',
+  'T\'es nul. Affectueusement. Mais nul.',
+  '1v1 Rocket League quand tu veux. Tu perdras.',
+  'Ton PC en carton a plus de skill que toi.',
+  'Arrête d\'admirer les plantes et joue, fiston.',
+  'C\'est ça, un ninja ? Je demande pour un ami.',
+  'Skill issue.',
+  'Lolap, tu peux le ban ? Pour le sport.',
+  'Il rush pas, il est juste lent.',
+  'Je t\'ai pas libéré pour ça. Honteux.',
+  'Clip it, que tout le monde voie le désastre.',
+  'Même les blagues de Zato visent mieux que toi.',
+  'Tu joues pépouze ou tu joues pas du tout ?',
+  'KEKW. Pardon. Non, en fait.',
+  'Ton Naruto run, c\'est un footing en claquettes.',
+  'C\'est la Croquette League, pas la Croquette Ligue 2.',
+  'Faut souffrir pour la cause, Naru. Surtout nous.',
+  'Je mettrais bien un !honteux, mais il est déjà là.',
+  // le retard, son sujet préféré
+  'Le live, c\'est 20 h. Naru, c\'est 20 h 45. Tradition.',
+  'Quart d\'heure béarnais ? T\'as pris l\'heure entière.',
+  'Même ton retard est en retard.',
+  'Si t\'étais à l\'heure, je croirais à un bug.',
+  'Ta montre, elle est en carton aussi ?',
+  'Tu dashes vite pour un mec toujours en retard.',
+  'Plus lent que le téléchargement de GTA 6.',
+  'On t\'attendait. Comme d\'hab. Comme toujours.',
+  '« J\'arrive dans 5 min. » Fiston, ça fait 2 mois.',
+];
+function julienPique() {
+  const c = [];
+  if (retard > 20) c.push(`Déjà ${fmtRetard(retard)} de retard ? Petit joueur… non, je rigole : honteux.`);
+  if (retard > 60) c.push(`${fmtRetard(retard)} de retard. Le quart d'heure béarnais a bon dos.`);
+  if (retard > 120) c.push(`${fmtRetard(retard)} de retard. Le chat a eu le temps de faire un 1v1. Et une sieste.`);
+  if (P.hp <= 2) c.push('T\'as autant de vie que ton tel a de batterie.');
+  if (P.weapon === 'terminal' && P.coins === 0) c.push('Tu tires à crédit ? Même Zato a honte.');
+  if (P.weapon === 'shuriken' && floorIdx > 0) c.push('Toujours le shuriken de base ? Fiston…');
+  return c.length && Math.random() < 0.35 ? pick(c) : pick(JULIEN_PIQUES);
+}
+function julienTaunt(a, dt) {
+  if (a.name !== 'Julien') return;
+  a.sayLife = Math.max(0, (a.sayLife || 0) - dt);
+  if (a.reply && (a.reply.t -= dt) <= 0) { chat(a.reply.txt, a.reply.user); a.reply = null; } // un viewer réagit
+  if (a.tauntT === undefined) a.tauntT = rand(18, 28); // première pique peu après sa libération
+  if ((a.tauntT -= dt) > 0) return;
+  a.tauntT = rand(35, 60); // de temps en temps, pas plus
+  a.say = julienPique(); a.sayLife = 3.5;
+  chat(a.say, 'Julien', true);
+  if (Math.random() < 0.3) { const r = pick([['Julien. Arrête.', 'Lolaptite'], ['!honteux', 'VinsGecko'], ['il a pas tort KEKW', 'Valentin'], ['calme-toi fiston', 'Tonewa2020'], ['on se calme les garçons', 'Lolaptite']]); a.reply = { t: 1.2, txt: r[0], user: r[1] }; }
+}
+
 // --- POTICHATS : chacun donne un passif unique et fixe ---
 const POTICHATS = [
   { name: 'Julien', col: '#e17055', perk: 'Humour piquant', desc: 'Qui s\'y frotte s\'y pique : 6 dégâts au contact, et tes tirs les rendent !honteux (ralentis).', apply: p => { p.thorns = true; p.slowShots = true; } },
@@ -882,7 +937,13 @@ function updateDefi(dt) {
   if (room.wave < room.waves.length) { spawnWave(); room.waveT = 1.6; return; }
   // défi réussi : la récompense
   room.waveDone = true; room.locked = false; shake = 10; rumble(400, 0.8);
-  const tx = clamp(Math.floor(cx(P) / TILE), 13, room.cols - 14), fy = (ROWS - room.gh[tx]) * TILE;
+  let tx = clamp(Math.floor(cx(P) / TILE), 13, room.cols - 14);
+  for (let d = 0; d < 12; d++) { // pas sur un tremplin : la case libre la plus proche de Naru
+    const c1 = clamp(tx + d, 13, room.cols - 14), c2 = clamp(tx - d, 13, room.cols - 14);
+    if (!springAt(room, c1, c1 + 1, ROWS - room.gh[c1])) { tx = c1; break; }
+    if (!springAt(room, c2, c2 + 1, ROWS - room.gh[c2])) { tx = c2; break; }
+  }
+  const fy = (ROWS - room.gh[tx]) * TILE;
   const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, Math.random() < 0.35 ? 3 : 2); // au moins épique
   const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
   const b = pick(BOOSTS), sub = b.fx();
@@ -932,7 +993,7 @@ function genRoom(type, F, c) {
     if (c.chest) placeChest(r, nearDoor);
     for (let i = 0; i < randi(0, 2); i++) {
       const px = randi(12, RC - 12);
-      if (gh[px] > 0) r.plants.push({ x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
+      if (gh[px] > 0 && !springAt(r, px, px, ROWS - gh[px])) r.plants.push({ x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
     }
   } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
     buildTerrain(r, g, RC, doors, nearDoor, plat);
@@ -991,12 +1052,14 @@ function weaponOffer(exclude = []) {
   return { k, rar: rollRarity(), up: false };
 }
 
+// un tremplin occupe-t-il les cases x0..x1 posées sur la rangée ty (avec une case de marge de chaque côté) ?
+const springAt = (r, x0, x1, ty) => (r.springs || []).some(s => s.y + s.h === ty * TILE && s.tx >= x0 - 1 && s.tx <= x1 + 1);
 function freeSpot(r, wide) {
   // case de sol (plateforme ou sol) libre, loin de l'entrée
   for (let tries = 0; tries < 200; tries++) {
     const tx = randi(12, RC - 3), ty = randi(2, ROWS - 1);
     const t = r.grid[ty][tx];
-    if ((t === 1 || t === 2) && r.grid[ty - 1][tx] === 0 && r.grid[ty - 2][tx] === 0 && (!wide || r.grid[ty][tx + 1])) return { x: tx * TILE, y: ty * TILE };
+    if ((t === 1 || t === 2) && r.grid[ty - 1][tx] === 0 && r.grid[ty - 2][tx] === 0 && (!wide || r.grid[ty][tx + 1]) && !springAt(r, tx, tx + (wide ? 1 : 0), ty)) return { x: tx * TILE, y: ty * TILE };
   }
   return { x: randi(12, RC - 4) * TILE, y: (ROWS - 1) * TILE };
 }
@@ -1056,7 +1119,7 @@ function openChest(ch) {
   } else if (r < 0.55) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
     const o = weaponOffer(), pd = makePedestal(x - 15, ch.y + 6, o.k, 0, o.rar);
     pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
-    floatText(x, y - 20, 'Une arme ' + RAR(o.rar).name + ' !', RAR(o.rar).col, 15);
+    floatText(x, y - 20, 'Une arme ' + RAR(o.rar).name + ' !', RAR(o.rar).col, 15, 1.1 + PICKUP_EXTRA);
     chat(pick(CHAT_ITEM));
   } else {
     const b = pick(BOOSTS), sub = b.fx();
@@ -1429,11 +1492,12 @@ function groundAhead(e) {
 function burst(x, y, col, n = 10, spd = 200, size = 4) {
   for (let i = 0; i < n; i++) { const a = rand(0, Math.PI * 2), s = rand(spd * 0.3, spd); particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.3, 0.7), max: 0.7, col, size: rand(size * 0.5, size) }); }
 }
-function floatText(x, y, text, col = '#fff', size = 14) { floats.push({ x, y, text, col, life: 1.1, size }); }
+function floatText(x, y, text, col = '#fff', size = 14, life = 1.1) { floats.push({ x, y, text, col, life, size }); }
+const PICKUP_EXTRA = 2; // les textes d'armes et de clés ramassées restent 2 s de plus à l'écran
 function showBanner(title, sub, col, life = 3) { banner = { title, sub, col, life }; }
-function chat(text, user) {
+function chat(text, user, hl = false) {
   user = user || pick(USERS);
-  chatLog.push({ user, text, col: user === 'Naru' ? '#ff9f1c' : userColor(user), life: 14 });
+  chatLog.push({ user, text, col: user === 'Naru' ? '#ff9f1c' : userColor(user), life: 14, hl });
   if (chatLog.length > 7) chatLog.shift();
 }
 function fmtRetard(m) { m = Math.floor(m); const h = Math.floor(m / 60), mm = m % 60; return (h ? h + 'h' : '') + String(mm).padStart(h ? 2 : 1, '0') + (h ? '' : ' min'); }
@@ -1586,7 +1650,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.puddle) { b.puddle = true; b.life = 2; b.pierce = false; }
   if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; }
   if (wp.missile) { b.missile = true; b.life = 2.6; b.pierce = false; b.homing = false; P.vx -= Math.cos(a) * 160; if (Math.random() < 0.3) floatText(x, y - 18, pick(['MIAOU', 'MIAOUUU', 'NYAAA']), '#ff9f43', 12); } // recul : c'est un bazooka
-  if (wp.lasso) { b.lasso = true; b.life = wp.range / wp.speed; b.pierce = false; }
+  if (wp.late) { b.late = 'go'; b.life = 4; b.pierce = false; b.dir = a; } // quart d'heure béarnais : file un peu, puis attend en l'air
   if (wp.roll) { b.roll = true; b.g = 1400; b.life = 3.2; b.pierce = true; b.dir = Math.sign(Math.cos(a)) || P.facing; b.vx = b.dir * wp.speed; b.vy = dy < -0.2 ? Math.sin(a) * 640 : 0; }
   if (wp.split) { b.split = wp.split; b.pierce = false; if (Math.random() < 0.25) floatText(x, y - 18, pick(['CHOCOLATINE !', 'PAIN AU CHOCOLAT !']), '#d4a056', 12); }
   if (wp.trap) { b.trap = true; b.life = 2.5; b.pierce = false; b.vx = Math.cos(a) * wp.speed; b.vy = dy > 0.5 ? 200 : -(360 + 420 * Math.max(0, -Math.sin(a))); } // lancer en cloche : plus on vise haut, plus elle va loin
@@ -1625,10 +1689,6 @@ function miniNaroueShot(x, y, dx, dy, d) {
   floatText(cx(P), P.y - 22, o.label, o.col, 12);
 }
 // Explosion de zone (téléphone, GTA 6)
-function lassoPull(e) { // le câble ramène le troll vers Naru, sonné
-  if (e.boss) { e.slow = 1.2; floatText(cx(e), e.y - 16, 'trop lourd !', '#dfe6e9', 12); return; }
-  e.pull = 0.35; floatText(cx(e), e.y - 16, pick(['attrapé !', 'BRANCHÉ', '*clic*']), '#dfe6e9', 12);
-}
 function trapBoom(t) { // la manette explose en colonne : elle touche aussi ce qui vole au-dessus
   for (const e of room.enemies) if (!e.dead && Math.abs(cx(e) - t.x) < 48 + e.w / 2 && cy(e) < t.y + 20 && cy(e) > t.y - 290) hurtEnemy(e, t.dmg, Math.sign(cx(e) - t.x) * 200, true);
   rings.push({ x: t.x, y: t.y - 10, r: 10, max: 60, col: '#a29bfe', life: 0.35 });
@@ -1710,11 +1770,6 @@ function updateWeaponFx(dt) {
   traps = traps.filter(t => t.life > 0);
   for (const z of bubbles) { z.life -= dt; for (const e of room.enemies) if (!e.dead && dist(cx(e), cy(e), z.x, z.y) < z.r) e.slow = Math.max(e.slow, 0.2); }
   bubbles = bubbles.filter(z => z.life > 0);
-  for (const e of room.enemies) if (e.pull > 0) { // tiré par le câble du chargeur
-    e.pull -= dt; const tx = cx(P) + P.facing * 40, ty = cy(P) - 10, d = dist(cx(e), cy(e), tx, ty);
-    if (d > 30) { const k = Math.min(1, 900 * dt / d); e.x += (tx - cx(e)) * k; e.y += (ty - cy(e)) * k; e.vx = 0; e.vy = 0; }
-    if (e.pull <= 0) { e.frozen = Math.max(e.frozen || 0, 0.8); e.x = clamp(e.x, 32, RW - 32 - e.w); if (inWall(e)) { e.x = e.hx; e.y = e.hy; } }
-  }
   for (const r of rings) { r.life -= dt; r.r += (r.max - r.r) * Math.min(1, 14 * dt); }
   rings = rings.filter(r => r.life > 0);
 }
@@ -1730,6 +1785,8 @@ function chainZap(src, dmg) {
 }
 function fireShots(x, y, dx, dy) {
   const wp = WEAPONS[P.weapon], n = wp.count, rm = RAR(P.rarity).dmg, base = playerDmg() * wp.dmg * rm;
+  P.lastFire = time;
+  if (wp.late) { const n2 = bullets.filter(b => b.late === 'wait').length; if (n2 === 6 && Math.random() < 0.5) chat(pick(['il stocke là', 'le retard s\'accumule', 'ça va partir d\'un coup KEKW'])); }
   if (wp.beam) { fireBeam(dx, dy, base); return; }
   if (wp.cone) {
     waves.push({ x: cx(P) + dx * 10, y: cy(P) - 4, a: Math.atan2(dy, dx), r: 14, max: wp.range, dmg: base, hits: new Set() });
@@ -2829,6 +2886,19 @@ function update(dt) {
       if (b.fuse <= 0) { explode(b.x, b.y, WEAPONS.telephone.blast, b.dmg, '#ff4757'); floatText(b.x, b.y - 22, '0 %', '#ff4757', 16); b.life = 0; }
       continue;
     }
+    if (b.late === 'go' && b.age > 0.16) { b.late = 'wait'; b.vx = b.vy = 0; b.waitT = 0; b.hy = b.y; }
+    if (b.late === 'wait') { // en retard : il attend que Naru arrête de tirer (ou 2,5 s au plus)
+      b.waitT += dt; b.life = 4; b.y = b.hy + Math.sin(time * 5 + b.x) * 3;
+      if (time - (P.lastFire || 0) > 0.45 || b.waitT > 2.5) {
+        let best = null, bd = 700;
+        for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (!e.dead && !e.intangible && d < bd) { bd = d; best = e; } }
+        const a2 = best ? Math.atan2(cy(best) - b.y, cx(best) - b.x) + rand(-0.06, 0.06) : b.dir;
+        b.late = 'late'; b.vx = Math.cos(a2) * 860; b.vy = Math.sin(a2) * 860; b.life = 1.1;
+        b.dmg *= 1 + 0.4 * Math.min(1, b.waitT / 1.5); // plus il a attendu, plus il cogne (jusqu'à ×1,4)
+        b.pierce = true;
+      }
+      continue;
+    }
     if (b.g) b.vy += b.g * dt;
     if (b.boomerang && b.age > 0.38) {
       const a = Math.atan2(cy(P) - b.y, cx(P) - b.x); b.vx = Math.cos(a) * 600; b.vy = Math.sin(a) * 600;
@@ -2859,7 +2929,6 @@ function update(dt) {
       b.spin = (b.spin || 0) + b.vx * dt / 11;
     }
     if (b.grow) { const k = Math.min(1, b.age / 1.6); b.r = 10 + 36 * k; b.dmg = b.dmg0 * (1 - 0.5 * k); }
-    if (b.lasso && b.life <= 0) continue;
     if (b.trap) { // la manette se pose au sol
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
       if (b.vy > 0 && (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2))) { b.life = 0; traps.push({ x: b.x, y: ty * TILE, dmg: b.dmg, arm: 0.4, life: 14 }); continue; }
@@ -2906,7 +2975,6 @@ function update(dt) {
         if (b.missile) { catBoom(b); break; }
         if (b.trap) { trapBoom({ x: b.x, y: b.y + 10, dmg: b.dmg }); b.life = 0; break; }
         if (b.bubble) { hurtEnemy(e, b.dmg, 0, true); timeBubble(b.x, b.y); b.life = 0; break; }
-        if (b.lasso) lassoPull(e);
         if (b.split && !e.dead) { const ca = Math.atan2(b.vy, b.vx), sp = Math.hypot(b.vx, b.vy); for (const sd of [-1, 1]) { const c = Object.assign({}, b, { vx: Math.cos(ca + sd * 0.5) * sp, vy: Math.sin(ca + sd * 0.5) * sp, dmg: b.dmg * 0.7, split: b.split - 1, life: 0.7, hits: new Set(b.hits), r: Math.max(4, b.r - 1) }); if (c.split < 0) delete c.split; bullets.push(c); } }
         if (b.sticky) { b.stuck = e; b.ox = b.x - e.x; b.oy = b.y - e.y; b.vx = b.vy = 0; b.fuse = WEAPONS.telephone.fuse; b.life = 1; floatText(b.x, b.y - 16, 'bip… bip…', '#ff4757', 12); break; }
         const wasAlive = !e.dead;
@@ -2997,7 +3065,7 @@ function update(dt) {
     f.x += (tx - f.x) * Math.min(1, 6 * dt); f.y += (ty - f.y) * Math.min(1, 6 * dt);
   });
   allies.forEach((a, i) => {
-    a.cd -= dt;
+    a.cd -= dt; julienTaunt(a, dt);
     const ang = time * 1.6 + i * (Math.PI * 2 / allies.length);
     a.x = cx(P) + Math.cos(ang) * 46; a.y = cy(P) - 6 + Math.sin(ang) * 30;
     if (a.cd <= 0) {
@@ -3016,7 +3084,7 @@ function update(dt) {
     if (d < 22 && p.t > 0.25) {
       if (p.kind === 'coin') { P.coins++; p.dead = true; floatText(p.x, p.y - 10, '+1 Narouuuz', '#ffd93d', 11); }
       else if (p.kind === 'heart' && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + 2); p.dead = true; floatText(p.x, p.y - 10, '+1 ♥', '#ff6b9a'); }
-      else if (p.kind === 'key') { P.keys++; p.dead = true; floatText(p.x, p.y - 10, '+1 clé', '#f9ca24', 14); }
+      else if (p.kind === 'key') { P.keys++; p.dead = true; floatText(p.x, p.y - 10, '+1 clé', '#f9ca24', 14, 1.1 + PICKUP_EXTRA); }
     }
   }
   room.pickups = room.pickups.filter(p => !p.dead && p.y < H + 40);
@@ -3135,7 +3203,7 @@ function sellWeapon(pd) {
 
 function takePedestal(pd) {
   const k = pd.item;
-  if (k === 'cle') { pd.taken = true; P.keys++; showBanner('Une clé !', 'Elle ouvre un coffre (un par clé) : arme, power-up… ou un potichat caché.', '#f9ca24', 4.5); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
+  if (k === 'cle') { pd.taken = true; P.keys++; showBanner('Une clé !', 'Elle ouvre un coffre (un par clé) : arme, power-up… ou un potichat caché.', '#f9ca24', 4.5 + PICKUP_EXTRA); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
   if (k === 'gaspacho') { pd.taken = true; P.hp = P.maxHp; showBanner('Gaspacho d\'Acres', 'Soin complet. Mnom mnom mnom.', '#ff6b6b'); return; }
   if (COMPANIONS[k]) {
     pd.taken = true; P.companions.push(k); addFamiliar(k);
@@ -3147,9 +3215,9 @@ function takePedestal(pd) {
   const wp = WEAPONS[k], R = RAR(P.rarity);
   const bonus = P.rarity ? `  [${R.name} : dégâts ×${R.dmg}, cadence +${Math.round((1 / R.delay - 1) * 100)} %]` : '';
   if (k === old && P.rarity > oldRar) {
-    showBanner('AMÉLIORATION : ' + wp.name, `${RAR(oldRar).name} → ${R.name} : dégâts ×${R.dmg}, cadence +${Math.round((1 / R.delay - 1) * 100)} %  (l'ancienne reste sur le piédestal, revends-la avec ${K('sell')})`, R.col, 7);
+    showBanner('AMÉLIORATION : ' + wp.name, `${RAR(oldRar).name} → ${R.name} : dégâts ×${R.dmg}, cadence +${Math.round((1 / R.delay - 1) * 100)} %  (l'ancienne reste sur le piédestal, revends-la avec ${K('sell')})`, R.col, 7 + PICKUP_EXTRA);
     chat(pick(['UPGRADE', 'il monte son arme en rareté', 'fidèle à son arme <3']));
-  } else showBanner('Nouvelle arme ' + R.name + ' : ' + wp.name, wp.desc + bonus + '  (ton ' + weaponLabel(old, oldRar) + ' reste sur le piédestal)', P.rarity ? R.col : wp.col, 6.5);
+  } else showBanner('Nouvelle arme ' + R.name + ' : ' + wp.name, wp.desc + bonus + '  (ton ' + weaponLabel(old, oldRar) + ' reste sur le piédestal)', P.rarity ? R.col : wp.col, 6.5 + PICKUP_EXTRA);
   if (P.rarity === 3) chat(pick(['LÉGENDAIRE !!!', 'le build est cassé', 'GG le loot']));
   burst(cx(P), cy(P), wp.col, 24, 260);
   chat(pick(CHAT_ITEM));
@@ -3997,14 +4065,19 @@ function drawSpeech(x, y, text, bg = '#fff', maxW = 250) {
   ctx.fillStyle = '#111'; ctx.textAlign = 'left';
   lines.forEach((l, i) => ctx.fillText(l, bx + 7, top + 16 + i * lh));
 }
-function drawBubble(x, y, text, bg = '#fff') {
+function drawBubble(x, y, text, bg = '#fff', tag = null) {
   ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
   const w = ctx.measureText(text).width + 12;
   const bx = clamp(x - w / 2, camX + 4, camX + W - w - 4);
-  ctx.fillStyle = bg; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+  ctx.fillStyle = bg; ctx.strokeStyle = tag ? tag.col : '#111'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(bx, y - 24, w, 18, 6); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 4, y - 7); ctx.lineTo(x, y); ctx.lineTo(x + 4, y - 7); ctx.fill();
   ctx.fillStyle = '#111'; ctx.textAlign = 'left'; ctx.fillText(text, bx + 6, y - 11);
+  if (tag) { // étiquette du nom au-dessus de la bulle : on voit tout de suite qui parle
+    ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; const tw = ctx.measureText(tag.name).width + 10;
+    ctx.fillStyle = tag.col; ctx.beginPath(); ctx.roundRect(bx + 4, y - 37, tw, 14, 4); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(tag.name, bx + 9, y - 26.5);
+  }
 }
 
 function drawTiles() {
@@ -4356,9 +4429,13 @@ function drawShots() {
       ctx.fillText(Math.min(100, Math.floor(b.age / 2.2 * 100)) + ' %', 0, -26); ctx.font = 'bold 8px sans-serif'; ctx.fillStyle = '#ff6bcb'; ctx.fillText('GTA VI', 0, 4);
     }
     else if (b.wp === 'patience') { ctx.shadowColor = '#ffd93d'; ctx.shadowBlur = 8 + 14 * (b.charge || 0); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6c4'; ctx.beginPath(); ctx.arc(0, 0, b.r * 0.5, 0, 7); ctx.fill(); }
-    else if (b.wp === 'chargeur') { // la prise, et le câble jusqu'à Naru
-      ctx.rotate(-b.rot); ctx.strokeStyle = '#dfe6e9'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx(P) - b.x, cy(P) - 6 - b.y); ctx.quadraticCurveTo((cx(P) - b.x) / 2, (cy(P) - b.y) / 2 + 14, 0, 0); ctx.stroke();
-      ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.fillStyle = '#f5f6fa'; ctx.fillRect(-6, -5, 9, 10); ctx.fillStyle = '#b2bec3'; ctx.fillRect(3, -3, 5, 2); ctx.fillRect(3, 1, 5, 2);
+    else if (b.wp === 'bearnais') { // petit réveil : aiguilles qui tournent, cadran qui se remplit pendant l'attente
+      ctx.rotate(-b.rot);
+      if (b.late === 'late') { ctx.strokeStyle = 'rgba(255,159,67,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-b.vx * 0.025, -b.vy * 0.025); ctx.stroke(); }
+      ctx.fillStyle = '#ff9f43'; ctx.beginPath(); ctx.arc(-5, -6, 3, 0, 7); ctx.arc(5, -6, 3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#ff9f43'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.stroke();
+      if (b.late === 'wait') { ctx.fillStyle = 'rgba(255,159,67,.45)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, b.r - 1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, b.waitT / 1.5)); ctx.fill(); }
+      ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(time * 9) * 5, Math.sin(time * 9) * 5); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(time * 0.8) * 3.5, Math.sin(time * 0.8) * 3.5); ctx.stroke();
     }
     else if (b.wp === 'comte') { ctx.rotate(-b.rot + (b.spin || 0)); ctx.fillStyle = '#ffd32a'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c69500'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, b.r - 1.5, 0, 7); ctx.stroke(); ctx.fillStyle = '#e1a100'; ctx.beginPath(); ctx.arc(-3, -3, 2.2, 0, 7); ctx.arc(4, 2, 1.8, 0, 7); ctx.fill(); ctx.fillStyle = '#c0392b'; ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('31€', 0, 7); }
     else if (b.wp === 'painchoc') { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.fillStyle = '#d4a056'; ctx.beginPath(); ctx.roundRect(-b.r - 2, -b.r * 0.7, b.r * 2 + 4, b.r * 1.4, 3); ctx.fill(); ctx.fillStyle = '#5b3a1e'; ctx.fillRect(-b.r * 0.6, -1.5, 2, 3); ctx.fillRect(b.r * 0.3, -1.5, 2, 3); }
@@ -4557,7 +4634,11 @@ function drawFigs() {
 function drawFamiliars() {
   drawFigs();
   for (const f of familiars) drawCatHead(f.x + 10, f.y + 10, 9, f.type === 'kyubi' ? '#f7a541' : '#b08968', { sleep: f.type === 'biscuit' && Math.sin(f.anim) > 0.6 });
-  for (const a of allies) { drawCatHead(a.x, a.y, 7, a.col); }
+  for (const a of allies) {
+    const talk = a.sayLife > 0;
+    drawCatHead(a.x, a.y, talk ? 9 : 7, a.col);
+    if (talk) drawBubble(a.x, Math.min(a.y - 12, P.y - 10), a.say, '#ffe0d1', { name: a.name, col: a.col });
+  }
 }
 
 function drawHUD() {
@@ -4586,17 +4667,27 @@ function drawHUD() {
     ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(EDEF[bossRef.type].title, W / 2, H - 14);
   }
   // chat Twitch
-  const cw = 250, chH = 24 + chatLog.length * 17, chx = W - cw - 10, chy = 52;
+  const cw = 250, chx = W - cw - 10, chy = 52;
+  ctx.font = 'bold 11px "Trebuchet MS"';
+  const rows = chatLog.map(c => { // les piques de Julien passent sur 2 lignes au besoin, les autres sont coupées
+    const u = c.user + ': ', uw = ctx.measureText(u).width;
+    if (!c.hl) { const room_ = 34 - u.length; return { c, u, uw, lines: [c.text.length > room_ ? c.text.slice(0, room_ - 1) + '…' : c.text] }; }
+    const lines = wrapText(c.text, cw - 14 - uw).slice(0, 2); return { c, u, uw, lines };
+  });
+  const chH = 24 + rows.reduce((n, r) => n + r.lines.length * 15 + 2, 0);
   ctx.fillStyle = 'rgba(14,10,24,.55)'; ctx.fillRect(chx, chy, cw, chH);
   ctx.fillStyle = '#9146ff'; ctx.fillRect(chx, chy, cw, 16);
   ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('CHAT DU STREAM', chx + 6, chy + 12);
-  ctx.font = '11px "Trebuchet MS"';
   let ly = chy + 30;
-  for (const c of chatLog) {
+  for (const { c, u, uw, lines } of rows) {
     ctx.globalAlpha = clamp(c.life / 3, 0.3, 1);
-    ctx.fillStyle = c.col; const u = c.user + ': '; ctx.fillText(u, chx + 6, ly);
-    ctx.fillStyle = '#eee'; ctx.fillText(c.text.slice(0, 34 - u.length), chx + 6 + ctx.measureText(u).width, ly);
-    ly += 17;
+    const hgt = lines.length * 15;
+    if (c.hl) { ctx.fillStyle = 'rgba(225,112,85,.35)'; ctx.fillRect(chx + 2, ly - 12, cw - 4, hgt + 1); ctx.fillStyle = c.col; ctx.fillRect(chx + 2, ly - 12, 2, hgt + 1); }
+    ctx.font = c.hl ? 'bold 11px "Trebuchet MS"' : '11px "Trebuchet MS"';
+    ctx.fillStyle = c.col; ctx.fillText(u, chx + 6, ly);
+    ctx.fillStyle = c.hl ? '#fff' : '#eee';
+    lines.forEach((l, i) => ctx.fillText(l, chx + 6 + uw, ly + i * 15));
+    ly += hgt + 2;
   }
   ctx.globalAlpha = 1;
   // indicateurs hors écran (cage, sortie) + ennemis restants
