@@ -441,11 +441,35 @@ const Music = (() => {
   }
 
   // ----- lecture -----
+  // Chaque morceau est joué en 3 parties avant de boucler (3× plus long) :
+  //  A  = le morceau tel qu'écrit
+  //  B  = pont : accords décalés, contre-mélodie tirée des accords, batterie allégée
+  //  A' = reprise : la mélodie passe à un autre instrument, arpèges et charleston en plus
+  const SWAP = { pulse: ['pluck', 2], pluck: ['pulse', 0.45], sine: ['pluck', 1.3] }; // [instrument, facteur de volume]
   function compile(name) {
-    const T = TRACKS[name], parts = T.parts(T.chords);
-    const steps = Math.max(...parts.map(p => p[1].steps)), at = Array.from({ length: steps }, () => []);
-    parts.forEach(([inst, p, vol]) => p.ev.forEach(e => at[e.step % steps].push({ inst, f: hz(e.m), len: e.len, vol })));
-    return { T, at, steps };
+    const T = TRACKS[name], c = T.chords, base = T.parts(c);
+    const S = Math.max(...base.map(p => p[1].steps)), bars = S / 16;
+    const fill = ch => Array.from({ length: bars }, (_, i) => ch[i % ch.length]);
+    const half = Math.floor(c.length / 2), rot = fill(c.slice(half).concat(c.slice(0, half))), full = fill(c);
+    const lift = 4 - (Math.floor(midi(c[0].split(' ')[0]) / 12) - 1); // contre-mélodie dans le registre du chant, quelle que soit l'octave des accords
+    const [leadInst, , leadVol] = base[0], bassVol = (base.find(p => p[0] === 'bass') || [0, 0, 0.38])[2];
+    const partB = [
+      ['pad', fromChords(rot, '0 - - - - - - - - - - - - - - -', 0), 0.08],
+      ['pad', fromChords(rot, '2 - - - - - - - - - - - - - - -', 0), 0.06],
+      ['bass', fromChords(rot, '0 - - - - - . . 2 - - - 1 - . .', -1), bassVol],
+      [leadInst, fromChords(rot, ['2 - . 4 - . 3 - 2 - - . 1 - . .', '4 - . 3 - . 2 - 3 - - . o - - -'], lift), leadVol * 0.85],
+    ];
+    partB[3][1].ev.forEach(e => { if (e.m > 84) e.m -= 12; }); // pas trop aigu
+    const sw = SWAP[leadInst] || [leadInst, 1];
+    const partA2 = base.map((p, i) => i === 0 ? [sw[0], p[1], p[2] * sw[1]] : p);
+    if (!base.some(p => p[0] === 'arp')) partA2.push(['arp', fromChords(full, '0 . 1 . 2 . 1 . 0 . 1 . 2 . o .', 1), 0.03]);
+    const D = T.drums, hasHat = D.h.includes('x'), hasSnare = D.s.includes('x');
+    const drumsB = { k: D.k, s: hasSnare ? '........x.......' : D.s, h: hasHat ? '..x...x...x...x.' : D.h };
+    const drumsA2 = { k: D.k, s: D.s, h: hasHat && T.bpm < 130 ? D.h.split('').map((ch, i) => ch === 'x' || i % 2 === 0 ? 'x' : '.').join('') : D.h };
+    const steps = S * 3, at = Array.from({ length: steps }, () => []);
+    [base, partB, partA2].forEach((parts, sec) => parts.forEach(([inst, p, vol]) =>
+      p.ev.forEach(e => at[sec * S + (e.step % S)].push({ inst, f: hz(e.m), len: e.len, vol }))));
+    return { T, at, steps, secLen: S, secDrums: [D, drumsB, drumsA2] };
   }
   function makeBus(T, t) {
     const out = ac.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(T.vol || 1, t + 0.4);
@@ -487,16 +511,16 @@ const Music = (() => {
     const T = cur.T, sd = 60 / T.bpm / 4;
     if (cur.next < ac.currentTime - 0.2) cur.next = ac.currentTime + 0.05; // onglet en arrière-plan : on se recale
     while (cur.next < ac.currentTime + 0.15) {
-      const s = cur.step, i = s % cur.steps, b16 = s % 16, bar = Math.floor(i / 16);
+      const s = cur.step, i = s % cur.steps, b16 = s % 16, sec = Math.floor(i / cur.secLen), bar = Math.floor((i % cur.secLen) / 16);
       const t = cur.next + (s % 2 ? T.swing * sd : 0);
       cur.at[i].forEach(e => voice(e.inst, e.f, t, e.len * sd, e.vol, cur.bus));
-      const D = T.drums, lastBar = bar === cur.steps / 16 - 1;
+      const D = cur.secDrums[sec], lastBar = bar === cur.secLen / 16 - 1; // roulement à la fin de chaque partie
       for (const k of ['k', 's', 'h']) {
         let ch = D[k][b16];
         if (lastBar && k === 's' && b16 >= 12 && T.bpm > 100) ch = 'x'; // petit roulement en fin de boucle
         if (ch === 'x') drum(k, t, T.drumVol, cur.bus);
       }
-      (T.meow || []).forEach(([mb, ms]) => { if (bar === mb && b16 === ms) meow(t, cur.bus.out, 0.18); });
+      (T.meow || []).forEach(([mb, ms]) => { if (sec !== 1 && bar === mb && b16 === ms) meow(t, cur.bus.out, 0.18); });
       if (T.bubbles && Math.random() < 0.06) bubble(t + Math.random() * sd, cur.bus.out);
       cur.step++; cur.next += sd;
     }

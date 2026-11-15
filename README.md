@@ -116,7 +116,7 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 - **Lieux clés mis en évidence** : enseignes néon au-dessus des portes (« ¤ ZATO », « ★ TRÉSOR », « ◎ NAROUE », « ☠ BOSS », « ▶ DÉPART »), flèches au bord de l'écran pour les portes hors champ, et une **mini-carte** qui se dévoile en explorant (salles visitées, salles voisines en « ? », icônes des lieux clés).
 - Sur la mini-carte, l'icône de la salle de la clé et celle de la salle de défi se **grisent** une fois la clé récupérée ou le défi réussi.
 - **Câlin (« !calin »)** : un cœur bonus (icône : un cœur qui se fait un câlin), affiché à droite des cœurs. Il encaisse les coups en premier et ne se soigne jamais. Il peut sortir d'un coffre ou d'une salle de défi (boost « !câlin »), ou de la bague de Lou Prems.
-- Après le boss, un **portail** mène à l'étage suivant (à la BFO au dernier étage) : on y entre avec la touche d'action (E, B ou ○), comme pour admirer une plante.
+- Après le boss, un **portail** mène à l'étage suivant (au BFO au dernier étage) : on y entre avec la touche d'action (E, B ou ○), comme pour admirer une plante.
 - Les salles de combat font 1,5 à 2 écrans de large et ne sont plus rectangulaires : sol en paliers reliés par des **escaliers** (plus aucun trou), plafond qui descend par endroits, corniches qui sortent des murs, **murs flottants** dans le style du niveau, quelques plateformes et 1 à 3 **tremplins** (gros rebond, ~9 cases ; les trolls qui marchent rebondissent aussi). Des flèches indiquent la cage hors écran.
 - **61 trolls, 5 propres à chaque niveau (6 au supermarché)** (au moins un volant par niveau ; ✈ = vole, 👻 = traverse le décor). Une salle sur deux environ contient le **duo de synergie** du niveau.
 

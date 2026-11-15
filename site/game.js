@@ -258,7 +258,7 @@ const ZATO = {
     'COMBIEN ??? Non, non. Reviens avec des Narouuuz.',
     'Je suis radin et j\'assume : pas de crédit, pas d\'ardoise.',
     'Tu me fais un « !combien », je te fais un « !non ».',
-    'Ici c\'est pas la BFO : pas de dons, que des ventes.',
+    'Ici c\'est pas le BFO : pas de dons, que des ventes.',
     'Le paiement en câlins n\'est pas accepté. Nindô n°7 ou pas.',
     'Tu veux payer en points de chaîne ? Moi aussi, j\'aimerais être payé en rêves.',
     'Pas assez ? Va admirer une plante, c\'est gratuit. Enfin, ça coûte 15 minutes.',
@@ -705,7 +705,7 @@ function startGame() {
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   runTime = 0; entry = null;
   chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
-  banner = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
+  banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
   state = 'play';
   startFloor();
@@ -776,14 +776,14 @@ function goRoom(dir) {
   cell = n; enterRoom(DIRS[dir][2]);
 }
 function nextFloor() {
-  if (floorIdx === levels.length - 1) { state = 'win'; banner = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; fetchBoard(D().key); return; }
+  if (floorIdx === levels.length - 1) { state = 'win'; banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; fetchBoard(D().key); return; }
   floorIdx++; startFloor();
 }
 
 function startFloor() {
   fmap = genFloorMap(); cell = fmap.start; pendingMove = null;
   enterRoom();
-  showBanner(LV().name, ['Étage 1/3', 'Étage 2/3 — les trolls ont pris du niveau', 'Étage 3/3 — dernière ligne droite avant la BFO'][floorIdx], '#fff');
+  showBanner(LV().name, ['Étage 1/3', 'Étage 2/3 — les trolls ont pris du niveau', 'Étage 3/3 — dernière ligne droite avant le BFO'][floorIdx], '#fff');
 }
 
 // from : côté par lequel on entre dans la salle ('L', 'R', 'U' = par le plafond, 'D' = par la trappe du sol)
@@ -807,7 +807,7 @@ function enterRoom(from) {
   if (room.lou && firstVisit) louEnter();
   if (room.type === 'defi' && room.wave === undefined) {
     room.wave = 0; room.waveT = 2.2;
-    showBanner('⚑ SALLE DE DÉFI', `${room.waves.length} vagues de trolls. Les portes restent fermées jusqu'au bout… et le loot est énorme.`, '#ff9f43', 3.5);
+    showBanner('⚑ SALLE DE DÉFI', `${room.waves.length} vagues de trolls. Les portes restent fermées jusqu'au bout… et le loot est énorme.`, '#ff9f43', 7); banner.defiIntro = true;
     chat(pick(['oh une salle de défi', 'c\'est un piège ??', 'GL Naru, gros loot à la clé']));
   }
   if (room.type === 'boss' && room.enemies.some(e => e.boss)) {
@@ -926,7 +926,8 @@ function spawnWave() {
     const pk = EDEF[t].pack; if (pk) for (let k = 1; k < pk; k++) spawnEnemy(room, t, clamp(e.x + rand(-30, 30), 40, RW - 60), EDEF[t].fly ? clamp(e.y + rand(-30, 30), 40, H - 80) : e.y);
   }
   const last = room.wave === room.waves.length;
-  showBanner(`Vague ${room.wave} / ${room.waves.length}`, last ? 'Dernière vague : le duo de synergie, en double !' : pick(['Ça arrive de partout.', 'Le chat compte sur toi.', 'Courage, pépouze.']), '#ff9f43', 2);
+  if (banner && banner.defiIntro) { floatText(cx(P), P.y - 30, `Vague ${room.wave} / ${room.waves.length}`, '#ff9f43', 18, 2); } // le texte d'entrée reste lisible jusqu'au bout
+  else showBanner(`Vague ${room.wave} / ${room.waves.length}`, last ? 'Dernière vague : le duo de synergie, en double !' : pick(['Ça arrive de partout.', 'Le chat compte sur toi.', 'Courage, pépouze.']), '#ff9f43', 4, true);
   chat(last ? pick(['DERNIÈRE VAGUE', 'allez allez allez', 'on y croit !!']) : pick(['encore ?!', 'ils sont combien', 'tiens bon Naru']));
 }
 function updateDefi(dt) {
@@ -951,7 +952,7 @@ function updateDefi(dt) {
   for (let i = 0; i < nCoins; i++) room.pickups.push({ kind: 'coin', x: cx(P) + rand(-20, 20), y: cy(P) - 40, vx: rand(-260, 260), vy: rand(-520, -260), w: 10, h: 10, t: 0 });
   room.pickups.push({ kind: 'key', x: cx(P), y: cy(P) - 40, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
   room.pickups.push({ kind: 'heart', x: cx(P) + 30, y: cy(P) - 40, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
-  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur  ·  et une arme ${RAR(rar).name} sur le piédestal`, '#ffd93d', 6);
+  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur  ·  et une arme ${RAR(rar).name} sur le piédestal`, '#ffd93d', 12);
   burst(cx(P), cy(P), '#ffd93d', 50, 380, 6);
   chat('GGGGG LE DÉFI', 'VinsGecko'); chat(pick(['le loot de fou', 'c\'est de toute beauté', 'incroyaaaaable']), 'ChesterZedog');
 }
@@ -993,7 +994,8 @@ function genRoom(type, F, c) {
     if (c.chest) placeChest(r, nearDoor);
     for (let i = 0; i < randi(0, 2); i++) {
       const px = randi(12, RC - 12);
-      if (gh[px] > 0 && !springAt(r, px, px, ROWS - gh[px])) r.plants.push({ x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
+      if (gh[px] > 0 && !r.springs.some(sp => Math.abs(sp.tx - px) < 4)) r.plants.push( // jamais collée à un tremplin, même sur la marche voisine
+        { x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
     }
   } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
     buildTerrain(r, g, RC, doors, nearDoor, plat);
@@ -1210,7 +1212,7 @@ const LOU = {
     ['OUI ?! Le chat, vous avez vu ?!', 'Je réserve la salle. Le Narubar, évidemment.', 'Prems sur le premier slow.'],
     ['Il a pris la bague ! C\'est un oui. C\'est juridiquement un oui.', 'Pas de retour chez Zato, hein. Ni repris, ni échangé.'],
     ['Je savais que tu dirais oui.', 'J\'ai déjà commandé le gâteau. Et des chocolatines.', '…des pains au chocolat. Ne me bannissez pas le jour de mon mariage.'],
-    ['Pour le meilleur…', '…et pour le malus.', 'Allez, va finir ton live. Je t\'attends à la BFO. En prems.'],
+    ['Pour le meilleur…', '…et pour le malus.', 'Allez, va finir ton live. Je t\'attends au BFO. En prems.'],
     ['Nalou officiel !', 'Je change la bannière de la chaîne ce soir.', 'Et c\'est toi qui fais le ménage. Le mariage, c\'est aussi ça.'],
     ['N:Bon… d\'accord.', '« Bon… d\'accord » ?! La plus belle déclaration de l\'histoire du stream.', 'Je la clippe.'],
   ],
@@ -1222,7 +1224,7 @@ const LOU = {
     ['N:Je préfère qu\'on reste en duo sur les jeux.', 'Nalou, mais pas plus. Compris.', 'Tu porteras les sacs en partant. Et les poubelles.'],
     ['Très bien.', 'Mais ce soir, c\'est toi qui fais la vaisselle.', 'Et demain. Et après-demain.'],
   ],
-  afterYes: ['On fera le vin d\'honneur à la BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « ma chérie » devant le chat ? Non ? Plus tard.', 'Lolaptite sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.', 'Liste de mariage : chez Zato. J\'ai négocié -0 %.', 'Lune de miel à Âtrebois. Il paraît que ça dure 22 minutes.', 'Je t\'ai réservé en prems. Pour la vie.'],
+  afterYes: ['On fera le vin d\'honneur au BFO.', 'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.', 'Tu m\'appelles « ma chérie » devant le chat ? Non ? Plus tard.', 'Lolaptite sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.', 'Liste de mariage : chez Zato. J\'ai négocié -0 %.', 'Lune de miel à Âtrebois. Il paraît que ça dure 22 minutes.', 'Je t\'ai réservé en prems. Pour la vie.'],
   afterNo: ['Les poubelles. N\'oublie pas.', 'Ça va, ça va. J\'ai l\'habitude d\'être seule en prems.', 'Je ne pleure pas, c\'est le lag.', 'Tu as raté le meilleur parti du Discord. Et de loin.', 'Je vais en parler à Lolaptite. Elle est déjà énervée.', 'Kyubi est de mon côté, au fait.', 'Le recyclage, c\'est le mardi. Note-le.'],
   // en attendant ta réponse, selon le niveau en cours
   level: {
@@ -1494,7 +1496,13 @@ function burst(x, y, col, n = 10, spd = 200, size = 4) {
 }
 function floatText(x, y, text, col = '#fff', size = 14, life = 1.1) { floats.push({ x, y, text, col, life, size }); }
 const PICKUP_EXTRA = 2; // les textes d'armes et de clés ramassées restent 2 s de plus à l'écran
-function showBanner(title, sub, col, life = 3) { banner = { title, sub, col, life }; }
+// minor = bandeau secondaire (retard, vague, rappel) : il attend la fin d'un bandeau important au lieu de l'effacer
+let bannerNext = null;
+function showBanner(title, sub, col, life = 3, minor = false) {
+  const b = { title, sub, col, life, minor };
+  if (minor && banner && !banner.minor && banner.life > 0.5) { bannerNext = b; return; }
+  banner = b; if (!minor) bannerNext = null;
+}
 function chat(text, user, hl = false) {
   user = user || pick(USERS);
   chatLog.push({ user, text, col: user === 'Naru' ? '#ff9f1c' : userColor(user), life: 14, hl });
@@ -2869,7 +2877,7 @@ function update(dt) {
   retard += dt * P.retardMul; runTime += dt;
   if (retard >= retardEvent) {
     retardEvent += 90;
-    showBanner('Retard : ' + fmtRetard(retard), 'Le chat s\'impatiente…', '#ff9f43');
+    showBanner('Retard : ' + fmtRetard(retard), 'Le chat s\'impatiente…', '#ff9f43', 3, true);
     chat('il arrive QUAND ?', pick(USERS));
     if (room.type === 'combat' && !room.open) spawnEnemy(room, 'rusheur');
   }
@@ -3143,7 +3151,7 @@ function update(dt) {
   // ouverture de la porte
   if (!room.open && room.enemies.length === 0 && room.cages.length && !room.hinted) {
     room.hinted = true;
-    showBanner('Libère le potichat !', 'Passe devant sa cage — les portes restent fermées sans lui', '#ffd93d');
+    showBanner('Libère le potichat !', 'Passe devant sa cage — les portes restent fermées sans lui', '#ffd93d', 3, true);
     chat(pick(['et le potichat là ??', 'LIBÈRE-LE', 'on laisse personne derrière']), 'Lolaptite');
   }
   if (!room.open && !room.locked && room.enemies.length === 0 && room.cages.length === 0) {
@@ -3168,7 +3176,7 @@ function update(dt) {
   for (const z of zaps) z.life -= dt; zaps = zaps.filter(z => z.life > 0);
   for (const f of floats) { f.life -= dt; f.y -= 30 * dt; }
   floats = floats.filter(f => f.life > 0);
-  if (banner) { banner.life -= dt; if (banner.life <= 0) banner = null; }
+  if (banner) { banner.life -= dt; if (banner.life <= 0) { banner = bannerNext; bannerNext = null; } }
   shake = Math.max(0, shake - 40 * dt); fade = Math.max(0, fade - 3 * dt);
 
   // chat ambiant
@@ -3183,7 +3191,7 @@ function freeCage(c) {
   pc.apply(P); P.perks.push(pc);
   burst(c.x + 15, c.y + 15, pc.col, 24, 240);
   allies.push({ name: pc.name, col: pc.col, x: c.x, y: c.y, cd: 1 });
-  showBanner(pc.name + ' rejoint l\'équipe !', 'Passif « ' + pc.perk + ' » : ' + pc.desc, pc.col, 6);
+  showBanner(pc.name + ' rejoint l\'équipe !', 'Passif « ' + pc.perk + ' » : ' + pc.desc, pc.col, 8);
   chat(pick(['merci Naru <3', 'LIBRE !', 'câlin !!', 'je reste avec toi']), pc.name);
 }
 
@@ -4128,8 +4136,8 @@ function drawTiles() {
     for (let k = 0; k < 3; k++) { ctx.strokeStyle = ['#c77dff', '#ff8ad8', '#7fd8ff'][k]; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, y, 24 - k * 6, 36 - k * 9, 0, time * (2 + k) + k, time * (2 + k) + k + 4.5); ctx.stroke(); }
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center';
-    ctx.fillText(floorIdx === levels.length - 1 ? 'Vers la BFO ▶' : 'Étage suivant ▶', x, p.y - 10);
-    if (overlap(P, p)) drawBubble(x, p.y - 26, `[${K('act')}] ${floorIdx === levels.length - 1 ? 'Rejoindre la BFO' : 'Entrer dans le portail'}`, '#f3e0ff');
+    ctx.fillText(floorIdx === levels.length - 1 ? 'Vers le BFO ▶' : 'Étage suivant ▶', x, p.y - 10);
+    if (overlap(P, p)) drawBubble(x, p.y - 26, `[${K('act')}] ${floorIdx === levels.length - 1 ? 'Rejoindre le BFO' : 'Entrer dans le portail'}`, '#f3e0ff');
   }
 }
 // une case de plateforme, habillée selon le niveau (l = bout gauche, r = bout droit)
@@ -4923,6 +4931,8 @@ function drawTitle() {
   const t = 'NARUDJO NINJA STORM';
   ctx.strokeText(t, W / 2, 110); ctx.fillStyle = '#ff9f1c'; ctx.fillText(t, W / 2, 110);
   ctx.font = 'italic 18px "Trebuchet MS"'; ctx.fillStyle = '#ffd1f0'; ctx.fillText('Les 7 Nindôs du retard — un roguelike de Potichats', W / 2, 142);
+  ctx.font = '14px "Trebuchet MS"'; ctx.fillStyle = '#eee'; // l'objectif, entre le sous-titre et Naru (sur 2 lignes : le classement occupe la droite)
+  ['Libère les potichats, bannis les trolls,', 'et arrive au BFO avec le moins de retard possible.'].forEach((l, i) => ctx.fillText(l, W / 2, 166 + i * 18));
   // Naru géant
   const saveP = { ...P };
   P.x = W / 2 - 11; P.y = 230; P.facing = 1; P.anim = time; P.onGround = true; P.vx = 0; P.inv = 0; P.dashT = 0; P.freeze = 0;
@@ -4946,7 +4956,6 @@ function drawTitle() {
     'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
-  L.push('Libère les potichats, bannis les trolls, et arrive à la BFO avec le moins de retard possible.');
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
