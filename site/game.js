@@ -477,8 +477,8 @@ function zatoGreet() {
 
 // --- COMPAGNONS : récompense de boss ---
 const COMPANIONS = {
-  kyubi:   { name: 'Kyubi', desc: 'Attaque mimi-queue ! C\'est très efficace.', icon: '🐈', col: '#f7a541' },
-  biscuit: { name: 'Biscuit', desc: 'Dort près de papa… et tire avec toi.', icon: '🐱', col: '#b08968' },
+  kyubi:   { name: 'Kyubi', role: 'griffe les trolls proches', desc: 'Le chasseur : il fonce sur les trolls à moins de 5 cases de toi et les griffe (« attaque mimi-queue ! C\'est très efficace. »), toutes les 0,6 s.', icon: '🐈', col: '#f7a541' },
+  biscuit: { name: 'Biscuit', role: 'tire avec toi', desc: 'Le tireur : à chacun de tes tirs, il tire aussi un shuriken dans la même direction (la moitié de tes dégâts). Entre deux tirs, il dort près de papa.', icon: '🐱', col: '#b08968' },
 };
 // --- JULIEN : une fois libéré, il chambre Naru de temps en temps (taquin, façon chat Twitch / Discord) ---
 const JULIEN_PIQUES = [
@@ -1328,6 +1328,9 @@ function traitTick(e, dt, F, px, py, ex, ey) {
   else if (e.t <= 0 && far < 650) { e.aimT = 0.6; e.ax = px; e.ay = py; }
 }
 function drawTraits(e) {
+  if (e.tp) { const x = e.tp.x + e.w / 2, y = e.tp.y + e.h / 2, a = 0.35 + 0.35 * Math.sin(time * 18);
+    ctx.strokeStyle = `rgba(223,230,233,${a + 0.2})`; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y - 2, 13, Math.PI, 0); ctx.lineTo(x + 13, y + 12); ctx.lineTo(x - 13, y + 12); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#ff4757'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', x, y - 20); }
   if (e.elite) drawElite(e);
   if (e.sheepT > 0) { // un mouton (Valentin)
     const x = cx(e), y = cy(e); ctx.fillStyle = '#fff'; for (const [dx, dy, r] of [[-8, 0, 9], [0, -5, 10], [8, 0, 9], [0, 5, 9]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, 7); ctx.fill(); }
@@ -2390,7 +2393,7 @@ function chat(text, user, hl = false) {
 }
 function fmtRetard(m) { m = Math.floor(m); const h = Math.floor(m / 60), mm = m % 60; return (h ? h + 'h' : '') + String(mm).padStart(h ? 2 : 1, '0') + (h ? '' : ' min'); }
 
-function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0, ty: 0, anim: 0 }); }
+function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0, ty: 0, anim: 0, tagT: 12 }); } // tagT : nom et rôle affichés au-dessus au début
 
 // ---------- joueur ----------
 function damagePlayer(n, src) {
@@ -2516,8 +2519,9 @@ function updatePlayer(dt) {
   // tir (flèches, façon Isaac)
   // visée : stick droit (direction exacte), souris (vers le curseur), ou flèches (8 directions en combinant)
   let sx = 0, sy = 0;
+  P.aimPt = null; // point visé à la souris (la fleur de feu vise ce point exact)
   if (padAim) { sx = padAim.x; sy = padAim.y; }
-  else if (mouse.down) { const ax = mouse.x + camX - cx(P), ay = mouse.y - (P.y + 14), m = Math.hypot(ax, ay) || 1; sx = ax / m; sy = ay / m; }
+  else if (mouse.down) { P.aimPt = { x: mouse.x + camX, y: mouse.y }; const ax = mouse.x + camX - cx(P), ay = mouse.y - (P.y + 14), m = Math.hypot(ax, ay) || 1; sx = ax / m; sy = ay / m; }
   else {
     sx = (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0); sy = (down('ArrowDown') ? 1 : 0) - (down('ArrowUp') ? 1 : 0);
     if (sx && sy) { sx *= Math.SQRT1_2; sy *= Math.SQRT1_2; }
@@ -2560,7 +2564,13 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
   const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
     rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
-  if (wp.bounce) { b.bounce = true; b.life = 2.2; if (flat) b.vy = 120; else if (dy < 0) b.vy = -(480 + 560 * Math.abs(Math.sin(a))); } // à l'horizontale : vers le sol façon Mario ; visée vers le haut : en cloche
+  if (wp.bounce) { // fleur de feu : lancer en cloche qui passe par le point visé (le curseur, sinon 200 px dans la direction du tir)
+    b.bounce = true; b.life = 2.2;
+    const g = b.g, T = P.aimPt && !spread ? P.aimPt : { x: x + Math.cos(a) * 200, y: y + Math.sin(a) * 200 };
+    const X = T.x - x, up = y - T.y, ax = Math.abs(X), v = clamp(Math.sqrt(Math.max(0, g * (up + Math.hypot(X, up)))) * 1.05, 650, 1000); // juste assez de vitesse pour atteindre le point (même haut ou loin)
+    if (ax < 8) { b.vx = 0; b.vy = up > 0 ? -v : v; }
+    else { const disc = v ** 4 - g * (g * ax * ax + 2 * up * v * v), th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * ax)) : Math.PI / 4; b.vx = Math.sign(X) * v * Math.cos(th); b.vy = -v * Math.sin(th); }
+  }
   else if (b.g && flat) { b.vy = -330; b.vx *= 0.75; }
   if (wp.chain) b.chain = true;
   if (wp.deploy) { b.deploy = true; b.life = 2.5; b.pierce = false; b.vx *= rand(0.6, 1.35); } // lancers plus ou moins longs : les figurines s'étalent
@@ -2577,7 +2587,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.bubble) { b.bubble = true; b.pierce = false; b.life = 1.4; }
   if (wp.rich) b.rich = true;
   if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; } // coup de katana : courte portée, traverse le groupe
-  if (b.g && dy > 0) b.vy *= 0.5;
+  if (b.g && dy > 0 && !b.bounce) b.vy *= 0.5;
   if (wkey === P.weapon && P.wpPerks && P.wpPerks.length && projPerkOk(wp)) { // passifs « projectile » de l'arme
     if (hasPerk('perforant')) b.pierce = true;
     if (hasPerk('chercheur')) b.homing = true;
@@ -3051,11 +3061,19 @@ function updateEnemy(e, dt) {
     }
     // --- Narubar ---
     case 'banni': { // fantôme : traverse les murs, puis réapparaît dans ton dos avec un nouveau compte
+      if (e.tp) { // il réapparaît dans ton dos… mais on le voit venir : silhouette annoncée pendant 0,9 s
+        e.tp.t -= dt;
+        if (e.tp.t <= 0) { e.x = e.tp.x; e.y = e.tp.y; e.hx = e.x; e.hy = e.y; e.tp = null; e.intangible = false; e.spawnT = 0.5; burst(cx(e), cy(e), '#dfe6e9', 14, 180); e.say = 'Nouveau compte !'; e.sayLife = 1.3; e.shootT = 0.7; }
+        break;
+      }
+      if (e.shootT > 0 && (e.shootT -= dt) <= 0) enemyShoot(ex, ey, px, py, 200, 'text', { txt: 'UNBAN ?' }); // il tire un peu après être apparu
+      e.spawnT = Math.max(0, (e.spawnT || 0) - dt);
       phaseToward(e, px, py, 55, dt);
       if (e.t <= 0 && dist(ex, ey, px, py) < 260) {
         e.t = rand(3.5, 4.5); burst(ex, ey, '#dfe6e9', 10, 150);
-        const sd = Math.sign(ex - px) || 1; e.x = clamp(px - sd * 90 - e.w / 2, 32, RW - 32 - e.w); e.y = clamp(py - 40, 40, H - 80);
-        e.say = 'Nouveau compte !'; e.sayLife = 1.3; enemyShoot(cx(e), cy(e), px, py, 200, 'text', { txt: 'UNBAN ?' });
+        const sd = Math.sign(ex - px) || 1;
+        e.tp = { t: 0.9, x: clamp(px - sd * 140 - e.w / 2, 32, RW - 32 - e.w), y: clamp(py - 50, 40, H - 80) }; e.intangible = true;
+        floatText(ex, ey - 16, '*déconnexion*', '#dfe6e9', 11);
       }
       break;
     }
@@ -3500,7 +3518,7 @@ function updateEnemy(e, dt) {
   if (e.type === 'leviathan') {
     for (const s of [{ x: e.x, y: e.y, r: 22 }, ...e.segs.map(s => ({ x: s.x, y: s.y, r: 15 }))])
       if (dist(s.x, s.y, px, py) < s.r + 12) { damagePlayer(2, s.x); break; }
-  } else if (!e.intangible && overlap(P, e) && !demolish(e) && !stomp(e)) {
+  } else if (!e.intangible && !(e.spawnT > 0) && overlap(P, e) && !demolish(e) && !stomp(e)) {
     const was = P.inv;
     damagePlayer(e.boss ? 2 : 1, ex);
     if (P.thorns && was <= 0 && P.inv > 0) { hurtEnemy(e, 6, 0); e.slow = 2; floatText(ex, e.y - 16, '!honteux', '#e17055', 13); }
@@ -4244,7 +4262,7 @@ function takePedestal(pd) {
   if (k === 'gaspacho') { pd.taken = true; P.hp = P.maxHp; showBanner('Gaspacho d\'Acres', 'Soin complet. Mnom mnom mnom.', '#ff6b6b'); return; }
   if (COMPANIONS[k]) {
     pd.taken = true; P.companions.push(k); addFamiliar(k);
-    showBanner('Compagnon : ' + COMPANIONS[k].name, COMPANIONS[k].desc, COMPANIONS[k].col, 4.5);
+    { const t1 = 'Compagnon : ' + COMPANIONS[k].name, s1 = COMPANIONS[k].desc + '  Il te suit pour le reste de la partie.'; showBanner(t1, s1, COMPANIONS[k].col, readTime(t1, s1)); }
     chat(k === 'kyubi' ? 'KYUBIIII' : 'Biscuit <3'); return;
   }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
@@ -4449,7 +4467,7 @@ function drawEnemy(e) {
   const x = cx(e), y = cy(e);
   ctx.save();
   if (e.flash > 0) ctx.filter = 'brightness(3)';
-  if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) ctx.globalAlpha = 0.45; // à travers le décor
+  if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) { ctx.globalAlpha = 0.75; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12; } // à travers le décor : on le voit quand même venir
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
   switch (e.type) {
@@ -5339,6 +5357,7 @@ function drawRoomStuff() {
     }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
+      if (COMPANIONS[pd.item]) drawSpeech(pd.x + 15, pd.y - 42, COMPANIONS[pd.item].desc, '#fff3d6', 320);
       if (WEAPONS[pd.item] && pd.perks && pd.perks.length) drawSpeech(pd.x + 15, pd.y - (canSell(pd) ? 66 : 42), 'Passifs : ' + pd.perks.map(q => WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' (' + WEAPON_PERKS[q].desc + ')').join(' · '), '#fff3d6', 320);
       drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ AMÉLIORATION — ' : '') + inf.kind + (WEAPONS[pd.item] ? ' ' + RAR(pd.rar).name : '') + ' : ' + inf.name + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
       if (canSell(pd)) {
@@ -5712,7 +5731,10 @@ function drawFigs() {
 
 function drawFamiliars() {
   drawFigs();
-  for (const f of familiars) drawCatHead(f.x + 10, f.y + 10, 9, f.type === 'kyubi' ? '#f7a541' : '#b08968', { sleep: f.type === 'biscuit' && Math.sin(f.anim) > 0.6 });
+  familiars.forEach((f, fi) => {
+    drawCatHead(f.x + 10, f.y + 10, 9, f.type === 'kyubi' ? '#f7a541' : '#b08968', { sleep: f.type === 'biscuit' && Math.sin(f.anim) > 0.6 });
+    if (f.tagT > 0) { f.tagT -= 1 / 60; const c = COMPANIONS[f.type]; ctx.globalAlpha = Math.min(1, f.tagT); ctx.font = 'bold 10px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; const t = c.name + ' · ' + c.role, ty = f.y - 6 - fi * 13; ctx.strokeText(t, f.x + 10, ty); ctx.fillStyle = c.col; ctx.fillText(t, f.x + 10, ty); ctx.globalAlpha = 1; } // une ligne par compagnon : pas de chevauchement
+  });
   for (const a of allies) {
     const talk = a.sayLife > 0;
     if (a.lou) { // Lou Prems, en mini : visage, cheveux châtain-blond, cœur
@@ -5943,8 +5965,11 @@ function drawBuild() {
   col(40, 310 + oy, '🐾  COMPAGNONS (boss)', '#f7a541');
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
   if (!P.companions.length) ctx.fillText('Aucun pour l\'instant. Bats un boss !', 50, 334 + oy);
-  P.companions.forEach((k, i) => ctx.fillText(COMPANIONS[k].name + ' — ' + COMPANIONS[k].desc, 50, 334 + oy + i * 19));
-  if (P.ring) { col(40, 400 + oy, '💍  BAGUE DE LOU PREMS', '#ff9ff3'); ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee'; ctx.fillText('Bonus : ' + P.ring.bonus.desc, 50, 424 + oy); ctx.fillText('Malus : ' + P.ring.malus.desc, 50, 443 + oy); }
+  let cy0 = 334 + oy;
+  P.companions.forEach(k => { ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = COMPANIONS[k].col; ctx.fillText(COMPANIONS[k].name + ' — ' + COMPANIONS[k].role, 50, cy0); cy0 += 16;
+    ctx.font = '11px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; wrapText(COMPANIONS[k].desc, 330).forEach(t => { ctx.fillText(t, 50, cy0); cy0 += 13; }); cy0 += 4; });
+  const ry = Math.max(400 + oy, cy0 + 8);
+  if (P.ring) { col(40, ry, '💍  BAGUE DE LOU PREMS', '#ff9ff3'); ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee'; let yy = ry + 22; ctx.font = '12px "Trebuchet MS"'; for (const t of [...wrapText('Bonus : ' + P.ring.bonus.desc, 340), ...wrapText('Malus : ' + P.ring.malus.desc, 340)]) { ctx.fillText(t, 50, yy); yy += 15; } }
   // potichats
   col(420, 90, `🐱  POTICHATS SAUVÉS : ${P.perks.length} (passifs)`, '#55efc4');
   const syn = synergyLines(); ctx.font = 'bold 11px "Trebuchet MS"'; const synL = []; syn.forEach(l => wrapText(l, 500).forEach(t => synL.push(t)));
