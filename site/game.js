@@ -232,15 +232,18 @@ const perkLine = perks => perks.map(q => WEAPON_PERKS[q].icon + ' ' + WEAPON_PER
 let perkBusy = false; // évite qu'un câlin électrique en déclenche un autre en chaîne
 // --- RARETÉS : chaque arme trouvée a une rareté ; elle multiplie dégâts et cadence, le prix et la revente ---
 const RARITY = [
-  { key: 'commune',    name: 'commune',    col: '#b2bec3', dmg: 1,    delay: 1,    price: 1,   sell: 1 },
-  { key: 'rare',       name: 'rare',       col: '#4d96ff', dmg: 1.25, delay: 0.95, price: 1.4, sell: 1.5 },
-  { key: 'epique',     name: 'épique',     col: '#a55eea', dmg: 1.45, delay: 0.9, price: 2,   sell: 2.5 },
-  { key: 'legendaire', name: 'légendaire', col: '#ffd93d', dmg: 1.8,  delay: 0.85,  price: 3,   sell: 4 },
+  // dégâts × cadence : rare ≈ ×1,4 · épique ≈ ×2 · légendaire ≈ ×3,4 ; size grossit les projectiles
+  { key: 'commune',    name: 'commune',    col: '#b2bec3', dmg: 1,    delay: 1,    size: 1,    price: 1,   sell: 1 },
+  { key: 'rare',       name: 'rare',       col: '#4d96ff', dmg: 1.3,  delay: 0.92, size: 1.1,  price: 1.4, sell: 1.5 },
+  { key: 'epique',     name: 'épique',     col: '#a55eea', dmg: 1.7,  delay: 0.82, size: 1.2,  price: 2,   sell: 2.5 },
+  { key: 'legendaire', name: 'légendaire', col: '#ffd93d', dmg: 2.4,  delay: 0.7,  size: 1.4,  price: 3,   sell: 4 },
 ];
-// chances de tirage (%) selon l'étage : plus on avance, plus le loot est beau
-const RARITY_ODDS = [[62, 26, 10, 2], [50, 30, 15, 5], [38, 32, 21, 9]];
-function rollRarity() {
-  const odds = RARITY_ODDS[Math.min(floorIdx, RARITY_ODDS.length - 1)];
+// chances de tirage (%) selon l'étage : une rare, c'est courant ; une épique, de la chance ; une légendaire, l'exception
+// bonus : les récompenses méritées (coffre, élite, défi, salle du temps) tirent une ligne plus haut
+const RARITY_ODDS = [[60, 33, 6.5, 0.5], [50, 40, 9, 1], [40, 46, 12, 2], [32, 50, 15, 3]];
+const RAR_UP_MAX = 2; // les améliorations (roue, bonus, bague, doublon) s'arrêtent à épique : une légendaire, ça se trouve
+function rollRarity(bonus = 0) {
+  const odds = RARITY_ODDS[Math.min(floorIdx + bonus, RARITY_ODDS.length - 1)];
   let r = Math.random() * 100;
   for (let i = 0; i < odds.length; i++) { if (r < odds[i]) return i; r -= odds[i]; }
   return 0;
@@ -1233,11 +1236,11 @@ function drawBibite(x, y, s = 1, lit = true, rot = 0) { // la bibiffle : une pel
 
 // ---------- SALLE DU TEMPS : une fois par partie. Tous les trolls, avant la fin du chrono ----------
 // Réussite : la plus grosse récompense du jeu hors boss. Échec : les trolls s'en vont en riant, et le temps rattrape Naru.
-function rewardWeapon(x, minRar, legChance = 0) { // une arme sur un piédestal, au plus près de x, sur du sol plat
+function rewardWeapon(x, bonus = 1) { // une arme sur un piédestal, au plus près de x, sur du sol plat
   let tx = clamp(Math.floor(x / TILE), 3, room.cols - 5);
   const flat = c => room.gh[c - 1] === room.gh[c] && room.gh[c + 1] === room.gh[c] && room.gh[c + 2] === room.gh[c];
   for (let d = 0; d < 16; d++) { const c1 = clamp(tx + d, 3, room.cols - 5), c2 = clamp(tx - d, 3, room.cols - 5); if (flat(c1)) { tx = c1; break; } if (flat(c2)) { tx = c2; break; } }
-  const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, minRar, Math.random() < legChance ? 3 : 0);
+  const o = weaponOffer([], bonus), rar = o.up ? o.rar : Math.max(o.rar, 1); // au moins rare, l'épique reste une question de chance
   const pd = makePedestal(tx * TILE + 7, (ROWS - room.gh[tx]) * TILE, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
   return rar;
 }
@@ -1253,7 +1256,7 @@ function updateTimeRoom(dt) {
     room.pickups.push({ kind: 'key', x, y, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
     room.pickups.push({ kind: 'heart', x: x + 30, y, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
     for (let k = 0; k < 2; k++) room.pickups.push({ kind: 'bibite', x: x - 30, y: y, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
-    const rar = rewardWeapon(x, 2, 0.4), b = pick(BOOSTS), sub = b.fx();
+    const rar = rewardWeapon(x), b = pick(BOOSTS), sub = b.fx();
     let extra = ''; if (fast) { const b2 = pick(BOOSTS.filter(q => q !== b)), s2 = b2.fx(); extra = `  ·  CHRONO EXPLOSÉ (${Math.round(left)} s d'avance) : ${b2.label} (${s2}) et 10 Narouuuz de plus`; }
     const t1 = 'SALLE DU TEMPS : RÉUSSIE !', s1 = `${b.label} (${sub})  ·  ${n} Narouuuz, une clé, un cœur, 2 Bibiffles et une arme ${RAR(rar).name} sur le piédestal${extra}`;
     showBanner(t1, s1, '#ffd93d', readTime(t1, s1)); shake = 10; rumble(400, 0.8); burst(x, y, '#f5f6fa', 50, 380, 6);
@@ -1323,7 +1326,7 @@ function eliteDown(e) {
     let tx = clamp(Math.floor(x / TILE), 3, room.cols - 5);
     for (let d = 0; d < 16; d++) { const c1 = clamp(tx + d, 3, room.cols - 5), c2 = clamp(tx - d, 3, room.cols - 5), flat = c => room.gh[c - 1] === room.gh[c] && room.gh[c + 1] === room.gh[c] && room.gh[c + 2] === room.gh[c];
       if (flat(c1)) { tx = c1; break; } if (flat(c2)) { tx = c2; break; } }
-    const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, 1);
+    const o = weaponOffer([], 1), rar = o.up ? o.rar : Math.max(o.rar, 1);
     const pd = makePedestal(tx * TILE + 7, (ROWS - room.gh[tx]) * TILE, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
     what = `une arme ${RAR(rar).name} sur le piédestal`;
   } else { const b = pick(BOOSTS), sub = b.fx(); what = `${b.label} (${sub})`; }
@@ -1711,15 +1714,19 @@ function updateDefi(dt) {
     if (flat(c2) && !springAt(room, c2, c2 + 1, ROWS - room.gh[c2])) { tx = c2; break; }
   }
   const fy = (ROWS - room.gh[tx]) * TILE;
-  const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, Math.random() < 0.35 ? 3 : 2); // au moins épique
-  const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
+  let wpTxt = '';
+  if (Math.random() < 0.5) { // une fois sur deux, une arme au moins rare
+    const o = weaponOffer([], 1), rar = o.up ? o.rar : Math.max(o.rar, 1);
+    const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
+    wpTxt = `  ·  et une arme ${RAR(rar).name} sur le piédestal`;
+  }
   const b = pick(BOOSTS), sub = b.fx();
   const nCoins = 10 + floorIdx * 5;
   for (let i = 0; i < nCoins; i++) room.pickups.push({ kind: 'coin', x: cx(P) + rand(-20, 20), y: cy(P) - 40, vx: rand(-260, 260), vy: rand(-520, -260), w: 10, h: 10, t: 0 });
   room.pickups.push({ kind: 'key', x: cx(P), y: cy(P) - 40, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
   room.pickups.push({ kind: 'bibite', x: cx(P) - 30, y: cy(P) - 40, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
   room.pickups.push({ kind: 'heart', x: cx(P) + 30, y: cy(P) - 40, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
-  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur, une Bibiffle  ·  et une arme ${RAR(rar).name} sur le piédestal`, '#ffd93d', 12);
+  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur, une Bibiffle${wpTxt}`, '#ffd93d', 12);
   burst(cx(P), cy(P), '#ffd93d', 50, 380, 6);
   chat('GGGGG LE DÉFI', 'VinsGecko'); chat(pick(['le loot de fou', 'c\'est de toute beauté', 'incroyaaaaable']), 'ChesterZedog');
 }
@@ -1855,15 +1862,17 @@ function zatoPrice(pd) {
 function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY - 40, w: 30, h: 40, item, price, rar, perks: rollPerks(item, rar), taken: false, bob: Math.random() * 6 }; }
 
 // Une arme proposée (trésor, boutique). Retomber sur l'arme qu'on porte = la même, une rareté au-dessus.
-// Le shuriken n'est jamais proposé, ni ton arme si elle est déjà légendaire.
-function weaponOffer(exclude = []) {
-  const pool = Object.keys(WEAPONS).filter(w => w !== 'shuriken' && !exclude.includes(w) && !(w === P.weapon && (P.rarity >= 3 || WEAPONS[w].fixedRar !== undefined)));
-  if (pool.includes(P.weapon)) pool.push(P.weapon); // ton arme compte double : environ 1 chance sur 10 de la retrouver
+// Le shuriken n'est jamais proposé, ni ton arme si elle est déjà épique (les améliorations s'arrêtent là).
+function weaponOffer(exclude = [], bonus = 0) {
+  const pool = Object.keys(WEAPONS).filter(w => w !== 'shuriken' && !exclude.includes(w) && !(w === P.weapon && (P.rarity >= RAR_UP_MAX || WEAPONS[w].fixedRar !== undefined)));
+  if (pool.includes(P.weapon)) pool.push(P.weapon); // ton arme compte double : environ 1 chance sur 10 de la retrouver (une rareté de plus, jusqu'à épique)
+  const rar = rollRarity(bonus);
   let k = pick(pool);
-  if (k === 'bazookat' && Math.random() < 0.5) k = pick(pool.filter(w => w !== 'bazookat')) || k; // le BazooKat est rare
-  if (WEAPONS[k].fixedRar !== undefined) return { k, rar: WEAPONS[k].fixedRar, up: false }; // existe dans une seule rareté (BazooKat légendaire, armes épiques)
+  // les armes à rareté fixe (BazooKat légendaire, armes toujours épiques) ne sortent que si le tirage atteint leur rareté
+  if (WEAPONS[k].fixedRar !== undefined && rar < WEAPONS[k].fixedRar) k = pick(pool.filter(w => WEAPONS[w].fixedRar === undefined)) || k;
+  if (WEAPONS[k].fixedRar !== undefined) return { k, rar: WEAPONS[k].fixedRar, up: false };
   if (k === P.weapon) return { k, rar: P.rarity + 1, up: true };
-  return { k, rar: rollRarity(), up: false };
+  return { k, rar, up: false };
 }
 
 // un tremplin occupe-t-il les cases x0..x1 posées sur la rangée ty (avec une case de marge de chaque côté) ?
@@ -1931,7 +1940,7 @@ const BOOSTS = [ // coffres et récompenses : que des effets qu'on sent
   { label: '+1 Attaque', col: '#ff7675', fx: () => { const o = P.dmg; P.dmg += 1; return `Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
   { label: '+1 Cœur', col: '#ff8ad8', fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
   { label: '+1 Dash', col: '#74b9ff', fx: () => { P.maxDashes++; P.dashes++; return `Dashs : ${P.maxDashes}`; } },
-  { label: 'Arme améliorée', col: '#a55eea', fx: () => { const t = upgradeWeapon(); if (t) return t; P.dmg += 1; return 'Ton arme est déjà au maximum : +1 Attaque à la place.'; } },
+  { label: 'Arme améliorée', col: '#a55eea', fx: () => { const t = upgradeWeapon(); if (t) return t; P.dmg += 1; return 'Ton arme ne monte plus (une légendaire, ça se trouve) : +1 Attaque à la place.'; } },
   { label: '!câlin', col: '#ff9ff3', fx: () => { P.shield += 2; chat('!calin', pick(USERS)); return 'Un câlin : il encaisse le prochain coup à la place d\'un cœur. Il ne revient pas.'; } },
 ];
 
@@ -1951,8 +1960,8 @@ function chestReward(ch, x, y, slot) { // slot 1 : seconde récompense, posée �
     const pd = makePedestal(px, ch.y + 6, 'bibite', 0); pd.qty = 2; pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, '2 Bibiffles de Bibite !', '#ff6bcb', 15, 1.1 + PICKUP_EXTRA);
     chat(pick(['DES BIBIFFLES', 'Bibite a planqué son stock', 'ça va péter']));
-  } else if (r < 0.65) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
-    const o = weaponOffer(), pd = makePedestal(px, ch.y + 6, o.k, 0, o.up ? o.rar : Math.max(o.rar, 1)); // au moins rare : on a payé une clé
+  } else if (r < 0.55) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
+    const o = weaponOffer([], 1), pd = makePedestal(px, ch.y + 6, o.k, 0, o.up ? o.rar : Math.max(o.rar, 1)); // au moins rare : on a payé une clé
     pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, 'Une arme ' + RAR(pd.rar).name + ' !', RAR(pd.rar).col, 15, 1.1 + PICKUP_EXTRA);
     chat(pick(CHAT_ITEM));
@@ -2710,7 +2719,7 @@ function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.ro
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
-  const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
+  const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
     rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
   if (wp.bounce) { // fleur de feu : lancer en cloche qui passe par le point visé (le curseur, sinon 200 px dans la direction du tir)
     b.bounce = true; b.life = 2.2;
@@ -4448,14 +4457,14 @@ function takePedestal(pd) {
 // autant de cases positives que négatives (sauf avec cocoline99, qui triche) ; bonus et malus alternent
 const upgradeWeapon = () => { // la Naroue fait monter l'arme d'une rareté : un passif de plus
   const wp = WEAPONS[P.weapon];
-  if (P.rarity >= 3 || wp.fixedRar !== undefined) return null;
+  if (P.rarity >= RAR_UP_MAX || wp.fixedRar !== undefined) return null;
   P.rarity++;
   const extra = rollPerks(P.weapon, 3).filter(q => !(P.wpPerks || []).includes(q))[0];
   if (extra) (P.wpPerks = P.wpPerks || []).push(extra);
   return `${wp.name} passe ${RAR(P.rarity).name}` + (extra ? ` : nouveau passif ${WEAPON_PERKS[extra].icon} ${WEAPON_PERKS[extra].name} (${WEAPON_PERKS[extra].desc})` : '');
 };
 const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
-  { label: 'Arme améliorée', col: '#a55eea', good: true, fx: () => { const t = upgradeWeapon(); if (t) { chat('UPGRADE PAR LA ROUE', 'VinsGecko'); return t + '.'; } const o = P.dmg; P.dmg += 1; return `Ton arme est déjà au maximum : +1 Attaque à la place (${o.toFixed(1)} → ${P.dmg.toFixed(1)}).`; } },
+  { label: 'Arme améliorée', col: '#a55eea', good: true, fx: () => { const t = upgradeWeapon(); if (t) { chat('UPGRADE PAR LA ROUE', 'VinsGecko'); return t + '.'; } const o = P.dmg; P.dmg += 1; return `Ton arme ne monte plus (une légendaire, ça se trouve) : +1 Attaque à la place (${o.toFixed(1)} → ${P.dmg.toFixed(1)}).`; } },
   { label: '200 pompes', col: '#636e72', good: false, fx: () => { P.freeze = P.pushT = 4; P.vx = 0; chat('ALLEZ LES POMPES', 'Lolaptite'); return 'Malus : Naru fait ses 200 pompes. Personne ne bouge tant que ce n\'est pas fini.'; } },
   { label: '+1 Cœur', col: '#ff8ad8', good: true, fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
   { label: 'Batterie 1 %', col: '#2d3436', good: false, fx: () => { P.hp = Math.max(1, P.hp - 2); chat('il a 1% de vie comme son tel', 'Julien'); return 'Malus : −1 cœur. Le chargeur est resté au Narubar.'; } },
@@ -5646,6 +5655,10 @@ function drawHeart(x, y, s, fillFrac) {
 
 function drawShots() {
   for (const b of bullets) {
+    if (b.rar >= 2 && !b.meme) { // épique / légendaire : le tir brille, on sent l'arme en main
+      ctx.save(); ctx.globalAlpha = b.rar === 3 ? 0.4 + 0.15 * Math.sin(time * 18) : 0.28; ctx.fillStyle = RAR(b.rar).col;
+      ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(6, b.r) * (b.rar === 3 ? 2.1 : 1.7), 0, 7); ctx.fill(); ctx.restore();
+    }
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
     if (b.meme) { ctx.rotate(-b.rot); ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(b.txt, 0, 0); ctx.fillStyle = '#00ff9c'; ctx.fillText(b.txt, 0, 0); }
     else if (b.fig) {
