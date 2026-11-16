@@ -244,6 +244,16 @@ const weaponLabel = (k, rar) => WEAPONS[k].name + (k === 'shuriken' && !rar ? ''
 // --- MARCHAND ZATO : dialogues (« N: » = réplique de Naru) ---
 const ZATO = {
   greet: [
+    'Bienvenue chez Zato ! Satisfait ou… non. Juste « ou ».',
+    'Ah, Naru ! Tu tombes bien, je viens d\'augmenter les prix. Hasard total.',
+    'Entre ! Ici, les prix sont barrés. Puis réécrits au-dessus. Plus haut.',
+    'Bienvenue ! Les petits prix sont au rayon du fond. Le rayon du fond n\'existe pas.',
+    'Tiens, un client ! Attends, je mets mon tablier. Et mon sourire de vendeur.',
+    'Bienvenue chez Zato, partenaire officiel de rien du tout.',
+    'Tu veux l\'accueil version courte ou version longue ? La longue est payante.',
+    'Le paillasson dit « Bienvenue ». Moi je dis « Bonjour, ça fera 2 Narouuuz ».',
+    'Bienvenue ! J\'ai une blague pour toi. Elle est en rayon, comme tout le reste.',
+    'Oh ! Un potichat… Ah non, c\'est toi. Bienvenue quand même.',
     'Bienvenue chez Zato ! Ici tout est garanti. Sauf ce qui ne l\'est pas.',
     'Ah, Naru ! Je t\'attendais… depuis 45 minutes. Comme d\'hab.',
     'Entre, entre ! Les prix sont fixes. Enfin, fixes… ça dépend de ta tête.',
@@ -371,6 +381,10 @@ const ZATO = {
   // après l'avoir battu : -50 % et un moral en berne
   beaten: {
     greet: [
+      'Ah… Naru. Entre. J\'ai rangé les étiquettes rouges : elles me rappelaient ma défaite.',
+      'Bienvenue chez Zato, version low-cost. Comme mon moral.',
+      'Entre, mon bourreau préféré. Tout est à moitié prix, même mes blagues.',
+      'Ah, toi. Je t\'ai déroulé le tapis rouge. Il est d\'occasion. Comme ma dignité.',
       'Ah… c\'est toi. Bienvenue. Moins 50 %, comme convenu. Sous la contrainte.',
       'Le client qui m\'a battu ! Entre. Achète. Et ne raconte rien à Julien.',
       'Prix cassés. Comme mon moral.',
@@ -1966,6 +1980,14 @@ function ringRoll() {
 }
 const LOU = {
   intro: [
+    ['Naru ! Tu es là ! Première fois que tu arrives avant la fin du live.', 'Je note ça dans le carnet des prems.', 'Et tant qu\'on y est : tu prends la bague ?'],
+    ['Attention, question importante.', 'Non, ce n\'est pas « chocolatine ou pain au chocolat ».', 'C\'est encore plus important. Tu prends la bague ?'],
+    ['J\'ai demandé conseil au chat pour faire ma demande.', 'VinsGecko m\'a proposé une figurine. Julien m\'a dit « 1v1 ».', 'J\'ai pris une bague. Tu la prends ?'],
+    ['N:Lou ? Qu\'est-ce que tu fais dans un donjon ?', 'Première fois que je visite un donjon. Il fallait marquer le coup.', 'Prends la bague, qu\'on ressorte vite. Il y a des trolls partout.'],
+    ['J\'ai fermé les portes à clé. Lolaptite surveille la sortie.', 'Ce n\'est pas une prise d\'otage, c\'est une demande.', 'Bon. Un peu les deux. Tu prends la bague ?'],
+    ['Le chat m\'a dit que c\'était le bon moment.', 'Le chat dit ça pour tout.', 'Mais pour une fois, je l\'écoute. Tu prends la bague ?'],
+    ['Naru, j\'ai une annonce.', 'Non, je ne lance pas de Naroue.', 'Quoique… Prends la bague, et je te promets zéro malus. Enfin, presque.'],
+    ['Tu passes tes journées à attraper des potichats.', 'Aujourd\'hui, c\'est toi qui te fais attraper.', 'Prends la bague. Résister ne sert à rien.'],
     ['Naru… Enfin. Je t\'attendais.', 'Tu sais que je note toutes mes premières fois ? Mon carnet des prems.', 'Page 47 : première demande en mariage.', 'Alors… Naru, tu veux bien prendre cette bague ?'],
     ['Prems !', '…Première fois que je fais une demande. Ça se voit ?', 'J\'ai les mains moites. Le chat aussi, apparemment.', 'Bref. Tu prends la bague ?'],
     ['Les portes sont fermées. C\'est normal. C\'est romantique.', 'J\'ai tout organisé sur le Discord. Même un salon #mariage.', 'Alors… cette bague, tu la prends ?'],

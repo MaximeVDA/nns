@@ -1,0 +1,843 @@
+# Dialogues de Narudjo Ninja Storm
+
+Chaque réplique a un numéro (ex. `Z-A03`, `L-O05`, `J-P12`) pour pouvoir la citer. 🆕 = ajoutée récemment. **Naru :** = c'est Naru qui parle.
+
+
+## Zato le marchand
+
+
+### Accueil (Zato pas encore battu)
+_Bulle en entrant dans la boutique._
+
+- **Z-A01** 🆕 Bienvenue chez Zato ! Satisfait ou… non. Juste « ou ».
+- **Z-A02** 🆕 Ah, Naru ! Tu tombes bien, je viens d'augmenter les prix. Hasard total.
+- **Z-A03** 🆕 Entre ! Ici, les prix sont barrés. Puis réécrits au-dessus. Plus haut.
+- **Z-A04** 🆕 Bienvenue ! Les petits prix sont au rayon du fond. Le rayon du fond n'existe pas.
+- **Z-A05** 🆕 Tiens, un client ! Attends, je mets mon tablier. Et mon sourire de vendeur.
+- **Z-A06** 🆕 Bienvenue chez Zato, partenaire officiel de rien du tout.
+- **Z-A07** 🆕 Tu veux l'accueil version courte ou version longue ? La longue est payante.
+- **Z-A08** 🆕 Le paillasson dit « Bienvenue ». Moi je dis « Bonjour, ça fera 2 Narouuuz ».
+- **Z-A09** 🆕 Bienvenue ! J'ai une blague pour toi. Elle est en rayon, comme tout le reste.
+- **Z-A10** 🆕 Oh ! Un potichat… Ah non, c'est toi. Bienvenue quand même.
+- **Z-A11** Bienvenue chez Zato ! Ici tout est garanti. Sauf ce qui ne l'est pas.
+- **Z-A12** Ah, Naru ! Je t'attendais… depuis 45 minutes. Comme d'hab.
+- **Z-A13** Entre, entre ! Les prix sont fixes. Enfin, fixes… ça dépend de ta tête.
+- **Z-A14** Bienvenue au Juste Prix version belge ! Promis, rien n'est à 14 298.
+- **Z-A15** Oh, un client ! Fais comme chez toi. Mais paie comme chez moi.
+- **Z-A16** Bienvenue ! Aujourd'hui, promo sur tout. Enfin, sur rien. Mais l'intention est là.
+- **Z-A17** Ah, Naru ! Essuie tes pieds. Le paillasson est à vendre, d'ailleurs.
+- **Z-A18** Entre ! Je viens de remonter mes prix exprès pour toi.
+- **Z-A19** Tiens, le streameur en retard. Moi, je suis toujours ouvert. Pour les Narouuuz.
+- **Z-A20** Bienvenue ! Tout ce que tu touches, tu l'achètes. Tout ce que tu regardes, je le note.
+- **Z-A21** Ah, Naru ! T'as l'air pressé. C'est nouveau, ça.
+- **Z-A22** Entre ! Ma boutique est ouverte 24 h/24. Sauf quand je compte.
+- **Z-A23** Bienvenue ! Ici, le client a toujours raison. Ensuite, il paie.
+- **Z-A24** Tiens, des potichats derrière toi ? Plein tarif pour eux aussi.
+- **Z-A25** Salut Naru ! Je t'ai gardé le meilleur. Le plus cher, quoi.
+- **Z-A26** Bienvenue chez Zato, la seule boutique où les soldes font monter les prix.
+- **Z-A27** Oh, mon client préféré ! Enfin, mon seul client. Mais préféré.
+- **Z-A28** Entre ! Attention à la marche. Elle est payante aussi.
+
+### Conversations
+_En parlant à Zato (touche d'interaction)._
+
+- **Z-D01**
+  - Je suis radin, et j'assume.
+  - C'est mon choix.
+  - Et c'est surtout mon magasin.
+- **Z-D02**
+  - Qui veut gagner de l'argent en masse ?
+  - Moi. Avec toi. Maintenant.
+  - **Naru :** Et moi, je gagne quoi ?
+  - Un objet. Et ma sympathie, mais ça c'est en option.
+- **Z-D03**
+  - Tu sais la différence entre un Spoileur et moi ?
+  - Lui, il te raconte la fin gratuitement.
+  - Moi, je te la vends 20 Narouuuz.
+- **Z-D04**
+  - La chocolatine…
+  - Nindô n°2. Je ne peux pas en parler.
+  - …
+  - PAIN AU CHOCOLAT. Voilà, c'est dit. Bannissez-moi.
+- **Z-D05**
+  - **Naru :** Tu peux m'expliquer comment marche le Marteau BAN ?
+  - C'est pas faux.
+  - **Naru :** …Tu n'as rien compris, hein ?
+  - C'est pas faux non plus.
+- **Z-D06**
+  - Un Belge entre dans un magasin…
+  - …et il ressort avec une claquette boomerang.
+  - Fin de la blague. J'ai pas de chute, j'ai que du stock.
+- **Z-D07**
+  - Les méchants, c'est pas nous.
+  - Nous, on est commerçants.
+  - C'est pire.
+- **Z-D08**
+  - Tu t'es encore arrêté devant une plante ?
+  - J'en ai une superbe ici. 50 Narouuuz.
+  - **Naru :** Elle est en plastique.
+  - Elle est éternelle. Nuance.
+- **Z-D09**
+  - La Naroue t'a collé 200 pompes ?
+  - Moi, je te colle 200 % de marge.
+  - Chacun son cardio.
+- **Z-D10**
+  - Lolaptite m'a demandé de te transmettre un message.
+  - « Arrête de m'énerver. »
+  - Je crois que c'était pour toi. Ou pour tout le monde. Surtout Julien.
+- **Z-D11**
+  - Tu étais l'élu, Naru !
+  - Tu devais acheter, pas juste regarder !
+  - **Naru :** J'ai le droit de comparer les prix…
+  - Y a pas d'autre magasin. C'est ça, le monopole.
+- **Z-D12**
+  - Avant d'ouvrir ma boutique, j'étais dans la finance.
+  - J'ai tout misé sur une prédiction de ton live.
+  - « Est-ce que Naru sera à l'heure ? » … J'ai tout perdu.
+- **Z-D13**
+  - Tu veux un conseil gratuit ?
+  - Ici, rien n'est gratuit.
+  - Ce conseil t'a coûté 2 Narouuuz. Je te fais crédit.
+- **Z-D14**
+  - **Naru :** Pourquoi ton yaourt coûte 1000 $ ?
+  - Il est bio.
+  - **Naru :** C'est tout ?
+  - Il est bio, et moi je suis riche. Les deux sont liés.
+- **Z-D15**
+  - Tu connais la différence entre un Belge et un Français ?
+  - …
+  - Moi non plus. C'est pour ça que je vends aux deux.
+- **Z-D16**
+  - J'ai un PC en carton en rayon. Même modèle que le tien.
+  - **Naru :** Il marche ?
+  - Ni repris, ni échangé, ni allumé.
+- **Z-D17**
+  - **Naru :** Tu fais des cartes de fidélité ?
+  - Bien sûr ! Dix achats, et…
+  - …la onzième fois, je te reconnais.
+  - C'est déjà énorme.
+- **Z-D18**
+  - Ton téléphone est à 1 % ?
+  - J'ai des chargeurs.
+  - À 99 Narouuuz. Un par pourcent manquant. C'est logique.
+- **Z-D19**
+  - **Naru :** J'ai vu du Comté à 31 € chez Monsieur Pooorc.
+  - Et moi, je te le fais à 31 Narouuuz.
+  - **Naru :** C'est pareil.
+  - Non : chez moi, il y a le sourire. Le mien. Il est payant.
+- **Z-D20**
+  - J'ai vendu une bague à Lou Prems.
+  - Elle l'a notée dans son carnet : « première bague ».
+  - Moi, j'ai noté « première cliente qui paie plein pot ».
+- **Z-D21**
+  - **Naru :** Tu me fais un prix ?
+  - Bien sûr.
+  - …
+  - Voilà, je t'ai fait un prix. Il est élevé, mais c'est un prix.
+- **Z-D22**
+  - Old but gold.
+  - Mes blagues, c'est pareil.
+  - **Naru :** Elles sont surtout old.
+  - Et toi, t'es surtout en retard. Chacun ses défauts.
+- **Z-D23**
+  - Tu sais pourquoi je n'ai pas de caisse automatique ?
+  - Elle rendait la monnaie.
+  - Inacceptable.
+- **Z-D24**
+  - Les potichats me demandent toujours des réductions.
+  - Je leur fais -0 %.
+  - C'est une réduction. Techniquement.
+- **Z-D25**
+  - **Naru :** Il y a une garantie sur tes armes ?
+  - Oui : je garantis qu'elles sont vendues.
+  - Le reste, c'est entre toi et les trolls.
+- **Z-D26**
+  - Julien m'a défié en 1v1 Rocket League.
+  - J'ai perdu.
+  - Je lui ai facturé sa victoire. 20 Narouuuz. Il a payé. Ça, c'est le business.
+- **Z-D27**
+  - Nouveau slogan : « Chez Zato, le client est roi. »
+  - **Naru :** C'est gentil.
+  - « Et le roi paie ses impôts. » C'est la suite.
+- **Z-D28**
+  - **Naru :** Tu peux me faire un câlin ? Nindô n°7.
+  - Bien sûr.
+  - …
+  - Ça fera 5 Narouuuz. Câlin premium, avec tapotement dans le dos.
+- **Z-D29**
+  - **Naru :** Zato, t'as une blague ?
+  - Bien sûr : mes prix.
+  - **Naru :** C'est pas une blague, ça.
+  - Pour toi, non. Moi, j'en ris tous les jours.
+- **Z-D30**
+  - Pourquoi les trolls ne viennent jamais chez moi ?
+  - Parce qu'ils n'ont pas de Narouuuz.
+  - …Et parce que je fais payer l'entrée.
+- **Z-D31**
+  - **Naru :** Tu livres ?
+  - Oui. Avec trois semaines de retard.
+  - Comme le katana du Hokage. C'est le même transporteur.
+- **Z-D32**
+  - J'ai défié Kyubi en 1v1 Rocket League.
+  - Il s'est endormi sur la manette.
+  - Il a quand même gagné. Je ne veux pas en parler.
+- **Z-D33**
+  - **Naru :** Pourquoi tes étagères sont vides ?
+  - C'est du minimalisme.
+  - **Naru :** C'est de la rupture de stock.
+  - C'est du minimalisme en rupture. 10 Narouuuz la visite.
+- **Z-D34**
+  - VinsGecko m'a proposé un échange : une figurine contre une arme.
+  - J'ai dit oui.
+  - Il m'a donné un vrai gecko. Il mord. Il est en rayon.
+- **Z-D35**
+  - Tu sais pourquoi je souris tout le temps ?
+  - Chaque client entre avec des Narouuuz…
+  - …et ressort sans. C'est thérapeutique.
+- **Z-D36**
+  - **Naru :** Tu fais quoi pendant mes lives ?
+  - Je compte combien de fois tu dis « on y va ».
+  - Et combien de temps après on y va vraiment.
+  - Moyenne : 45 minutes.
+- **Z-D37**
+  - J'ai lancé Zato Prime : livraison en un jour.
+  - **Naru :** Et ça coûte combien ?
+  - Un jour de stream. Payé d'avance.
+- **Z-D38**
+  - Acres_Sharingan m'a vendu du gaspacho.
+  - Je l'ai revendu plus cher.
+  - Puis je l'ai réchauffé. C'est devenu de la soupe premium.
+- **Z-D39**
+  - **Naru :** C'est quoi, ton Nindô à toi ?
+  - Nindô n°1 : on ne rend pas la monnaie.
+  - Nindô n°2 : relire le Nindô n°1.
+- **Z-D40**
+  - cocoline99 m'a proposé un Skyjo. « Skymoi ? »
+  - J'ai répondu « Skytoi ».
+  - Elle a gagné. Elle gagne toujours. Je l'ai bannie de la boutique.
+- **Z-D41**
+  - **Naru :** Tu crois que je serai à l'heure au BFO ?
+  - Je prends les paris. Cote : 1 contre 1000.
+  - Et même là, je perds de l'argent.
+- **Z-D42**
+  - Mes blagues, c'est comme mes produits.
+  - Recyclées.
+  - **Naru :** Et garanties ?
+  - Garanties de faire un flop. Ça, je m'y engage.
+- **Z-D43**
+  - **Naru :** Pourquoi t'as un panneau « Ne pas énerver Lolap » ?
+  - Il était en promo.
+  - Et depuis que je l'ai mis, plus personne ne négocie. Coïncidence.
+- **Z-D44**
+  - J'ai vendu GTA 6. 200 Go.
+  - Le client aura fini de le télécharger en 2031.
+  - Je lui ai fait payer les intérêts.
+- **Z-D45**
+  - **Naru :** Tu as la Narudjette en rayon ?
+  - J'ai la perruque.
+  - **Naru :** Et le reste ?
+  - Le reste, c'est un palier de don. Je ne fais pas dans le caritatif.
+- **Z-D46**
+  - Un potichat entre dans ma boutique…
+  - …il achète tout…
+  - …et je me réveille.
+  - Chaque nuit, le même rêve.
+- **Z-D47**
+  - **Naru :** Ta boutique, elle est vide quand je ne suis pas là ?
+  - Oui.
+  - **Naru :** C'est triste.
+  - C'est économique : pas de clients, pas de vols.
+- **Z-D48**
+  - Le ChesterSong passe en boucle dans ma boutique.
+  - Chester m'a réclamé des droits d'auteur.
+  - Je lui ai facturé la diffusion. On est quittes.
+- **Z-D49**
+  - **Naru :** Tu peux me prêter 10 Narouuuz ?
+  - Bien sûr. À 300 % d'intérêt par étage.
+  - **Naru :** Ça fait combien ?
+  - Ça fait que tu ne me redemanderas plus.
+- **Z-D50**
+  - J'ai engagé Biscuit comme vigile.
+  - Il dort sur le comptoir.
+  - Les voleurs n'osent pas le réveiller. Ça marche du tonnerre.
+- **Z-D51**
+  - **Naru :** Pourquoi les étiquettes sont écrites en tout petit ?
+  - Pour que tu te rapproches.
+  - Plus tu te rapproches, plus t'es dans la boutique. Plus t'achètes.
+- **Z-D52**
+  - Bibite m'a vendu sa bibiffle.
+  - **Naru :** C'est quoi, une bibiffle ?
+  - Aucune idée. Elle est en rayon à 80 Narouuuz.
+- **Z-D53**
+  - **Naru :** On dit chocolatine ou pain au chocolat ?
+  - On dit « 4 Narouuuz ».
+  - Le nom, je m'en fiche. Le prix, je m'en souviens.
+- **Z-D54**
+  - Je vais t'avouer un truc, Naru.
+  - Mes prix sont honnêtes.
+  - …
+  - Non, je rigole. Old but gold.
+- **Z-D55**
+  - **Naru :** Tu fais le Black Friday ?
+  - Chez moi, c'est le Black Zataday.
+  - **Naru :** C'est quoi ?
+  - Pareil, mais les prix montent. Exclusivité maison.
+- **Z-D56**
+  - Un jour, j'ai fait une blague drôle.
+  - Personne n'a ri.
+  - Ils pensaient que c'était le prix.
+  - **Naru :** …C'était le prix ?
+  - C'était le prix.
+
+### Pas assez de Narouuuz
+
+- **Z-F01** COMBIEN ??? Non, non. Reviens avec des Narouuuz.
+- **Z-F02** Je suis radin et j'assume : pas de crédit, pas d'ardoise.
+- **Z-F03** Tu me fais un « !combien », je te fais un « !non ».
+- **Z-F04** Ici c'est pas le BFO : pas de dons, que des ventes.
+- **Z-F05** Le paiement en câlins n'est pas accepté. Nindô n°7 ou pas.
+- **Z-F06** Tu veux payer en points de chaîne ? Moi aussi, j'aimerais être payé en rêves.
+- **Z-F07** Pas assez ? Va admirer une plante, c'est gratuit. Enfin, ça coûte 15 minutes.
+- **Z-F08** Reviens quand tes poches feront « gling » et pas « fffff ».
+- **Z-F09** Tu m'as pris pour la Naroue ? Ici, on ne tourne pas, on paie.
+- **Z-F10** Pas de Narouuuz, pas de chocolatine. Ni de pain au chocolat.
+- **Z-F11** T'es plus fauché qu'un potichat en fin de mois.
+- **Z-F12** Tes poches, c'est Subnauticaca : profondes, sombres et vides.
+- **Z-F13** Va farmer des trolls, je t'attends. Avec toi, j'ai l'habitude d'attendre.
+- **Z-F14** Pas de crédit. Le dernier, c'était Julien : il me doit encore un 1v1.
+- **Z-F15** Même ton téléphone a plus de batterie que toi de Narouuuz.
+- **Z-F16** Reviens quand t'auras de quoi. Je ne bouge pas. Je suis la seule boutique.
+
+### Achat
+
+- **Z-B01** Excellent choix ! Ni repris, ni échangé, ni regretté.
+- **Z-B02** Vendu ! Tu viens de financer ma retraite anticipée.
+- **Z-B03** Garantie deux minutes. Ou un étage. Selon ce qui arrive en premier.
+- **Z-B04** Merci ! Quelque part, un potichat est heureux. Moi.
+- **Z-B05** Ah, ça c'est de l'achat ! Je te mets une étoile sur ma tier-list des clients.
+- **Z-B06** Un plaisir de faire affaire ! Surtout pour moi.
+- **Z-B07** Emballé, pesé, surtaxé. Bonne route !
+- **Z-B08** Merci ! Ton ticket fait trois mètres de long, c'est normal.
+- **Z-B09** Bon achat ! Le reçu n'est pas contractuel. Comme mes sourires.
+- **Z-B10** Merci ! Je vais pouvoir m'acheter… autre chose à revendre.
+- **Z-B11** Vendu ! Si ça casse, c'est que tu l'as mal tenu.
+- **Z-B12** Bienvenue au club des clients satisfaits. Nombre de membres : toi.
+- **Z-B13** Excellente affaire ! Pour moi. Pour toi, on verra.
+- **Z-B14** Ding ! C'est le son de ma caisse. Mon son préféré.
+- **Z-B15** Merci ! Les Narouuuz, c'est comme les câlins : moi, je les garde.
+- **Z-B16** Vendu ! Je te mets un sac ? 2 Narouuuz.
+
+### Dans son niveau (Supermarché)
+
+- **Z-S01** Bienvenue dans MON supermarché ! Profite bien. Au bout de l'étage, c'est moi le boss.
+- **Z-S02** Tu te promènes dans mes rayons, Naru. Tout ce que tu casses, tu le paies. À la caisse, au fond de l'étage.
+- **Z-S03** Ici, c'est le Juste Prix version belge. Et à la fin, c'est moi qui fixe le prix de ta défaite.
+- **Z-S04** Tu fais tes courses chez moi ? Le rayon « boss », c'est tout au fond.
+- **Z-S05** Attention aux caddies, ici. Surtout à ceux que j'ai dressés.
+- **Z-S06** Bienvenue dans mon royaume. Le client est roi, mais c'est moi qui encaisse.
+- **Z-S07** Les portes automatiques ne s'ouvrent que dans un sens : vers ma caisse.
+- **Z-S08** Promo spéciale aujourd'hui : un boss offert. Il t'attend au fond.
+
+### Pendant le combat de boss
+
+- **Z-C01** C'est pas faux.
+- **Z-C02** Un Belge entre dans un magasin…
+- **Z-C03** Je suis radin, et j'assume !
+- **Z-C04** Les méchants c'est pas nous. C'est pire.
+- **Z-C05** Qui veut gagner de l'argent en masse ?
+- **Z-C06** Ni repris, ni échangé !
+- **Z-C07** Old but gold !
+- **Z-C08** Tout doit disparaître. Toi d'abord.
+- **Z-C09** Ni remboursé !
+- **Z-C10** C'est pas une blague, c'est une facture !
+- **Z-C11** Taxe de combat : 20 % !
+- **Z-C12** Promo sur les coups !
+- **Z-C13** Tu paies en cœurs ?
+- **Z-C14** Le client est roi. Toi, t'es en retard.
+- **Z-C15** Soldes de fin de Naru !
+- **Z-C16** Pas de retour, pas de pitié !
+
+### Clins d'œil selon le niveau
+
+- **Z-N-NAR1** _(Narubar)_ Une consommation au Narubar, et je t'offre… le droit de payer.
+- **Z-N-NAR2** _(Narubar)_ Au Narubar, la chocolatine est interdite. Chez moi, elle est surtaxée.
+- **Z-N-ABY1** _(Abysses)_ Oxygène en bouteille : 20 Narouuuz. Il te reste combien de souffle ?
+- **Z-N-ABY2** _(Abysses)_ Une bulle d'air ? Je la vends à l'unité. Respire petit.
+- **Z-N-ARE1** _(Arène)_ Le ballon de la Croquette League ? Je le loue. À la minute.
+- **Z-N-ARE2** _(Arène)_ Je vends des boosts. Pas pour la voiture : pour mon chiffre d'affaires.
+- **Z-N-STA1** _(Station)_ Joe l'androïde voulait que je reste calme sur mes prix. Je l'ai démonté. Il s'est relevé.
+- **Z-N-STA2** _(Station)_ Dans l'espace, personne ne t'entend crier. Pratique, pour mes prix.
+- **Z-N-OUT1** _(Outer)_ La supernova arrive dans 22 minutes. Tout est à prix plein jusqu'à la fin du monde.
+- **Z-N-OUT2** _(Outer)_ Un aller vers le Soleil ? Aller simple, prix double.
+- **Z-N-CLA1** _(Clair)_ Un Nevron m'a dit « à ton tour ». Alors j'ai encaissé. C'est mon métier.
+- **Z-N-CLA2** _(Clair)_ Tout est à 33 Narouuuz. Bientôt 32, si la Peintresse s'en mêle. Achète vite.
+- **Z-N-HOR1** _(Horde)_ C'est le jour 7. Les zombies ne paient pas. Toi, si.
+- **Z-N-HOR2** _(Horde)_ Une barricade, 30 Narouuuz. Deux, c'est pour fuir plus vite : 40.
+- **Z-N-SDX1** _(Stardoux)_ Monsieur Pooorc me vend son Comté 31 €. Je te le revends 31 Narouuuz. Taux de change maison.
+- **Z-N-SDX2** _(Stardoux)_ Une citrouille de Stardoux ? Récoltée hier, vendue aujourd'hui, regrettée demain.
+- **Z-N-ZIM1** _(Zims)_ Une facture m'a suivi jusqu'ici. Je l'ai encaissée. Elle était pour toi.
+- **Z-N-ZIM2** _(Zims)_ Chez les Zims, un clic et tu construis une maison. Chez moi, un clic et tu l'as payée.
+- **Z-N-TOM1** _(Tombeau)_ Un trésor maudit ? Je reprends. À 2 Narouuuz, malédiction comprise.
+- **Z-N-TOM2** _(Tombeau)_ Le Pharaon n'a rien emporté dans sa tombe. Moi, j'emporte tout.
+- **Z-N-ARK1** _(Ark)_ J'ai un dodo à vendre. Il est tombé de l'étagère tout seul.
+- **Z-N-ARK2** _(Ark)_ Un œuf de dino ? Frais du jour. Enfin, du Jurassique.
+
+## Zato après sa défaite (−50 %)
+
+
+### Accueil
+
+- **Z-VA01** 🆕 Ah… Naru. Entre. J'ai rangé les étiquettes rouges : elles me rappelaient ma défaite.
+- **Z-VA02** 🆕 Bienvenue chez Zato, version low-cost. Comme mon moral.
+- **Z-VA03** 🆕 Entre, mon bourreau préféré. Tout est à moitié prix, même mes blagues.
+- **Z-VA04** 🆕 Ah, toi. Je t'ai déroulé le tapis rouge. Il est d'occasion. Comme ma dignité.
+- **Z-VA05** Ah… c'est toi. Bienvenue. Moins 50 %, comme convenu. Sous la contrainte.
+- **Z-VA06** Le client qui m'a battu ! Entre. Achète. Et ne raconte rien à Julien.
+- **Z-VA07** Prix cassés. Comme mon moral.
+- **Z-VA08** Tout est à moitié prix. Mon ego aussi.
+- **Z-VA09** Bonjour, client préféré. Préféré par la force des choses.
+- **Z-VA10** Entre… Attention, il y a des morceaux de mon ego par terre.
+- **Z-VA11** Ah, mon bourreau. Bienvenue. Les paniers sont à moitié prix, eux aussi.
+- **Z-VA12** Bonjour… Tu viens finir le travail ou faire des courses ?
+- **Z-VA13** Bienvenue chez Zato, la boutique où même le patron est soldé.
+- **Z-VA14** J'ai collé « -50 % » sur ma porte. Et un autre sur mon cœur.
+
+### Conversations
+
+- **Z-VD01**
+  - Tu sais ce qui fait mal ?
+  - Pas tes shurikens.
+  - La remise de 50 %.
+- **Z-VD02**
+  - J'ai appelé mon avocat.
+  - Il m'a facturé 200 Narouuuz pour me dire « c'est pas faux ».
+  - Même lui me fait des marges.
+- **Z-VD03**
+  - **Naru :** Tu m'en veux encore ?
+  - Moi ? Rancunier ?
+  - Non. J'ai juste noté ton pseudo dans un petit carnet.
+  - Le carnet des clients à -50 %. Il est très court.
+- **Z-VD04**
+  - Lolaptite m'a prévenu : si je remonte les prix…
+  - …elle me bannit du serveur.
+  - Alors voilà. Les prix sont bas. Moi aussi.
+- **Z-VD05**
+  - Avant, j'étais radin et j'assumais.
+  - Maintenant, je suis radin et je suis triste.
+  - C'est une évolution.
+- **Z-VD06**
+  - **Naru :** Tu fais toujours des blagues ratées ?
+  - Old but gold.
+  - Comme mes prix. Enfin… plus vraiment gold.
+- **Z-VD07**
+  - Le Juste Prix, version belge, édition défaite :
+  - tout est à moitié prix.
+  - Et cette blague aussi : je n'en dis que la moit—
+- **Z-VD08**
+  - Tu veux un conseil gratuit ?
+  - Ici, rien n'est gratuit.
+  - Mais pour toi, il est à 1 Narouuuz. Moitié prix. Je te fais crédit.
+- **Z-VD09**
+  - **Naru :** Ça va, Zato ?
+  - Ça va.
+  - Enfin… ça va à -50 %.
+- **Z-VD10**
+  - J'ai remplacé « Ni repris, ni échangé »…
+  - …par « Repris, échangé, et un peu pleuré ».
+- **Z-VD11**
+  - Tu sais ce qui est gratuit, maintenant ?
+  - Rien.
+  - Mais c'est moins cher qu'avant.
+- **Z-VD12**
+  - **Naru :** Tu as retrouvé le moral ?
+  - Je l'ai mis en rayon.
+  - Personne ne l'achète. Même à -50 %.
+- **Z-VD13**
+  - J'ai consulté un coach.
+  - Il m'a dit : « Visualise ta victoire. »
+  - J'ai visualisé. Tu gagnais encore.
+- **Z-VD14**
+  - **Naru :** Tu veux un câlin ?
+  - …Oui. Mais je ne le paie pas.
+  - **Naru :** Il est gratuit.
+  - Gratuit… C'est la pire chose que tu m'aies jamais dite.
+- **Z-VD15**
+  - J'ai réécrit toutes mes blagues.
+  - Elles sont toujours ratées.
+  - Mais elles sont moins chères.
+- **Z-VD16**
+  - Julien a appris que tu m'avais battu.
+  - Il m'a envoyé « !honteux » 47 fois.
+  - Je les ai revendus. 1 Narouuuz pièce. Il faut bien vivre.
+- **Z-VD17**
+  - **Naru :** Tes prix sont vraiment à moitié prix ?
+  - Oui.
+  - Je les avais juste doublés avant. …Non, je rigole. Lolap me surveille.
+- **Z-VD18**
+  - Avant, je comptais mes Narouuuz.
+  - Maintenant, je compte les minutes avant la fin du live.
+  - C'est beaucoup moins rentable.
+- **Z-VD19**
+  - **Naru :** Tu me fais encore un prix ?
+  - Je t'ai déjà fait -50 %.
+  - Il ne reste que le prix de ma dignité. Et il est offert.
+- **Z-VD20**
+  - Les caddies m'ont quitté.
+  - Ils disent que je ne suis plus un boss.
+  - Ils roulent pour toi, maintenant. Traîtres à roulettes.
+- **Z-VD21**
+  - J'ai lancé une pétition pour annuler ta victoire.
+  - Une signature : la mienne. Deux fois.
+  - Elle a été refusée pour fraude.
+- **Z-VD22**
+  - **Naru :** Sans rancune ?
+  - Sans rancune.
+  - *il note quand même quelque chose dans son carnet*
+
+### Achat
+
+- **Z-VB01** Vendu. À perte. Je sens mon cœur de commerçant qui saigne.
+- **Z-VB02** Merci… Pense à me mettre 5 étoiles. Il ne me reste que ça.
+- **Z-VB03** Moitié prix, double regret.
+- **Z-VB04** Prends, prends. Je compte jusqu'à 10 pour ne pas pleurer.
+- **Z-VB05** Vendu… Ça me fait de la peine, mais vendu.
+- **Z-VB06** Prends-le. Prends tout. Prends mon tablier, tant que t'y es.
+- **Z-VB07** Merci… Le ticket est à moitié prix, lui aussi.
+- **Z-VB08** Encore un achat ? Tu veux ma ruine ? …Ah, c'est déjà fait.
+
+### Pas assez de Narouuuz
+
+- **Z-VF01** Même à -50 %, t'as pas assez ? Là, c'est toi qui me fais de la peine.
+- **Z-VF02** Je baisse déjà mes prix. Plus bas, j'ai une dignité. Enfin, j'en avais une.
+- **Z-VF03** Même à moitié prix ? T'as dépensé quoi, ta dignité ? Moi, c'est fait.
+- **Z-VF04** Reviens avec des Narouuuz. Moi, je reste ici. Avec mes remords.
+
+## Lou Prems (salle de la bague)
+
+
+### Phrases d'ouverture
+_Une séquence tirée au sort en entrant dans la salle._
+
+- **L-I01** 🆕
+  - Naru ! Tu es là ! Première fois que tu arrives avant la fin du live.
+  - Je note ça dans le carnet des prems.
+  - Et tant qu'on y est : tu prends la bague ?
+- **L-I02** 🆕
+  - Attention, question importante.
+  - Non, ce n'est pas « chocolatine ou pain au chocolat ».
+  - C'est encore plus important. Tu prends la bague ?
+- **L-I03** 🆕
+  - J'ai demandé conseil au chat pour faire ma demande.
+  - VinsGecko m'a proposé une figurine. Julien m'a dit « 1v1 ».
+  - J'ai pris une bague. Tu la prends ?
+- **L-I04** 🆕
+  - **Naru :** Lou ? Qu'est-ce que tu fais dans un donjon ?
+  - Première fois que je visite un donjon. Il fallait marquer le coup.
+  - Prends la bague, qu'on ressorte vite. Il y a des trolls partout.
+- **L-I05** 🆕
+  - J'ai fermé les portes à clé. Lolaptite surveille la sortie.
+  - Ce n'est pas une prise d'otage, c'est une demande.
+  - Bon. Un peu les deux. Tu prends la bague ?
+- **L-I06** 🆕
+  - Le chat m'a dit que c'était le bon moment.
+  - Le chat dit ça pour tout.
+  - Mais pour une fois, je l'écoute. Tu prends la bague ?
+- **L-I07** 🆕
+  - Naru, j'ai une annonce.
+  - Non, je ne lance pas de Naroue.
+  - Quoique… Prends la bague, et je te promets zéro malus. Enfin, presque.
+- **L-I08** 🆕
+  - Tu passes tes journées à attraper des potichats.
+  - Aujourd'hui, c'est toi qui te fais attraper.
+  - Prends la bague. Résister ne sert à rien.
+- **L-I09**
+  - Naru… Enfin. Je t'attendais.
+  - Tu sais que je note toutes mes premières fois ? Mon carnet des prems.
+  - Page 47 : première demande en mariage.
+  - Alors… Naru, tu veux bien prendre cette bague ?
+- **L-I10**
+  - Prems !
+  - …Première fois que je fais une demande. Ça se voit ?
+  - J'ai les mains moites. Le chat aussi, apparemment.
+  - Bref. Tu prends la bague ?
+- **L-I11**
+  - Les portes sont fermées. C'est normal. C'est romantique.
+  - J'ai tout organisé sur le Discord. Même un salon #mariage.
+  - Alors… cette bague, tu la prends ?
+- **L-I12**
+  - Naru ! Tu es en retard. Évidemment.
+  - Moi, je suis là depuis deux heures. Prems : première fois que j'arrive en avance.
+  - Ça m'a laissé le temps de répéter.
+  - Alors : tu prends la bague ?
+- **L-I13**
+  - Tu te souviens de notre premier Nalou ?
+  - Tu m'as fait tomber d'une falaise. Trois fois.
+  - Je t'ai pardonné. Et j'ai acheté une bague.
+  - Prends-la. Avant que je repense à la falaise.
+- **L-I14**
+  - Chut. Le chat nous regarde.
+  - **Naru :** Le chat regarde toujours, c'est un live.
+  - Justement. Parfait pour une demande en direct.
+  - Naru… tu veux bien prendre cette bague ?
+- **L-I15**
+  - Premier saut en parachute : fait.
+  - Premier sushi au Nutella : fait. Je regrette.
+  - Première demande en mariage…
+  - …c'est maintenant. Tu prends la bague ?
+- **L-I16**
+  - J'ai une liste de trucs à vivre une fois dans ma vie.
+  - Il reste deux lignes : « demande en mariage » et « battre Julien en 1v1 ».
+  - On commence par la plus facile ?
+  - Prends la bague.
+- **L-I17**
+  - **Naru :** Lou ? Pourquoi les portes sont fermées ?
+  - Pour que tu ne t'enfuies pas.
+  - Enfin… pour l'ambiance.
+  - Les deux. Prends la bague.
+- **L-I18**
+  - Première fois que je m'agenouille sur du carrelage de donjon.
+  - Ça fait mal. Très mal.
+  - Alors dépêche-toi : tu prends la bague ?
+
+### En attendant ta réponse
+
+- **L-W01** Prends ton temps. Nindô n°6. Mais pas 45 minutes, hein.
+- **L-W02** Le chat retient son souffle. Enfin, le chat spamme. Mais avec émotion.
+- **L-W03** J'ai répété devant le miroir. Lui, il a dit oui du premier coup.
+- **L-W04** Bonus, malus… c'est ça, le mariage. Pour le meilleur et pour le pire.
+- **L-W05** Les portes ne s'ouvriront pas toutes seules. Je les ai fermées à clé. Une clé que tu n'as pas.
+- **L-W06** Zato m'a fait un prix sur la bague. Enfin, « un prix ».
+- **L-W07** Kyubi est d'accord. Biscuit dort. On va dire que Biscuit est d'accord aussi.
+- **L-W08** Tu peux admirer une plante si tu veux. Mais la bague brille plus.
+- **L-W09** Je compte jusqu'à 3. 1… 2… 2 et demi… 2 et trois quarts…
+- **L-W10** Ne dis rien. Laisse la bague parler. Elle dit « prends-moi ».
+- **L-W11** Julien a parié que tu dirais non. Fais-lui perdre son pari.
+- **L-W12** Première demande, premier blanc gênant. Je coche les deux dans le carnet.
+- **L-W13** Tu hésites ? Première fois que je te vois réfléchir aussi longtemps. Je note.
+- **L-W14** Si tu dis oui, tu choisis le jeu du prochain Nalou. Même s'il y a des falaises.
+- **L-W15** Lolaptite surveille. Si tu me fais pleurer, elle te bannit. Du serveur et du mariage.
+- **L-W16** J'ai demandé à la Naroue. Elle est tombée sur « 200 pompes ». J'ai décidé que ça voulait dire oui.
+- **L-W17** Le chat a lancé un pari : 87 % pour « oui ». Les 13 % restants, c'est Julien sur 13 comptes.
+- **L-W18** Tu fais ta tête de quand ton PC en carton démarre. Ça ne me rassure pas.
+- **L-W19** J'ai l'habitude d'attendre : je regarde tes lives depuis le début. Enfin, depuis 45 minutes après le début.
+- **L-W20** Première fois que je vois Naru sans rien dire. Clip it.
+- **L-W21** Tu sais que tu as le droit de dire oui, hein ? C'est même conseillé.
+- **L-W22** Si tu dis non, je vends la bague à Zato. Il me la reprendra à -90 %.
+- **L-W23** Le gâteau est déjà commandé. Annuler, ça coûte plus cher que dire oui.
+- **L-W24** J'ai prévu un câlin collectif après. Nindô n°7. Il faut juste dire oui avant.
+
+### Tu prends la bague
+
+- **L-Y01**
+  - OUI ?! Le chat, vous avez vu ?!
+  - Je réserve la salle. Le Narubar, évidemment.
+  - Premier slow, première danse : tout ira dans le carnet des prems.
+- **L-Y02**
+  - Il a pris la bague ! C'est un oui. C'est juridiquement un oui.
+  - Pas de retour chez Zato, hein. Ni repris, ni échangé.
+- **L-Y03**
+  - Je savais que tu dirais oui.
+  - J'ai déjà commandé le gâteau. Et des chocolatines.
+  - …des pains au chocolat. Ne me bannissez pas le jour de mon mariage.
+- **L-Y04**
+  - Pour le meilleur…
+  - …et pour le malus.
+  - Allez, va finir ton live. On se retrouve au BFO : notre premier BFO de fiancés !
+- **L-Y05**
+  - Nalou officiel !
+  - Je change la bannière de la chaîne ce soir.
+  - Et c'est toi qui fais le ménage. Le mariage, c'est aussi ça.
+- **L-Y06**
+  - **Naru :** Bon… d'accord.
+  - « Bon… d'accord » ?! La plus belle déclaration de l'histoire du stream.
+  - Je la clippe.
+- **L-Y07**
+  - Il a dit oui !
+  - Lolaptite, tu peux débannir tout le monde ? C'est jour de fête.
+  - …Elle a dit non. Elle reste énervée. Même aujourd'hui.
+- **L-Y08**
+  - Première bague au doigt !
+  - Elle est un peu grande.
+  - Normal, c'est Zato qui l'a vendue. Taille unique, prix unique, regret unique.
+- **L-Y09**
+  - Je vais pleurer.
+  - Non, je ne pleure pas, c'est le lag.
+  - …Bon si, je pleure. Premières larmes en live. Clippez pas.
+- **L-Y10**
+  - OUI !
+  - Kyubi et Biscuit seront garçons d'honneur.
+  - Biscuit dormira pendant la cérémonie. C'est déjà acté.
+- **L-Y11**
+  - C'est un oui ?
+  - C'EST UN OUI !
+  - Julien, tu me dois 50 Narouuuz. Et des excuses. Surtout des excuses.
+- **L-Y12**
+  - **Naru :** Oui. Mais je serai sûrement en retard au mariage.
+  - Je sais.
+  - J'ai mis la cérémonie 45 minutes plus tôt sur ton invitation.
+
+### Tu refuses
+
+- **L-O01**
+  - Ah. D'accord.
+  - N'oublie pas de sortir les poubelles en partant.
+- **L-O02**
+  - Pas aujourd'hui ? D'accord.
+  - Par contre, en sortant de la salle, tu prends les poubelles.
+  - C'est ta tâche attitrée. Bague ou pas bague.
+- **L-O03**
+  - Pas aujourd'hui ?
+  - Normal, t'es déjà en retard sur tout le reste.
+  - On le mettra dans le planning. Entre deux plantes.
+- **L-O04**
+  - Ok !
+  - Le chat avait parié sur « oui ». Julien vient de gagner 200 points de chaîne.
+  - Il va être insupportable. Merci beaucoup.
+- **L-O05**
+  - **Naru :** Je finis le live d'abord.
+  - Évidemment. Nindô n°6 : on ne rush pas.
+  - Même les demandes en mariage.
+- **L-O06**
+  - Bon.
+  - J'avais la bague, le discours et une robe spéciale donjon.
+  - Je garde tout pour une autre run.
+- **L-O07**
+  - Pas maintenant ? Logique.
+  - Tu te balades encore avec le shuriken de base.
+  - On en reparle quand tu auras une arme légendaire.
+- **L-O08**
+  - **Naru :** On en parle à la maison ?
+  - Ça marche, je le note.
+  - Juste après « sortir les poubelles » et « retrouver le chargeur ».
+- **L-O09**
+  - D'accord.
+  - Carnet des prems : « première demande refusée par un ninja en retard ».
+  - Ça fera une super anecdote au BFO.
+- **L-O10**
+  - Pas grave.
+  - J'avais surtout envie de voir ta tête.
+  - Elle valait le coup. Le chat l'a déjà clippée.
+- **L-O11**
+  - Ok, ok.
+  - La bague retourne dans ma poche.
+  - Zato me reprend la boîte pour 2 Narouuuz. Ça rembourse le papier cadeau.
+- **L-O12**
+  - **Naru :** Tu m'as pris de court, là.
+  - C'était le but.
+  - Première fois que je vois Naru sans réponse. Je l'encadre.
+
+### Ensuite, si tu as dit oui
+
+- **L-AY01** On fera le vin d'honneur au BFO.
+- **L-AY02** Je change mon pseudo en « Lou Prems Narudjo ». C'est fait.
+- **L-AY03** Tu m'appelles « ma chérie » devant le chat ? Non ? Plus tard.
+- **L-AY04** Lolaptite sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.
+- **L-AY05** Liste de mariage : chez Zato. J'ai négocié -0 %.
+- **L-AY06** Lune de miel à Âtrebois. Il paraît que ça dure 22 minutes.
+- **L-AY07** Première bague, premier fiancé. Le carnet des prems déborde.
+- **L-AY08** Premier mariage en direct sur la chaîne. Et sûrement le premier en retard.
+- **L-AY09** Le chat a déjà proposé 14 prénoms pour notre futur chat. Tous des variantes de « Croquette ».
+- **L-AY10** Tu pourras admirer une plante pendant la cérémonie. Une seule. Courte.
+- **L-AY11** VinsGecko veut décorer les tables avec ses figurines. J'ai dit non. Il en a déjà posé trois.
+- **L-AY12** On fera un Nalou de noces. Sans falaise, cette fois. Promis.
+- **L-AY13** Première dispute de couple prévue : chocolatine ou pain au chocolat sur le gâteau.
+- **L-AY14** J'ai prévenu ta mère. Elle a demandé si tu serais à l'heure. J'ai ri.
+
+### Ensuite, si tu as refusé
+
+- **L-AO01** Les poubelles. En partant. N'oublie pas.
+- **L-AO02** Le recyclage, c'est le mardi. Note-le.
+- **L-AO03** Julien fait le tour du chat avec ses 200 points de chaîne. Il est infernal.
+- **L-AO04** Biscuit avait répété son rôle de garçon d'honneur. Enfin, il a dormi dessus.
+- **L-AO05** Le chat a lancé un « !câlin » collectif. Personne ne sait pourquoi, tout le monde suit.
+- **L-AO06** Je garde la bague. Elle ira très bien avec la tenue Narudjette. Celle que TU portes.
+- **L-AO07** Va finir ton live. Et pas d'arrêt devant les plantes, on a assez perdu de temps.
+- **L-AO08** Kyubi a miaulé. Je crois que c'était « !honteux ».
+- **L-AO09** Prochain Nalou : c'est moi qui choisis le jeu. Et il y aura des falaises.
+- **L-AO10** Zato m'a proposé un « pack consolation » à 50 Narouuuz. C'est une chocolatine.
+- **L-AO11** Acres avait préparé le gaspacho du vin d'honneur. On le mange quand même ce soir.
+- **L-AO12** Lolaptite voulait bannir quelqu'un. Elle ne savait pas qui. Elle a banni VinsGecko, par principe.
+- **L-AO13** Le chat réclame un replay de la demande. Moi aussi, pour ta tête.
+- **L-AO14** Carnet des prems mis à jour. Tu y es douze fois. Onze pour des retards.
+
+### Clins d'œil selon le niveau
+
+- **L-N-NAR1** _(Narubar)_ On aurait pu faire ça au Narubar, aux chandelles. Mais il y a des spoileurs partout.
+- **L-N-NAR2** _(Narubar)_ Au Narubar, j'ai bu mon premier cocktail. Ici, je fais ma première demande.
+- **L-N-ABY1** _(Abysses)_ Première demande en mariage à 300 mètres de fond. Le Léviathan est témoin.
+- **L-N-ABY2** _(Abysses)_ Si tu dis non, je coupe ton oxygène. Je plaisante. À moitié.
+- **L-N-ARE1** _(Arène)_ Si tu dis oui, Julien te laisse gagner un 1v1. Il me l'a promis. Enfin, presque.
+- **L-N-ARE2** _(Arène)_ Dis oui et je te fais une passe. La première de ma vie.
+- **L-N-STA1** _(Station)_ Joe m'a demandé de rester calme. Je suis très calme. Prends la bague.
+- **L-N-STA2** _(Station)_ Dans l'espace, personne ne t'entend dire non. Alors dis oui, qu'on t'entende.
+- **L-N-OUT1** _(Outer)_ On a 22 minutes avant la supernova. Ça laisse le temps de dire oui.
+- **L-N-OUT2** _(Outer)_ Si tu dis non, la boucle recommence. Je te redemanderai dans 22 minutes.
+- **L-N-SUP1** _(Supermarché)_ Zato voulait me vendre une bague en promo. Celle-là, je l'ai payée plein pot.
+- **L-N-SUP2** _(Supermarché)_ Le gâteau de mariage était en tête de gondole. Périmé demain. Décide-toi vite.
+- **L-N-CLA1** _(Clair)_ La Peintresse peint 33. Moi, je peins notre avenir. Bon, surtout la bague.
+- **L-N-CLA2** _(Clair)_ « Pour ceux qui viendront après. » Autant que ce soit nos enfants.
+- **L-N-HOR1** _(Horde)_ C'est le jour 7. Si tu dis non, je te laisse aux zombies.
+- **L-N-HOR2** _(Horde)_ Première demande en mariage pendant une apocalypse zombie. Belle anecdote.
+- **L-N-SDX1** _(Stardoux)_ Dans la vallée, on se marie avec un pendentif. Ici, c'est une bague. Upgrade.
+- **L-N-SDX2** _(Stardoux)_ J'ai cultivé des fleurs pour le bouquet. Ne les admire pas trop, on est pressés.
+- **L-N-ZIM1** _(Zims)_ Dans Les Zims, on serait déjà mariés. Avec une piscine. Sans échelle pour ceux qui disent non.
+- **L-N-ZIM2** _(Zims)_ Chez les Zims, la jauge d'amour est pleine. Il ne manque que ton clic.
+- **L-N-TOM1** _(Tombeau)_ Ce tombeau est maudit. Un « oui » lèverait la malédiction. Probablement.
+- **L-N-TOM2** _(Tombeau)_ Le Pharaon a mis 3000 ans à se décider. Tu as un peu moins.
+- **L-N-ARK1** _(Ark)_ J'ai apprivoisé un dodo pour l'occasion. C'était nul.
+- **L-N-ARK2** _(Ark)_ Premier dodo apprivoisé, première bague. Ils me regardent avec le même air.
+
+## Julien (potichat)
+
+_Une pique toutes les 35 à 60 s (la première 18 à 28 s après sa libération). 30 % du temps, un viewer réagit dans le chat._
+
+
+### Piques générales
+
+- **J-P01** !honteux
+- **J-P02** Fiston, même mon ballon vise mieux que toi.
+- **J-P03** 2 mois pour finir une salle ? 2 mois ?
+- **J-P04** T'es nul. Affectueusement. Mais nul.
+- **J-P05** 1v1 Rocket League quand tu veux. Tu perdras.
+- **J-P06** Ton PC en carton a plus de skill que toi.
+- **J-P07** Arrête d'admirer les plantes et joue, fiston.
+- **J-P08** C'est ça, un ninja ? Je demande pour un ami.
+- **J-P09** Skill issue.
+- **J-P10** Lolap, tu peux le ban ? Pour le sport.
+- **J-P11** Il rush pas, il est juste lent.
+- **J-P12** Je t'ai pas libéré pour ça. Honteux.
+- **J-P13** Clip it, que tout le monde voie le désastre.
+- **J-P14** Même les blagues de Zato visent mieux que toi.
+- **J-P15** Tu joues pépouze ou tu joues pas du tout ?
+- **J-P16** KEKW. Pardon. Non, en fait.
+- **J-P17** Ton Naruto run, c'est un footing en claquettes.
+- **J-P18** C'est la Croquette League, pas la Croquette Ligue 2.
+- **J-P19** Faut souffrir pour la cause, Naru. Surtout nous.
+- **J-P20** Je mettrais bien un !honteux, mais il est déjà là.
+- **J-P21** Le live, c'est 20 h. Naru, c'est 20 h 45. Tradition.
+- **J-P22** Quart d'heure béarnais ? T'as pris l'heure entière.
+- **J-P23** Même ton retard est en retard.
+- **J-P24** Si t'étais à l'heure, je croirais à un bug.
+- **J-P25** Ta montre, elle est en carton aussi ?
+- **J-P26** Tu dashes vite pour un mec toujours en retard.
+- **J-P27** Plus lent que le téléchargement de GTA 6.
+- **J-P28** On t'attendait. Comme d'hab. Comme toujours.
+- **J-P29** « J'arrive dans 5 min. » Fiston, ça fait 2 mois.
+
+### Piques selon la situation
+_Quand une situation s'applique, 35 % de chances qu'il en choisisse une._
+
+- **J-S01** _(retard > 20 min)_ Déjà {retard} de retard ? Petit joueur… non, je rigole : honteux.
+- **J-S02** _(retard > 60 min)_ {retard} de retard. Le quart d'heure béarnais a bon dos.
+- **J-S03** _(retard > 120 min)_ {retard} de retard. Le chat a eu le temps de faire un 1v1. Et une sieste.
+- **J-S04** _(2 cœurs ou moins)_ T'as autant de vie que ton tel a de batterie.
+- **J-S05** _(Terminal de Zato à 0 Narouuuz)_ Tu tires à crédit ? Même Zato a honte.
+- **J-S06** _(toujours le shuriken après l'étage 1)_ Toujours le shuriken de base ? Fiston…
+
+### Réactions du chat (après une pique)
+
+- **J-R01** _Lolaptite_ : Julien. Arrête.
+- **J-R02** _VinsGecko_ : !honteux
+- **J-R03** _Valentin_ : il a pas tort KEKW
+- **J-R04** _Tonewa2020_ : calme-toi fiston
+- **J-R05** _Lolaptite_ : on se calme les garçons
