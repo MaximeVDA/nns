@@ -1145,7 +1145,7 @@ function throwBibite() {
   if (Math.random() < 0.4) chat(pick(['LA BIBIFFLE', 'qu\'est-ce que c\'est que ce truc', 'Bibite valide', 'ça va péter']));
 }
 function bibiteBoom(b) {
-  const R = 120, dmg = playerDmg() * 8;
+  const R = 120, dmg = playerDmg() * 8 * D().ehp; // suit la résistance des trolls du mode
   for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), b.x, b.y) < R + Math.max(e.w, e.h) / 2) {
     hurtEnemy(e, dmg, Math.sign(cx(e) - b.x) * 400, true);
     if (!e.dead && !e.boss) { pushEnemy(e, Math.sign(cx(e) - b.x) * 50, -20); e.vy = -280; }
@@ -1248,7 +1248,7 @@ const ELITE_NAMES = ['TrollMaster3000', 'xX_Spoil_Xx', 'KevinDu59', 'Darksasuke_
 function makeElite(e) {
   const a = pick(ELITE_AFFIX);
   e.elite = { ...a, name: pick(ELITE_NAMES) + ' ' + a.title };
-  e.hp = e.maxHp = e.maxHp * 7; e.splits = 0; e.callT = 6; e.t = 1.5; e.shield = e.sniper = e.diver = false;
+  e.hp = e.maxHp = e.maxHp * [7, 6, 5][diffIdx]; // ×7 / ×6 / ×5 : avec la résistance du mode, ~7 / 8,4 / 9 fois un troll normal e.splits = 0; e.callT = 6; e.t = 1.5; e.shield = e.sniper = e.diver = false;
   if (a.key === 'enrage') e.buffT = 1e9;
 }
 function eliteTick(e, dt) {
@@ -1436,7 +1436,7 @@ const PROPS = {
   tombeau:     { kind: 'boom', name: 'Jarre maudite', fx: 'poison', dmg: 1, r: 100, col: '#7bed9f', word: ['MALÉDICTION !', 'POUF !'], hint: ['la jarre est maudite, vise-la', 'nuage maudit incoming'] },
   ark:         { kind: 'boom', name: 'Buisson de narcobaies', fx: 'sleep', dmg: 1, r: 115, col: '#a29bfe', word: ['Zzz…', 'NARCO !'], hint: ['les narcobaies endorment les dinos', 'tire dans le buisson'] },
 };
-const propDmg = d => d * depth('hp'); // suit les PV des trolls d'un étage à l'autre
+const propDmg = d => d * depth('hp') * D().ehp; // suit les PV des trolls (étage et mode)
 
 function placeProps(r, F, nearDoor) {
   const def = PROPS[F.key]; r.props = []; r.zones = []; if (!def) return;
@@ -1745,7 +1745,7 @@ function genRoom(type, F, c) {
     const n = clamp(Math.round((7 + floorIdx * 2) * D().count), 6, 14), order = shuffle(r.areas.map((a, i) => i));
     for (let i = 0; i < n; i++) { r.spawnRange = r.areas[order[i % order.length]]; giveTrait(spawnEnemy(r, pick(F.enemies))); }
     r.spawnRange = null;
-    r.timeMax = Math.round(n * 4.5 + 10); // ~4,5 s par troll, +10 s pour souffler
+    r.timeMax = Math.round(n * 4.5 * Math.sqrt(D().ehp) + 10); // ~4,5 / 5,3 / 6 s par troll selon le mode (les trolls sont plus résistants), +10 s pour souffler
     placeProps(r, F, nearDoor);
   } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
     buildTerrain(r, g, RC, doors, nearDoor, plat);
@@ -2306,6 +2306,18 @@ function tryStep(b, tx, top, bot) {
   for (let x2 = Math.floor(Math.min(b.x, tx * TILE) / TILE); x2 <= Math.floor(Math.max(b.x + b.w - 1, tx * TILE) / TILE); x2++) if (solid(x2, t2)) return false;
   const lift = b.y - ny; if (lift > 6) b.stepVis = (b.stepVis || 0) + lift; b.y = ny; return true;
 }
+// le corps chevauche-t-il un bloc plein ? (marge de 2-3 px pour ne pas compter le simple contact)
+function bodyInSolid(b) {
+  for (let tx = Math.floor((b.x + 2) / TILE); tx <= Math.floor((b.x + b.w - 3) / TILE); tx++)
+    for (let ty = Math.floor((b.y + 3) / TILE); ty <= Math.floor((b.y + b.h - 3) / TILE); ty++) if (solid(tx, ty)) return true;
+  return false;
+}
+function unstick(b) { // on remonte (puis on cherche à côté) jusqu'à une place libre ; sinon, retour au dernier endroit sûr
+  const x0 = b.x, y0 = b.y;
+  for (let up = 1; up <= 4 * TILE; up++) { b.y = y0 - up; if (!bodyInSolid(b)) return; }
+  for (const dx of [TILE, -TILE, 2 * TILE, -2 * TILE]) for (let up = 0; up <= 3 * TILE; up += 6) { b.x = x0 + dx; b.y = y0 - up; if (!bodyInSolid(b)) return; }
+  b.x = x0; b.y = y0; if (b === P && P.safe) { P.x = P.safe.x; P.y = P.safe.y - 2; P.vx = P.vy = 0; }
+}
 function moveBody(b, dt, grav, maxFall = 900) {
   if (b.stepVis) b.stepVis = Math.sign(b.stepVis) * Math.max(0, Math.abs(b.stepVis) - 240 * dt); // lissage visuel des marches
   const wasGround = b.onGround;
@@ -2326,7 +2338,7 @@ function moveBody(b, dt, grav, maxFall = 900) {
   b.y += b.vy * dt;
   b.onGround = false;
   const l = Math.floor(b.x / TILE), r = Math.floor((b.x + b.w - 1) / TILE);
-  if (b.vy > 0) {
+  if (b.vy >= 0) { // vy = 0 compte aussi (pendant un dash, pas de gravité) : sinon on « perd » le sol sous ses pieds
     const ty = Math.floor((b.y + b.h) / TILE);
     for (let tx = l; tx <= r; tx++) {
       const t = tileAt(tx, ty);
@@ -2343,8 +2355,9 @@ function moveBody(b, dt, grav, maxFall = 900) {
     }
   }
   if (b.canStep && wasGround && !b.onGround && b.vy >= 0 && b.vy < 400) { // on descend une marche au lieu de tomber
-    const ty = Math.floor((b.y + b.h) / TILE) + 1;
-    if (ty * TILE - (b.y + b.h) <= TILE + 1) for (let tx = l; tx <= r; tx++) if (solid(tx, ty)) { const ny = ty * TILE - b.h; b.stepVis = (b.stepVis || 0) - (ny - b.y); b.y = ny; b.vy = 0; b.onGround = true; break; }
+    const ty = Math.floor((b.y + b.h) / TILE) + 1, under = Math.floor((b.y + b.h + 1) / TILE);
+    let supported = false; for (let tx = l; tx <= r; tx++) if (solid(tx, under)) supported = true; // déjà posé : on ne s'enfonce jamais dans le sol
+    if (!supported && ty * TILE - (b.y + b.h) <= TILE + 1) for (let tx = l; tx <= r; tx++) if (solid(tx, ty) && !solid(tx, ty - 1)) { const ny = ty * TILE - b.h; b.stepVis = (b.stepVis || 0) - (ny - b.y); b.y = ny; b.vy = 0; b.onGround = true; break; }
   }
 }
 
@@ -2382,7 +2395,7 @@ function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0
 // ---------- joueur ----------
 function damagePlayer(n, src) {
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
-  n = Math.ceil(n * D().dmg);
+  P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // vraiment ×1,5 en Lolaptite : un coup sur deux coûte un cœur entier, l'autre ½ cœur
   if (P.shield > 0) { // le câlin encaisse en premier
     const a = Math.min(P.shield, n); P.shield -= a; n -= a;
     floatText(cx(P), P.y - 34, P.shield % 2 ? 'câlin à moitié perdu !' : 'câlin perdu !', '#ff9ff3', 13);
@@ -2479,6 +2492,7 @@ function updatePlayer(dt) {
   }
 
   moveBody(P, dt, P.dashT > 0 ? 0 : F.grav, F.water ? 220 : 900);
+  if (bodyInSolid(P)) unstick(P); // filet de sécurité : jamais coincé dans le décor
   if (P.wallJump && !P.onGround && P.hitWall) { P.wallDir = P.hitWall; P.wallT = 0.15; if (P.vy > 140) P.vy = 140; } // contre un mur : on glisse, et on peut rebondir
   else P.wallT = Math.max(0, (P.wallT || 0) - dt);
   P.stillT = P.onGround && Math.abs(P.vx) < 15 && P.dashT <= 0 ? (P.stillT || 0) + dt : 0; // Klorokin : immobile au sol
