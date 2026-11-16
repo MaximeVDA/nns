@@ -21,6 +21,13 @@ const randi = (a, b) => Math.floor(rand(a, b + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randi(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// tirage « paquet de cartes » : toute la liste passe avant qu'une réplique revienne (et jamais deux fois de suite)
+const decks = new WeakMap();
+const deal = a => {
+  let d = decks.get(a);
+  if (!d || !d.pool.length) { const pool = shuffle(a.slice()); if (d && pool.length > 1 && pool[pool.length - 1] === d.last) [pool[0], pool[pool.length - 1]] = [pool[pool.length - 1], pool[0]]; d = { pool, last: d && d.last }; decks.set(a, d); }
+  return (d.last = d.pool.pop());
+};
 const dist = (a, b, c, d) => Math.hypot(c - a, d - b);
 const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const cx = o => o.x + o.w / 2, cy = o => o.y + o.h / 2;
@@ -473,20 +480,17 @@ function zatoContext() {
   if (P.skin === 'narudjette') c.push('La Narudjette… Ça te va bien. Je dis ça, je dis rien.');
   if (rescued >= 6) c.push(`${rescued} potichats derrière toi ? Ils achètent aussi, eux ?`);
   if (P.coins >= 30) c.push('Oh, des Narouuuz qui brillent… Approche, approche.');
-  if (ZATO.level[LV().key] && Math.random() < 0.6) c.push(pick(ZATO.level[LV().key]));
+  if (ZATO.level[LV().key] && Math.random() < 0.6) c.push(deal(ZATO.level[LV().key]));
   if (P.coins < 6) c.push('Tes poches sonnent creux, Naru. Je les entends d\'ici.');
   return c;
 }
-let zatoPool = [], zatoPoolSrc = null;
 function zatoSay(seq) { const n = room.npc; if (!n) return; n.queue = seq.slice(); n.cur = null; n.t = 0; n.idleT = rand(6, 9); }
 function zatoNext() {
-  const src = zatoLines('talk');
-  if (!zatoPool.length || zatoPoolSrc !== src) { zatoPool = shuffle(src.slice()); zatoPoolSrc = src; }
-  zatoSay(zatoPool.pop());
+  zatoSay(deal(zatoLines('talk')));
 }
 function zatoGreet() {
   const ctxl = zatoContext(), home = LV().boss === 'zato' && !zatoBeaten;
-  zatoSay([pick(home ? ZATO.home : zatoLines('greet')), ...(ctxl.length ? [pick(ctxl)] : [])]); room.npc.idleT = 2;
+  zatoSay([deal(home ? ZATO.home : zatoLines('greet')), ...(ctxl.length ? [pick(ctxl)] : [])]); room.npc.idleT = 2;
 }
 
 // --- COMPAGNONS : récompense de boss ---
@@ -526,6 +530,30 @@ const JULIEN_PIQUES = [
   'Plus lent que le téléchargement de GTA 6.',
   'On t\'attendait. Comme d\'hab. Comme toujours.',
   '« J\'arrive dans 5 min. » Fiston, ça fait 2 mois.',
+  'Tu vises les trolls ou tu leur fais coucou ?',
+  'Même Biscuit fait plus de dégâts. Et il dort.',
+  'Pain au chocolat. Voilà. Maintenant t\'es énervé ET nul.',
+  '200 pompes ? Fais-en 400, t\'en as besoin.',
+  'Fiston, le dash, c\'est pour esquiver. Pas pour décorer.',
+  'Le BFO commence à 20 h. Toi, tu commences quand ?',
+  'Tu sautes comme un dodo d\'Ark.',
+  'Lou t\'a fait sa demande ? Elle a du courage. Beaucoup.',
+  'Je t\'ai vu rater ce saut. Le chat aussi. Le clip aussi.',
+  'Ton aim, c\'est la Naroue : on sait jamais où ça tombe.',
+  'Un conseil : arrête. Voilà, gratuit. Pas comme chez Zato.',
+  'Je te laisse le troll de droite. Le facile. Si t\'y arrives.',
+  'Même Kyubi a plus de réflexes. Il dort 20 h par jour.',
+  'C\'est pas un speedrun, c\'est un slowrun.',
+  'Ça, un ninja ? J\'ai cru voir une plante qui bouge.',
+  'Ton katana du Hokage est arrivé ? Non ? Comme toi.',
+  'Les potichats que tu libères demandent à retourner en cage.',
+  'Tu joues avec les pieds ? Ça expliquerait les claquettes.',
+  'Un jour, tu finiras un étage. Pas aujourd\'hui. Mais un jour.',
+  'Même la Narudjette se battait mieux. Et elle avait une perruque.',
+  'Je compte tes ratés. Il me faut une calculatrice.',
+  'Fiston, c\'est « on y va ». Pas « on y va peut-être ».',
+  'Si les trolls avaient un chat, ils écriraient « !facile ».',
+  'Respire. Vise. Rate. Classique.',
 ];
 function julienPique() {
   const c = [];
@@ -535,7 +563,7 @@ function julienPique() {
   if (P.hp <= 2) c.push('T\'as autant de vie que ton tel a de batterie.');
   if (P.weapon === 'terminal' && P.coins === 0) c.push('Tu tires à crédit ? Même Zato a honte.');
   if (P.weapon === 'shuriken' && floorIdx > 0) c.push('Toujours le shuriken de base ? Fiston…');
-  return c.length && Math.random() < 0.35 ? pick(c) : pick(JULIEN_PIQUES);
+  return c.length && Math.random() < 0.35 ? pick(c) : deal(JULIEN_PIQUES);
 }
 function julienTaunt(a, dt) {
   if (a.name !== 'Julien') return;
@@ -858,7 +886,7 @@ function newPlayer() {
 function startGame() {
   P = newPlayer();
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
-  potiQueue = shuffle([...POTICHATS]); zatoPool = []; zatoBeaten = false; propHinted = new Set();
+  potiQueue = shuffle([...POTICHATS]); zatoBeaten = false; propHinted = new Set();
   levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
@@ -2014,7 +2042,7 @@ const LOU = {
     'Première demande, premier blanc gênant. Je coche les deux dans le carnet.',
     'Tu hésites ? Première fois que je te vois réfléchir aussi longtemps. Je note.',
     'Si tu dis oui, tu choisis le jeu du prochain Nalou. Même s\'il y a des falaises.',
-    'Lolaptite surveille. Si tu me fais pleurer, elle te bannit. Du serveur et du mariage.',
+    'Lolaptite surveille. Si tu dis « Non », elle te bannit. Du serveur et du mariage.',
     'J\'ai demandé à la Naroue. Elle est tombée sur « 200 pompes ». J\'ai décidé que ça voulait dire oui.',
     'Le chat a lancé un pari : 87 % pour « oui ». Les 13 % restants, c\'est Julien sur 13 comptes.',
     'Tu fais ta tête de quand ton PC en carton démarre. Ça ne me rassure pas.',
@@ -2034,34 +2062,37 @@ const LOU = {
     ['N:Bon… d\'accord.', '« Bon… d\'accord » ?! La plus belle déclaration de l\'histoire du stream.', 'Je la clippe.'],
     ['Il a dit oui !', 'Lolaptite, tu peux débannir tout le monde ? C\'est jour de fête.', '…Elle a dit non. Elle reste énervée. Même aujourd\'hui.'],
     ['Première bague au doigt !', 'Elle est un peu grande.', 'Normal, c\'est Zato qui l\'a vendue. Taille unique, prix unique, regret unique.'],
-    ['Je vais pleurer.', 'Non, je ne pleure pas, c\'est le lag.', '…Bon si, je pleure. Premières larmes en live. Clippez pas.'],
+    ['OUI !', 'Vite, quelqu\'un prévient Zato : il me faut une deuxième bague.', 'N:Pourquoi une deuxième ?', 'Une pour ton doigt. L\'autre pour quand tu auras perdu la première.'],
     ['OUI !', 'Kyubi et Biscuit seront garçons d\'honneur.', 'Biscuit dormira pendant la cérémonie. C\'est déjà acté.'],
     ['C\'est un oui ?', 'C\'EST UN OUI !', 'Julien, tu me dois 50 Narouuuz. Et des excuses. Surtout des excuses.'],
     ['N:Oui. Mais je serai sûrement en retard au mariage.', 'Je sais.', 'J\'ai mis la cérémonie 45 minutes plus tôt sur ton invitation.'],
   ],
   // refus : jamais de séparation ni d'« ex », pas de mièvrerie non plus : des vannes positives (c'est un vrai couple)
   no: [ // les poubelles : la tâche ménagère attitrée de Naru (il doit quitter la salle de toute façon)
+    ['Pas aujourd\'hui ? Pas de souci.', 'Je vais attendre.', 'Je suis très douée pour attendre. J\'ai vu tous tes débuts de live.'],
+    ['N:Je peux réfléchir ?', 'Bien sûr.', 'J\'ai apporté un calendrier. Et un sablier. Et des chips.'],
+    ['D\'accord. Je m\'installe.', 'Préviens-moi quand ce sera « aujourd\'hui ».', 'Je ne bouge pas. Enfin si : pour retourner le sablier.'],
     ['Ah. D\'accord.', 'N\'oublie pas de sortir les poubelles en partant.'],
     ['Pas aujourd\'hui ? D\'accord.', 'Par contre, en sortant de la salle, tu prends les poubelles.', 'C\'est ta tâche attitrée. Bague ou pas bague.'],
     ['Pas aujourd\'hui ?', 'Normal, t\'es déjà en retard sur tout le reste.', 'On le mettra dans le planning. Entre deux plantes.'],
     ['Ok !', 'Le chat avait parié sur « oui ». Julien vient de gagner 200 points de chaîne.', 'Il va être insupportable. Merci beaucoup.'],
     ['N:Je finis le live d\'abord.', 'Évidemment. Nindô n°6 : on ne rush pas.', 'Même les demandes en mariage.'],
-    ['Bon.', 'J\'avais la bague, le discours et une robe spéciale donjon.', 'Je garde tout pour une autre run.'],
+    ['Pas de souci !', 'J\'avais la bague, le discours et une robe spéciale donjon.', 'Je recycle tout pour la prochaine run. Même le discours.'],
     ['Pas maintenant ? Logique.', 'Tu te balades encore avec le shuriken de base.', 'On en reparle quand tu auras une arme légendaire.'],
     ['N:On en parle à la maison ?', 'Ça marche, je le note.', 'Juste après « sortir les poubelles » et « retrouver le chargeur ».'],
     ['D\'accord.', 'Carnet des prems : « première demande refusée par un ninja en retard ».', 'Ça fera une super anecdote au BFO.'],
-    ['Pas grave.', 'J\'avais surtout envie de voir ta tête.', 'Elle valait le coup. Le chat l\'a déjà clippée.'],
+    ['Aucun souci.', 'J\'avais surtout envie de voir ta tête.', 'Elle valait le coup. Le chat l\'a déjà clippée.'],
     ['Ok, ok.', 'La bague retourne dans ma poche.', 'Zato me reprend la boîte pour 2 Narouuuz. Ça rembourse le papier cadeau.'],
     ['N:Tu m\'as pris de court, là.', 'C\'était le but.', 'Première fois que je vois Naru sans réponse. Je l\'encadre.'],
   ],
   afterYes: [
     'On fera le vin d\'honneur au BFO.',
-    'Je change mon pseudo en « Lou Prems Narudjo ». C\'est fait.',
+    'Je t\'ai inscrit à un cours de danse pour le mariage. Il commence à 20 h. Donc pour toi, 20 h 45.',
     'Tu m\'appelles « ma chérie » devant le chat ? Non ? Plus tard.',
     'Lolaptite sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.',
     'Liste de mariage : chez Zato. J\'ai négocié -0 %.',
     'Lune de miel à Âtrebois. Il paraît que ça dure 22 minutes.',
-    'Première bague, premier fiancé. Le carnet des prems déborde.',
+    'Le gâteau aura six étages. Un par heure de retard que tu auras le jour J.',
     'Premier mariage en direct sur la chaîne. Et sûrement le premier en retard.',
     'Le chat a déjà proposé 14 prénoms pour notre futur chat. Tous des variantes de « Croquette ».',
     'Tu pourras admirer une plante pendant la cérémonie. Une seule. Courte.',
@@ -2085,6 +2116,28 @@ const LOU = {
     'Lolaptite voulait bannir quelqu\'un. Elle ne savait pas qui. Elle a banni VinsGecko, par principe.',
     'Le chat réclame un replay de la demande. Moi aussi, pour ta tête.',
     'Carnet des prems mis à jour. Tu y es douze fois. Onze pour des retards.',
+    'Jour 3 de l\'attente. Je tiens bon. Le sablier, un peu moins.',
+    'J\'ai retourné le sablier. Encore. Il commence à avoir le tournis.',
+    'Une araignée s\'est installée sur ma tête. Elle aussi, elle attend.',
+    'Le calendrier me dit « pas aujourd\'hui ». Je lui ai demandé « et demain ? ». Il a ri.',
+    'Aucun souci. J\'ai des chips. Et un deuxième calendrier en réserve.',
+    'J\'ai calculé : au rythme de tes « dans 5 min », on se marie en 2047.',
+    'Je ne bouge pas. Si tu changes d\'avis, je suis là. Dans la poussière, mais là.',
+    'Le chat a lancé un timer « Naru se décide ». Il affiche déjà trois jours.',
+    'Je regarde ma montre. Elle me regarde. On attend toutes les deux.',
+    'Carnet des prems : « première fiancée en attente prolongée ». J\'ai le temps de l\'écrire en calligraphie.',
+    'Zato veut louer ma place d\'attente. 2 Narouuuz la journée.',
+    'Tu sais quoi ? Ton « non », c\'est juste un « oui » en retard. Comme toi.',
+    'L\'araignée a fait un deuxième étage à sa toile. Elle aussi, elle prévoit long.',
+    'Au pire, je repose la question à la prochaine run. Et à celle d\'après. Et à celle d\'après…',
+  ],
+  // pages du calendrier qui s'effeuille après un refus (l'attente infinie)
+  calendar: [
+    'Pas aujourd\'hui', 'Après le live', 'Après le PROCHAIN live', 'Il admire une plante', 'Il a dit « dans 5 min »',
+    'Naroue : 200 pompes d\'abord', 'Le PC en carton redémarre', 'Au BFO, peut-être', 'Il cherche le chargeur',
+    'Quart d\'heure béarnais', 'Il sort les poubelles', '1v1 avec Julien d\'abord', 'Mise à jour de 200 Go',
+    'Chocolatine ou pain au choc ?', 'Nindô n°6 : on ne rush pas', 'Il réfléchit. Encore.', 'Il a dit « on y va »',
+    'Bientôt™', 'Toujours pas', 'Le chat vote encore', 'Il est en retard. Normal.', 'Peut-être demain',
   ],
   // en attendant ta réponse, selon le niveau en cours
   level: {
@@ -2106,7 +2159,7 @@ function louSay(seq) { const l = room.lou; l.queue = seq.slice(); l.cur = null; 
 function louEnter() {
   showBanner('LOU PREMS', '« Première demande en mariage. En direct. Prems ! »', '#ff6b9a', 4);
   chat('première demande en live : PREMS', 'Lou Prems'); chat(pick(['oh non c\'est pas ce que je pense ?', 'il se passe quoi là', 'LES PORTES SONT FERMÉES']));
-  louSay(pick(LOU.intro)); room.lou.t = 1.2;
+  louSay(deal(LOU.intro)); room.lou.t = 1.2;
 }
 function louChoice(pd, yes) {
   const l = room.lou; if (!l || l.choice) return;
@@ -2116,11 +2169,11 @@ function louChoice(pd, yes) {
     burst(cx(P), cy(P), '#ff9ff3', 40, 300); shake = 6; rumble(300, 0.6);
     for (let i = 0; i < 12; i++) particles.push({ x: rand(camX, camX + W), y: rand(-20, 60), vx: rand(-40, 40), vy: rand(80, 200), life: 3, max: 3, col: pick(['#ff6b9a', '#fff', '#ffd93d', '#ff9ff3']), size: 5 });
     showBanner('Fiancés !', `Bague de Lou Prems — Bonus : ${r.bonus.desc}  ·  Malus : ${r.malus.desc}`, '#ff9ff3', 6);
-    louSay(pick(LOU.yes));
+    louSay(deal(LOU.yes));
     chat('FÉLICITATIONS', 'Lolaptite'); chat(pick(['vive les mariés', 'je pleure', 'qui est le témoin ?', 'c\'est de toute beauté']), 'VinsGecko'); chat('je vous fais un prix pour la noce', 'Zato');
   } else {
-    showBanner('Pas aujourd\'hui', 'Lou Prems range la bague. Julien, lui, vient de gagner son pari.', '#ff9ff3', 5);
-    louSay(pick(LOU.no));
+    showBanner('Pas aujourd\'hui', 'Lou Prems sort un calendrier et un sablier. Julien, lui, vient de gagner son pari.', '#ff9ff3', 5);
+    louSay(deal(LOU.no));
     chat(pick(['200 points de chaîne pour moi', 'J\'AI GAGNÉ LE PARI', 'je l\'avais dit', 'merci Naru, gros payout']), 'Julien'); chat(pick(['câlin collectif pour les deux', 'n\'oublie pas les poubelles KEKW']), 'Tonewa2020');
   }
   floatText(cx(P), P.y - 40, 'Portes ouvertes', '#7bed9f', 14);
@@ -2128,26 +2181,88 @@ function louChoice(pd, yes) {
 function updateLou(dt) {
   const l = room.lou; if (!l) return;
   l.t -= dt;
+  if (l.choice === 'no') { // l'attente infinie : le calendrier s'effeuille, les jours défilent de plus en plus vite
+    if (l.day === undefined) { l.day = 1; l.page = LOU.calendar[0]; l.pageT = 3; l.wt = 0; l.pages = []; }
+    l.wt += dt;
+    if ((l.pageT -= dt) <= 0) {
+      l.pages.push({ x: l.x - 66, y: l.y - 76, vx: rand(-60, -20), vy: rand(-40, 0), rot: 0, vr: rand(-4, 4), day: l.day, txt: l.page, life: 2.5 });
+      const d = l.day;
+      l.day += d < 7 ? 1 : d < 30 ? randi(2, 5) : d < 365 ? randi(20, 60) : d < 3000 ? randi(200, 600) : 0;
+      if (d >= 3000) l.day = Infinity;
+      l.page = deal(LOU.calendar); l.pageT = l.day === Infinity ? 6 : 2.6;
+    }
+    for (const p of l.pages) { p.vy += 220 * dt; p.vx *= 0.98; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; }
+    l.pages = l.pages.filter(p => p.life > 0);
+  }
   if (l.t <= 0) {
     if (l.queue.length) { l.cur = l.queue.shift(); l.t = clamp(l.cur.length * 0.065, 2.4, 4.8); }
     else l.cur = null;
   }
   if (!l.cur && !l.queue.length) {
     l.idleT -= dt;
-    if (l.idleT <= 0) louSay([!l.choice && LOU.level[LV().key] && Math.random() < 0.3 ? pick(LOU.level[LV().key]) : pick(l.choice === 'yes' ? LOU.afterYes : l.choice === 'no' ? LOU.afterNo : LOU.wait)]);
+    if (l.idleT <= 0) louSay([!l.choice && LOU.level[LV().key] && Math.random() < 0.3 ? deal(LOU.level[LV().key]) : deal(l.choice === 'yes' ? LOU.afterYes : l.choice === 'no' ? LOU.afterNo : LOU.wait)]);
+  }
+}
+// l'attente infinie après un refus : calendrier qui s'effeuille, sablier qu'on retourne, araignée qui s'installe
+function drawLouWait(l, x, by, hy) {
+  const wt = l.wt || 0;
+  // calendrier sur pied, à gauche de Lou
+  const cx0 = x - 66, cy0 = by - 76;
+  ctx.strokeStyle = '#6d4c41'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx0, cy0 + 40); ctx.lineTo(cx0 - 10, by); ctx.moveTo(cx0, cy0 + 40); ctx.lineTo(cx0 + 10, by); ctx.stroke();
+  const page = (px, py, rot, day, txt, a) => {
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(px, py); ctx.rotate(rot);
+    ctx.fillStyle = '#fffaf0'; ctx.fillRect(-32, -22, 64, 46); ctx.fillStyle = '#e84393'; ctx.fillRect(-32, -22, 64, 11);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(day === Infinity ? 'JOUR ∞' : 'JOUR ' + day, 0, -14);
+    ctx.fillStyle = '#2d3436'; ctx.font = 'bold 7px sans-serif';
+    const words = txt.split(' '); let line = '', ly = -1; const lines = [];
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > 58 && line) { lines.push(line); line = w; } else line = t; }
+    lines.push(line); ly = 6 - (lines.length - 1) * 4.5;
+    for (const s of lines) { ctx.fillText(s, 0, ly); ly += 9; }
+    ctx.restore();
+  };
+  page(cx0, cy0 + 18, 0, l.day, l.page, 1);
+  ctx.fillStyle = '#b2bec3'; for (let i = -24; i <= 24; i += 8) ctx.fillRect(cx0 + i - 1, cy0 - 6, 2, 5); // spirale
+  for (const p of l.pages) page(p.x, p.y + 18, p.rot, p.day, p.txt, Math.min(1, p.life));
+  // sablier posé par terre, retourné toutes les 4 s
+  const hx = x + 28, hy0 = by - 12, ph = wt % 4, flip = ph > 3.6 ? (ph - 3.6) / 0.4 : 0, sand = Math.min(1, ph / 3.6);
+  ctx.save(); ctx.translate(hx, hy0); ctx.rotate(flip * Math.PI);
+  ctx.fillStyle = '#8d6e63'; ctx.fillRect(-8, -13, 16, 3); ctx.fillRect(-8, 10, 16, 3);
+  ctx.strokeStyle = 'rgba(223,230,233,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(6, -10); ctx.lineTo(1, 0); ctx.lineTo(6, 10); ctx.lineTo(-6, 10); ctx.lineTo(-1, 0); ctx.closePath(); ctx.stroke();
+  ctx.fillStyle = '#fdcb6e';
+  const top = (1 - sand) * 9; if (top > 0.5) { ctx.beginPath(); ctx.moveTo(-top * 0.55, -top); ctx.lineTo(top * 0.55, -top); ctx.lineTo(0, 0); ctx.fill(); }
+  const bot = sand * 8; ctx.beginPath(); ctx.moveTo(-5.5, 10); ctx.lineTo(5.5, 10); ctx.lineTo(0, 10 - bot); ctx.fill();
+  if (sand < 1 && !flip) ctx.fillRect(-0.5, 0, 1, 10 - bot);
+  ctx.restore();
+  // toile d'araignée qui grandit sur la tête de Lou, puis l'araignée descend au bout d'un fil
+  const web = Math.min(1, wt / 25);
+  if (web > 0.05) {
+    const wx = x + 8, wy = hy - 10, R = 14 * web;
+    ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.35 * web})`; ctx.lineWidth = 0.8; ctx.beginPath();
+    for (let k = 0; k < 5; k++) { const a = -Math.PI * 0.95 + k * Math.PI * 0.24; ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * R, wy + Math.sin(a) * R); }
+    for (let r = 4; r <= R; r += 4) { ctx.moveTo(wx + Math.cos(-Math.PI * 0.95) * r, wy + Math.sin(-Math.PI * 0.95) * r); ctx.arc(wx, wy, r, -Math.PI * 0.95, -Math.PI * 0.95 + Math.PI * 0.96); }
+    ctx.stroke();
+    if (wt > 12) {
+      const sy = wy + 6 + Math.min(1, (wt - 12) / 4) * 16 + Math.sin(time * 2) * 2;
+      ctx.beginPath(); ctx.moveTo(wx + 10, wy - 2); ctx.lineTo(wx + 10, sy); ctx.stroke();
+      ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.arc(wx + 10, sy + 2, 2.6, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 0.8; ctx.beginPath();
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { ctx.moveTo(wx + 10, sy + 2); ctx.lineTo(wx + 10 + s * 4.5, sy - 1 + k * 2.5); }
+      ctx.stroke();
+    }
   }
 }
 function drawLou(l) {
   const x = l.x, by = l.y, sad = false, happy = true, skin = '#f3c9a8'; // même après un « pas aujourd'hui », Lou sourit
   const bob = l.choice === 'yes' ? Math.abs(Math.sin(time * 6)) * 4 : Math.sin(time * 2) * 1;
   const hy = by - 56 - bob; // centre de la tête
+  const waiting = l.choice === 'no', tap = waiting ? Math.max(0, Math.sin(time * 7)) * 3 : 0, watch = waiting && (l.wt || 0) % 5 > 3.8;
   ctx.save();
   // cheveux longs (derrière) : châtain en haut, blond aux pointes
   const hg = ctx.createLinearGradient(0, hy - 14, 0, hy + 34);
   hg.addColorStop(0, '#7a4b2a'); hg.addColorStop(0.55, '#a8743f'); hg.addColorStop(1, '#e2b877');
   ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(x, hy + 2, 15, 15, 0, Math.PI, 0); ctx.lineTo(x + 15, hy + 32); ctx.quadraticCurveTo(x + 8, hy + 36, x + 4, hy + 30); ctx.lineTo(x - 4, hy + 30); ctx.quadraticCurveTo(x - 8, hy + 36, x - 15, hy + 32); ctx.closePath(); ctx.fill();
   // jambes (jean) et débardeur magenta
-  ctx.fillStyle = '#3d4a6b'; ctx.fillRect(x - 9, by - 22 - bob, 8, 22 + bob); ctx.fillRect(x + 1, by - 22 - bob, 8, 22 + bob);
+  ctx.fillStyle = '#3d4a6b'; ctx.fillRect(x - 9, by - 22 - bob, 8, 22 + bob); ctx.fillRect(x + 1, by - 22 - bob - tap, 8, 22 + bob); // pied qui tape d'impatience pendant l'attente
   ctx.fillStyle = '#a8307a'; ctx.beginPath(); ctx.roundRect(x - 10, hy + 12, 20, 24, 4); ctx.fill();
   ctx.fillStyle = skin; ctx.fillRect(x - 5, hy + 9, 10, 5); // cou / décolleté
   ctx.fillStyle = '#a8307a'; ctx.fillRect(x - 8, hy + 10, 3, 4); ctx.fillRect(x + 5, hy + 10, 3, 4); // bretelles
@@ -2155,10 +2270,12 @@ function drawLou(l) {
   ctx.strokeStyle = skin; ctx.lineWidth = 5; ctx.lineCap = 'round';
   const wave = happy ? Math.sin(time * (l.choice === 'yes' ? 9 : 4)) * 0.35 : 0;
   ctx.beginPath(); ctx.moveTo(x - 9, hy + 15);
-  if (happy) { const ex = x - 18, ey = hy + 4; ctx.lineTo(ex, ey); ctx.lineTo(ex - 6 + Math.sin(wave) * 8, ey - 14); }
+  if (happy && !waiting) { const ex = x - 18, ey = hy + 4; ctx.lineTo(ex, ey); ctx.lineTo(ex - 6 + Math.sin(wave) * 8, ey - 14); }
   else ctx.lineTo(x - 12, hy + 36);
   ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + 9, hy + 15); ctx.lineTo(x + 12, hy + 36); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 9, hy + 15);
+  if (watch) { ctx.lineTo(x + 17, hy + 26); ctx.lineTo(x + 8, hy + 14); ctx.stroke(); ctx.fillStyle = '#dfe6e9'; ctx.beginPath(); ctx.arc(x + 11, hy + 18, 2.6, 0, 7); ctx.fill(); } // coup d'œil à la montre
+  else { ctx.lineTo(x + 12, hy + 36); ctx.stroke(); }
   // tête
   ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(x, hy, 11, 0, 7); ctx.fill();
   // mèches devant, raie sur le côté
@@ -2173,6 +2290,7 @@ function drawLou(l) {
   else { ctx.beginPath(); ctx.arc(x, hy + 8, 3.5, Math.PI + 0.4, -0.4); ctx.stroke(); ctx.fillStyle = '#74b9ff'; ctx.beginPath(); ctx.ellipse(x - 5, hy + 3 + (time * 18) % 10, 1.6, 2.6, 0, 0, 7); ctx.fill(); }
   if (l.choice === 'yes') for (let i = 0; i < 3; i++) { const a = time * 2 + i * 2.1; ctx.fillStyle = '#ff6b9a'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', x + Math.cos(a) * 28, hy - 12 + Math.sin(a) * 10); }
   ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lou Prems', x, hy - 30);
+  if (waiting) drawLouWait(l, x, by, hy);
   ctx.restore();
   if (l.cur && l.cur.startsWith('N:')) drawSpeech(cx(P), P.y - 22, l.cur.slice(2), '#ffe3c2'); // réplique de Naru
   else if (l.cur) drawSpeech(x, hy - 38, l.cur, '#ffe3f1');
@@ -3745,7 +3863,7 @@ function bossZato(e, dt, F) {
         for (let i = 0; i < n; i++) { const tt = 0.8 + i * 0.14; ebullets.push({ x: ex, y: e.y + 10, vx: (px - ex) / tt + rand(-70, 70), vy: -460 + rand(-60, 40), r: 10, kind: 'tag', txt: pick(['14 298 ¤', '20 ¤', '-0 %', 'PROMO', '+200 %']), life: 4, g: 900, rot: 0 }); }
         e.say = pick(['Le Juste Prix !', 'Tout doit partir !', 'Prix d\'ami !']); e.sayLife = 1.3; e.t = rage ? 1 : 1.4;
       } else if (r < 0.55) { // blague ratée : lente, mais elle te suit
-        for (let i = 0; i < (rage ? 2 : 1); i++) ebullets.push({ x: ex + i * 30, y: e.y - 10, vx: 0, vy: -40, r: 14, kind: 'joke', txt: pick(ZATO.fight), life: 5, g: 0, rot: 0 });
+        for (let i = 0; i < (rage ? 2 : 1); i++) ebullets.push({ x: ex + i * 30, y: e.y - 10, vx: 0, vy: -40, r: 14, kind: 'joke', txt: deal(ZATO.fight), life: 5, g: 0, rot: 0 });
         e.say = 'Tu la connais, celle-là ?'; e.sayLife = 1.3; e.t = rage ? 1.3 : 1.8;
       } else if (r < 0.8) { // soldes : pluie de pièces
         const n = rage ? 12 : 8;
@@ -4176,8 +4294,8 @@ function update(dt) {
     if (pd.item === 'bague') { if (interact) louChoice(pd, true); else if (hit('KeyR')) louChoice(pd, false); continue; }
     if ((pd.price === 0 && !WEAPONS[pd.item]) || interact) {
       if (pd.item === 'bibite' && P.bibites >= bibMax()) { if (interact) floatText(cx(pd), pd.y - 30, `Déjà ${bibMax()} Bibiffles (le maximum)`, '#ff6bcb', 12); continue; }
-      if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([pick(zatoLines('broke'))]); } continue; }
-      if (pd.price > 0 && room.npc) zatoSay([pick(zatoLines('buy'))]);
+      if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([deal(zatoLines('broke'))]); } continue; }
+      if (pd.price > 0 && room.npc) zatoSay([deal(zatoLines('buy'))]);
       P.coins -= pd.price; pd.price = 0;
       takePedestal(pd);
     }

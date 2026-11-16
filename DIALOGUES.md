@@ -9,16 +9,16 @@ Chaque réplique a un numéro (ex. `Z-A03`, `L-O05`, `J-P12`) pour pouvoir la ci
 ### Accueil (Zato pas encore battu)
 _Bulle en entrant dans la boutique._
 
-- **Z-A01** 🆕 Bienvenue chez Zato ! Satisfait ou… non. Juste « ou ».
-- **Z-A02** 🆕 Ah, Naru ! Tu tombes bien, je viens d'augmenter les prix. Hasard total.
-- **Z-A03** 🆕 Entre ! Ici, les prix sont barrés. Puis réécrits au-dessus. Plus haut.
-- **Z-A04** 🆕 Bienvenue ! Les petits prix sont au rayon du fond. Le rayon du fond n'existe pas.
-- **Z-A05** 🆕 Tiens, un client ! Attends, je mets mon tablier. Et mon sourire de vendeur.
-- **Z-A06** 🆕 Bienvenue chez Zato, partenaire officiel de rien du tout.
-- **Z-A07** 🆕 Tu veux l'accueil version courte ou version longue ? La longue est payante.
-- **Z-A08** 🆕 Le paillasson dit « Bienvenue ». Moi je dis « Bonjour, ça fera 2 Narouuuz ».
-- **Z-A09** 🆕 Bienvenue ! J'ai une blague pour toi. Elle est en rayon, comme tout le reste.
-- **Z-A10** 🆕 Oh ! Un potichat… Ah non, c'est toi. Bienvenue quand même.
+- **Z-A01** Bienvenue chez Zato ! Satisfait ou… non. Juste « ou ».
+- **Z-A02** Ah, Naru ! Tu tombes bien, je viens d'augmenter les prix. Hasard total.
+- **Z-A03** Entre ! Ici, les prix sont barrés. Puis réécrits au-dessus. Plus haut.
+- **Z-A04** Bienvenue ! Les petits prix sont au rayon du fond. Le rayon du fond n'existe pas.
+- **Z-A05** Tiens, un client ! Attends, je mets mon tablier. Et mon sourire de vendeur.
+- **Z-A06** Bienvenue chez Zato, partenaire officiel de rien du tout.
+- **Z-A07** Tu veux l'accueil version courte ou version longue ? La longue est payante.
+- **Z-A08** Le paillasson dit « Bienvenue ». Moi je dis « Bonjour, ça fera 2 Narouuuz ».
+- **Z-A09** Bienvenue ! J'ai une blague pour toi. Elle est en rayon, comme tout le reste.
+- **Z-A10** Oh ! Un potichat… Ah non, c'est toi. Bienvenue quand même.
 - **Z-A11** Bienvenue chez Zato ! Ici tout est garanti. Sauf ce qui ne l'est pas.
 - **Z-A12** Ah, Naru ! Je t'attendais… depuis 45 minutes. Comme d'hab.
 - **Z-A13** Entre, entre ! Les prix sont fixes. Enfin, fixes… ça dépend de ta tête.
@@ -387,10 +387,10 @@ _En parlant à Zato (touche d'interaction)._
 
 ### Accueil
 
-- **Z-VA01** 🆕 Ah… Naru. Entre. J'ai rangé les étiquettes rouges : elles me rappelaient ma défaite.
-- **Z-VA02** 🆕 Bienvenue chez Zato, version low-cost. Comme mon moral.
-- **Z-VA03** 🆕 Entre, mon bourreau préféré. Tout est à moitié prix, même mes blagues.
-- **Z-VA04** 🆕 Ah, toi. Je t'ai déroulé le tapis rouge. Il est d'occasion. Comme ma dignité.
+- **Z-VA01** Ah… Naru. Entre. J'ai rangé les étiquettes rouges : elles me rappelaient ma défaite.
+- **Z-VA02** Bienvenue chez Zato, version low-cost. Comme mon moral.
+- **Z-VA03** Entre, mon bourreau préféré. Tout est à moitié prix, même mes blagues.
+- **Z-VA04** Ah, toi. Je t'ai déroulé le tapis rouge. Il est d'occasion. Comme ma dignité.
 - **Z-VA05** Ah… c'est toi. Bienvenue. Moins 50 %, comme convenu. Sous la contrainte.
 - **Z-VA06** Le client qui m'a battu ! Entre. Achète. Et ne raconte rien à Julien.
 - **Z-VA07** Prix cassés. Comme mon moral.
@@ -518,35 +518,35 @@ _En parlant à Zato (touche d'interaction)._
 ### Phrases d'ouverture
 _Une séquence tirée au sort en entrant dans la salle._
 
-- **L-I01** 🆕
+- **L-I01**
   - Naru ! Tu es là ! Première fois que tu arrives avant la fin du live.
   - Je note ça dans le carnet des prems.
   - Et tant qu'on y est : tu prends la bague ?
-- **L-I02** 🆕
+- **L-I02**
   - Attention, question importante.
   - Non, ce n'est pas « chocolatine ou pain au chocolat ».
   - C'est encore plus important. Tu prends la bague ?
-- **L-I03** 🆕
+- **L-I03**
   - J'ai demandé conseil au chat pour faire ma demande.
   - VinsGecko m'a proposé une figurine. Julien m'a dit « 1v1 ».
   - J'ai pris une bague. Tu la prends ?
-- **L-I04** 🆕
+- **L-I04**
   - **Naru :** Lou ? Qu'est-ce que tu fais dans un donjon ?
   - Première fois que je visite un donjon. Il fallait marquer le coup.
   - Prends la bague, qu'on ressorte vite. Il y a des trolls partout.
-- **L-I05** 🆕
+- **L-I05**
   - J'ai fermé les portes à clé. Lolaptite surveille la sortie.
   - Ce n'est pas une prise d'otage, c'est une demande.
   - Bon. Un peu les deux. Tu prends la bague ?
-- **L-I06** 🆕
+- **L-I06**
   - Le chat m'a dit que c'était le bon moment.
   - Le chat dit ça pour tout.
   - Mais pour une fois, je l'écoute. Tu prends la bague ?
-- **L-I07** 🆕
+- **L-I07**
   - Naru, j'ai une annonce.
   - Non, je ne lance pas de Naroue.
   - Quoique… Prends la bague, et je te promets zéro malus. Enfin, presque.
-- **L-I08** 🆕
+- **L-I08**
   - Tu passes tes journées à attraper des potichats.
   - Aujourd'hui, c'est toi qui te fais attraper.
   - Prends la bague. Résister ne sert à rien.
@@ -615,7 +615,7 @@ _Une séquence tirée au sort en entrant dans la salle._
 - **L-W12** Première demande, premier blanc gênant. Je coche les deux dans le carnet.
 - **L-W13** Tu hésites ? Première fois que je te vois réfléchir aussi longtemps. Je note.
 - **L-W14** Si tu dis oui, tu choisis le jeu du prochain Nalou. Même s'il y a des falaises.
-- **L-W15** Lolaptite surveille. Si tu me fais pleurer, elle te bannit. Du serveur et du mariage.
+- **L-W15** Lolaptite surveille. Si tu dis « Non », elle te bannit. Du serveur et du mariage.
 - **L-W16** J'ai demandé à la Naroue. Elle est tombée sur « 200 pompes ». J'ai décidé que ça voulait dire oui.
 - **L-W17** Le chat a lancé un pari : 87 % pour « oui ». Les 13 % restants, c'est Julien sur 13 comptes.
 - **L-W18** Tu fais ta tête de quand ton PC en carton démarre. Ça ne me rassure pas.
@@ -660,9 +660,10 @@ _Une séquence tirée au sort en entrant dans la salle._
   - Elle est un peu grande.
   - Normal, c'est Zato qui l'a vendue. Taille unique, prix unique, regret unique.
 - **L-Y09**
-  - Je vais pleurer.
-  - Non, je ne pleure pas, c'est le lag.
-  - …Bon si, je pleure. Premières larmes en live. Clippez pas.
+  - OUI !
+  - Vite, quelqu'un prévient Zato : il me faut une deuxième bague.
+  - **Naru :** Pourquoi une deuxième ?
+  - Une pour ton doigt. L'autre pour quand tu auras perdu la première.
 - **L-Y10**
   - OUI !
   - Kyubi et Biscuit seront garçons d'honneur.
@@ -678,50 +679,62 @@ _Une séquence tirée au sort en entrant dans la salle._
 
 ### Tu refuses
 
-- **L-O01**
+- **L-O01** 🆕
+  - Pas aujourd'hui ? Pas de souci.
+  - Je vais attendre.
+  - Je suis très douée pour attendre. J'ai vu tous tes débuts de live.
+- **L-O02** 🆕
+  - **Naru :** Je peux réfléchir ?
+  - Bien sûr.
+  - J'ai apporté un calendrier. Et un sablier. Et des chips.
+- **L-O03** 🆕
+  - D'accord. Je m'installe.
+  - Préviens-moi quand ce sera « aujourd'hui ».
+  - Je ne bouge pas. Enfin si : pour retourner le sablier.
+- **L-O04**
   - Ah. D'accord.
   - N'oublie pas de sortir les poubelles en partant.
-- **L-O02**
+- **L-O05**
   - Pas aujourd'hui ? D'accord.
   - Par contre, en sortant de la salle, tu prends les poubelles.
   - C'est ta tâche attitrée. Bague ou pas bague.
-- **L-O03**
+- **L-O06**
   - Pas aujourd'hui ?
   - Normal, t'es déjà en retard sur tout le reste.
   - On le mettra dans le planning. Entre deux plantes.
-- **L-O04**
+- **L-O07**
   - Ok !
   - Le chat avait parié sur « oui ». Julien vient de gagner 200 points de chaîne.
   - Il va être insupportable. Merci beaucoup.
-- **L-O05**
+- **L-O08**
   - **Naru :** Je finis le live d'abord.
   - Évidemment. Nindô n°6 : on ne rush pas.
   - Même les demandes en mariage.
-- **L-O06**
-  - Bon.
+- **L-O09**
+  - Pas de souci !
   - J'avais la bague, le discours et une robe spéciale donjon.
-  - Je garde tout pour une autre run.
-- **L-O07**
+  - Je recycle tout pour la prochaine run. Même le discours.
+- **L-O10**
   - Pas maintenant ? Logique.
   - Tu te balades encore avec le shuriken de base.
   - On en reparle quand tu auras une arme légendaire.
-- **L-O08**
+- **L-O11**
   - **Naru :** On en parle à la maison ?
   - Ça marche, je le note.
   - Juste après « sortir les poubelles » et « retrouver le chargeur ».
-- **L-O09**
+- **L-O12**
   - D'accord.
   - Carnet des prems : « première demande refusée par un ninja en retard ».
   - Ça fera une super anecdote au BFO.
-- **L-O10**
-  - Pas grave.
+- **L-O13**
+  - Aucun souci.
   - J'avais surtout envie de voir ta tête.
   - Elle valait le coup. Le chat l'a déjà clippée.
-- **L-O11**
+- **L-O14**
   - Ok, ok.
   - La bague retourne dans ma poche.
   - Zato me reprend la boîte pour 2 Narouuuz. Ça rembourse le papier cadeau.
-- **L-O12**
+- **L-O15**
   - **Naru :** Tu m'as pris de court, là.
   - C'était le but.
   - Première fois que je vois Naru sans réponse. Je l'encadre.
@@ -729,12 +742,12 @@ _Une séquence tirée au sort en entrant dans la salle._
 ### Ensuite, si tu as dit oui
 
 - **L-AY01** On fera le vin d'honneur au BFO.
-- **L-AY02** Je change mon pseudo en « Lou Prems Narudjo ». C'est fait.
+- **L-AY02** Je t'ai inscrit à un cours de danse pour le mariage. Il commence à 20 h. Donc pour toi, 20 h 45.
 - **L-AY03** Tu m'appelles « ma chérie » devant le chat ? Non ? Plus tard.
 - **L-AY04** Lolaptite sera témoin. Elle a accepté. Elle était énervée, mais elle a accepté.
 - **L-AY05** Liste de mariage : chez Zato. J'ai négocié -0 %.
 - **L-AY06** Lune de miel à Âtrebois. Il paraît que ça dure 22 minutes.
-- **L-AY07** Première bague, premier fiancé. Le carnet des prems déborde.
+- **L-AY07** Le gâteau aura six étages. Un par heure de retard que tu auras le jour J.
 - **L-AY08** Premier mariage en direct sur la chaîne. Et sûrement le premier en retard.
 - **L-AY09** Le chat a déjà proposé 14 prénoms pour notre futur chat. Tous des variantes de « Croquette ».
 - **L-AY10** Tu pourras admirer une plante pendant la cérémonie. Une seule. Courte.
@@ -759,6 +772,46 @@ _Une séquence tirée au sort en entrant dans la salle._
 - **L-AO12** Lolaptite voulait bannir quelqu'un. Elle ne savait pas qui. Elle a banni VinsGecko, par principe.
 - **L-AO13** Le chat réclame un replay de la demande. Moi aussi, pour ta tête.
 - **L-AO14** Carnet des prems mis à jour. Tu y es douze fois. Onze pour des retards.
+- **L-AO15** 🆕 Jour 3 de l'attente. Je tiens bon. Le sablier, un peu moins.
+- **L-AO16** 🆕 J'ai retourné le sablier. Encore. Il commence à avoir le tournis.
+- **L-AO17** 🆕 Une araignée s'est installée sur ma tête. Elle aussi, elle attend.
+- **L-AO18** 🆕 Le calendrier me dit « pas aujourd'hui ». Je lui ai demandé « et demain ? ». Il a ri.
+- **L-AO19** 🆕 Aucun souci. J'ai des chips. Et un deuxième calendrier en réserve.
+- **L-AO20** 🆕 J'ai calculé : au rythme de tes « dans 5 min », on se marie en 2047.
+- **L-AO21** 🆕 Je ne bouge pas. Si tu changes d'avis, je suis là. Dans la poussière, mais là.
+- **L-AO22** 🆕 Le chat a lancé un timer « Naru se décide ». Il affiche déjà trois jours.
+- **L-AO23** 🆕 Je regarde ma montre. Elle me regarde. On attend toutes les deux.
+- **L-AO24** 🆕 Carnet des prems : « première fiancée en attente prolongée ». J'ai le temps de l'écrire en calligraphie.
+- **L-AO25** 🆕 Zato veut louer ma place d'attente. 2 Narouuuz la journée.
+- **L-AO26** 🆕 Tu sais quoi ? Ton « non », c'est juste un « oui » en retard. Comme toi.
+- **L-AO27** 🆕 L'araignée a fait un deuxième étage à sa toile. Elle aussi, elle prévoit long.
+- **L-AO28** 🆕 Au pire, je repose la question à la prochaine run. Et à celle d'après. Et à celle d'après…
+
+### Pages du calendrier (attente infinie après un refus)
+_Une page s'arrache toutes les 2,6 s ; les jours défilent de plus en plus vite, jusqu'à JOUR ∞._
+
+- **L-K01** 🆕 Pas aujourd'hui
+- **L-K02** 🆕 Après le live
+- **L-K03** 🆕 Après le PROCHAIN live
+- **L-K04** 🆕 Il admire une plante
+- **L-K05** 🆕 Il a dit « dans 5 min »
+- **L-K06** 🆕 Naroue : 200 pompes d'abord
+- **L-K07** 🆕 Le PC en carton redémarre
+- **L-K08** 🆕 Au BFO, peut-être
+- **L-K09** 🆕 Il cherche le chargeur
+- **L-K10** 🆕 Quart d'heure béarnais
+- **L-K11** 🆕 Il sort les poubelles
+- **L-K12** 🆕 1v1 avec Julien d'abord
+- **L-K13** 🆕 Mise à jour de 200 Go
+- **L-K14** 🆕 Chocolatine ou pain au choc ?
+- **L-K15** 🆕 Nindô n°6 : on ne rush pas
+- **L-K16** 🆕 Il réfléchit. Encore.
+- **L-K17** 🆕 Il a dit « on y va »
+- **L-K18** 🆕 Bientôt™
+- **L-K19** 🆕 Toujours pas
+- **L-K20** 🆕 Le chat vote encore
+- **L-K21** 🆕 Il est en retard. Normal.
+- **L-K22** 🆕 Peut-être demain
 
 ### Clins d'œil selon le niveau
 
@@ -823,6 +876,30 @@ _Une pique toutes les 35 à 60 s (la première 18 à 28 s après sa libération)
 - **J-P27** Plus lent que le téléchargement de GTA 6.
 - **J-P28** On t'attendait. Comme d'hab. Comme toujours.
 - **J-P29** « J'arrive dans 5 min. » Fiston, ça fait 2 mois.
+- **J-P30** 🆕 Tu vises les trolls ou tu leur fais coucou ?
+- **J-P31** 🆕 Même Biscuit fait plus de dégâts. Et il dort.
+- **J-P32** 🆕 Pain au chocolat. Voilà. Maintenant t'es énervé ET nul.
+- **J-P33** 🆕 200 pompes ? Fais-en 400, t'en as besoin.
+- **J-P34** 🆕 Fiston, le dash, c'est pour esquiver. Pas pour décorer.
+- **J-P35** 🆕 Le BFO commence à 20 h. Toi, tu commences quand ?
+- **J-P36** 🆕 Tu sautes comme un dodo d'Ark.
+- **J-P37** 🆕 Lou t'a fait sa demande ? Elle a du courage. Beaucoup.
+- **J-P38** 🆕 Je t'ai vu rater ce saut. Le chat aussi. Le clip aussi.
+- **J-P39** 🆕 Ton aim, c'est la Naroue : on sait jamais où ça tombe.
+- **J-P40** 🆕 Un conseil : arrête. Voilà, gratuit. Pas comme chez Zato.
+- **J-P41** 🆕 Je te laisse le troll de droite. Le facile. Si t'y arrives.
+- **J-P42** 🆕 Même Kyubi a plus de réflexes. Il dort 20 h par jour.
+- **J-P43** 🆕 C'est pas un speedrun, c'est un slowrun.
+- **J-P44** 🆕 Ça, un ninja ? J'ai cru voir une plante qui bouge.
+- **J-P45** 🆕 Ton katana du Hokage est arrivé ? Non ? Comme toi.
+- **J-P46** 🆕 Les potichats que tu libères demandent à retourner en cage.
+- **J-P47** 🆕 Tu joues avec les pieds ? Ça expliquerait les claquettes.
+- **J-P48** 🆕 Un jour, tu finiras un étage. Pas aujourd'hui. Mais un jour.
+- **J-P49** 🆕 Même la Narudjette se battait mieux. Et elle avait une perruque.
+- **J-P50** 🆕 Je compte tes ratés. Il me faut une calculatrice.
+- **J-P51** 🆕 Fiston, c'est « on y va ». Pas « on y va peut-être ».
+- **J-P52** 🆕 Si les trolls avaient un chat, ils écriraient « !facile ».
+- **J-P53** 🆕 Respire. Vise. Rate. Classique.
 
 ### Piques selon la situation
 _Quand une situation s'applique, 35 % de chances qu'il en choisisse une._
