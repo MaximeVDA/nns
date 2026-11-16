@@ -1171,7 +1171,7 @@ function updateSprings(dt) {
   }
 }
 // ---------- LA BIBIFFLE DE BIBITE : grenade rare et consommable (3 au plus) ----------
-// Lancée vers la souris (clic droit), le stick droit ou la direction du dernier tir. Elle rebondit, explose au contact
+// Lancée en cloche du côté où Naru regarde (trajectoire fixe, la visée ne compte pas). Elle rebondit, explose au contact
 // d'un troll ou au bout de 1,2 s : gros dégâts de zone, recul, et jamais de dégâts pour Naru.
 let bombs = [];
 function bibiteIntro() { // la première fois qu'on en ramasse une : à quoi ça sert
@@ -1181,11 +1181,9 @@ function bibiteIntro() { // la première fois qu'on en ramasse une : à quoi ça
 }
 function throwBibite() {
   P.bibites--; P.bibiteCd = 0.35;
-  let dx, dy;
-  if (inputMode === 'kb') { const ax = mouse.x + camX - cx(P), ay = mouse.y - (P.y + 10), m = Math.hypot(ax, ay) || 1; dx = ax / m; dy = ay / m; }
-  else { const a = padAim || P.shootDir || { x: P.facing, y: 0 }; dx = a.x; dy = a.y; }
-  if (Math.abs(dx) > 0.2) P.facing = Math.sign(dx);
-  bombs.push({ x: cx(P) + dx * 12, y: P.y + 10, vx: dx * 460 + P.vx * 0.3, vy: dy * 460 - 220, r: 8, fuse: 1.2, bounces: 0, rot: 0 });
+  // trajectoire fixe : en cloche, du côté où Naru regarde (ni la souris, ni le stick, ni les flèches ne la changent)
+  const dx = P.facing || 1;
+  bombs.push({ x: cx(P) + dx * 12, y: P.y + 10, vx: dx * 330, vy: -520, r: 8, fuse: 1.2, bounces: 0, rot: 0 });
   floatText(cx(P), P.y - 24, pick(['BIBIFFLE !', 'Tiens, une bibiffle', 'De la part de Bibite']), '#ff6bcb', 13);
   if (Math.random() < 0.4) chat(pick(['LA BIBIFFLE', 'qu\'est-ce que c\'est que ce truc', 'Bibite valide', 'ça va péter']));
 }
