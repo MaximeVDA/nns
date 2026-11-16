@@ -41,7 +41,7 @@ La manette est détectée dès qu'on appuie sur un de ses boutons (Chrome, Edge,
 | Source | Ce qu'elle donne |
 |---|---|
 | Salle au trésor / boutique de Zato | Une **arme** (une seule équipée, prise avec E ; l'ancienne reste sur le piédestal). Une arme gratuite qu'on ne veut pas peut être **revendue** en maintenant R : 6 Narouuuz (2 pour le shuriken), +2 par étage. Les armes de la boutique ne se revendent pas |
-| La Naroue | Un **boost de stats** (Attaque, Vie, Vitesse, Cadence, Soin, Jackpot) ou un malus (200 pompes, Spoilers) |
+| La Naroue | 14 cases égales, bonus et malus en alternance. **Bonus** : Arme améliorée (une rareté de plus, donc un passif de plus ; +1 Attaque si elle est déjà au maximum), +1 Cœur, Potichat ! (une cage apparaît ; 2 Bibiffles s'il n'en reste plus), Mode tryhard (cadence ×1,5 jusqu'à la fin de l'étage), Clé, Soin complet, JACKPOT (Narudjette). **Malus** : 200 pompes (Naru fait réellement ses pompes, bloqué 4 s), Batterie 1 % (−1 cœur), Spoilers !, Taxe Zato (la moitié des Narouuuz), Connexion pourrie (la prochaine salle de combat se joue dans le noir), Arme rayée (une rareté de moins et un passif perdu ; −0,5 dégât si elle est commune), +30 min. Avec cocoline99, jamais de malus |
 | Potichat libéré | Un **passif unique**, propre à chaque potichat |
 | Boss vaincu | Un **compagnon** (Kyubi après l'étage 1, Biscuit après l'étage 2). Battre **Zato** donne en plus -50 % dans ses boutiques pour le reste de la partie |
 
@@ -57,36 +57,50 @@ Chaque arme trouvée (trésor, boutique) a une rareté, visible à l'anneau de c
 | Épique (mauve) | ×1,45 | +11 % | ×2 | ×2,5 | 10 / 15 / 21 % |
 | Légendaire (doré) | ×1,8 | +18 % | ×3 | ×4 | 2 / 5 / 9 % |
 
+**Passifs de rareté** : chaque rareté ajoute des passifs à l'arme, tirés au hasard (jamais deux fois le même) et qui restent attachés à elle : commune **aucun**, rare **1**, épique **2**, légendaire **3**. On les lit sur le piédestal avant de prendre l'arme, sous l'arme dans l'interface et à la pause. Liste : 🔥 Flambé (enflamme 2 s), ❄️ Givré (15 % de gel 1 s), 💥 Critique (15 % : ×2,5), 🗡️ Perforant (traverse), 🩸 Vampirique (½ cœur tous les 15 trolls), 💰 Cupide (+1 Narouuuz par troll), ⚡ Survolté (cadence +15 %), 💪 Gonflé (dégâts +15 %), 🔌 Électrique (20 % : touche aussi les voisins), 👊 Repoussant, 🎯 Tête chercheuse, 🔍 Grand format (+40 % de taille), ☠️ Exécuteur (+60 % sous 30 % de vie). Perforant, Tête chercheuse et Grand format ne tombent que sur les armes à projectiles classiques.
+
+**La Bibiffle de Bibite** (grenade rare et consommable, 3 au plus) : on la trouve surtout à des endroits repérables : **la boutique de Zato** en vend une (10 / 14 / 18 Narouuuz selon l'étage), **un coffre sur cinq** en donne 2 sur un piédestal, **la salle au trésor** a parfois (35 %) un second piédestal avec une Bibiffle, et les récompenses en donnent (**défi** : 1, **élite** : 1, **Salle du Temps** : 2). Un troll en lâche rarement une (1 %, contre 5 % pour une clé). Inventaire plein : on ne peut ni l'acheter ni la ramasser. On la lance avec le **clic droit** (ou **G**) vers la souris, ou avec **X / □** à la manette dans la direction du stick droit. Elle rebondit, explose au contact d'un troll ou après 1,2 s : 8× l'attaque de Naru dans un grand rayon, gros recul, fait sauter le décor interactif, et ne blesse jamais Naru.
+
+**Équilibrage** : les dégâts des armes sont réglés d'après des mesures en jeu (cible seule de près et de loin, groupe de 5 trolls dont 2 volants). Toutes les armes trouvables font environ 1,2 à 1,4 fois le shuriken, chacune avec son point fort : cible seule (PC en carton, thé, katana), groupe (fibre, ballon, câlin électrique, Ring Light), contrôle (cri, sablier) ou utilité (yaourt, terminal).
+
 Le bonus de dégâts s'applique aussi aux effets des armes : dash du katana, arcs du câlin, figurines, explosions, flaques, croquettes en orbite, rayon de la Ring Light.
 
 ### Armes (20 à trouver + le shuriken de départ)
-Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Beignets de poulpe (éventail ×3), PC en carton (lent et dévastateur), Fibre optique (rayons perçants rapides), Claquette boomerang, Marteau BAN (en cloche), Cartes Pokémon holo (rafale), Fleur de feu en pot (boules de feu qui rebondissent haut ; visée vers le haut, elle part en cloche), Câlin collectif électrique (le troll touché électrocute jusqu'à 4 voisins à 60 %), Katana du Hokage de Wish (coup de lame de près qui traverse le groupe, et le dash tranche ×3), La Collection de VinsGecko (figurines Monster Hunter, Bionicle et gecko qui tirent seules 5 s, 3 au maximum ; +3 s si le potichat VinsGecko est sauvé), Le Téléphone à 1 % (se colle au troll ou au décor, puis explose en zone 1,5 s plus tard), Le Cri de Naru (cône qui repousse les trolls et efface leurs tirs), La Ring Light (rayon continu sur toute la ligne, qui chauffe tant qu'on maintient ; Naru ralentit), Les Croquettes en orbite (4 croquettes tournent et mordent au contact ; les flèches en lancent une, elle revient en 1,2 s), Le Ballon de la Croquette League (rebondit sur le sol, les murs, le plafond et les trolls ; 3 au maximum), La Mini-Naroue (chaque tir au hasard : feu, gel, géant, triple… ou 200 pompes), Le Thé du sip (laisse une flaque brûlante 3 s), Le Téléchargement de GTA 6 (orbe lente qui aspire les trolls puis explose à 100 %), La Patience — Nindô n°6 (maintenir pour charger, relâcher pour tirer ; jusqu'à ×5 et perçant à pleine charge), **Le BazooKat** (uniquement légendaire, plus rare que les autres : missiles-chats qui accélèrent, filent vers le troll le plus proche et explosent à l'impact — « MIAOUBOUM » ; recul à chaque tir), Le Quart d'heure béarnais (les tirs s'arrêtent en l'air et attendent ; dès que Naru arrête de tirer, ou au bout de 2,5 s, toute la salve part vers les trolls, jusqu'à ×1,4 selon l'attente, et traverse), La Meule de Comté (roule au sol, grimpe les marches, bondit sur les volants), Le Pain au chocolat (se coupe en deux au premier troll, puis encore en deux), La Manette déconnectée (piège posé, 3 au maximum, qui explose en colonne sur ce qui passe dessus ou au-dessus), Le Terminal sans contact de Zato (chaque tir coûte 1 Narouuuz : grosse pièce perçante ; sans Narouuuz, tir « à crédit » à 35 % des dégâts), Le Micro de karaoké (ondes qui traversent les murs et s'élargissent), **Le Sablier d'Âtrebois** (uniquement épique : bulle de temps qui ralentit trolls et tirs), **Le Yaourt à 1000 $** (uniquement épique : +2 Narouuuz par troll achevé).
+Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Beignets de poulpe (éventail ×3), PC en carton (lent et dévastateur), Fibre optique (rayons perçants rapides), Claquette boomerang, Marteau BAN (en cloche), Cartes Pokémon holo (rafale), Fleur de feu en pot (boules de feu qui rebondissent haut ; visée vers le haut, elle part en cloche), Câlin collectif électrique (le troll touché électrocute jusqu'à 4 voisins à 60 %), Katana du Hokage de Wish (coup de lame de près qui traverse le groupe, et le dash tranche ×3), La Collection de VinsGecko (figurines Monster Hunter, Bionicle et gecko qui tirent seules 5 s, 3 au maximum ; +3 s si le potichat VinsGecko est sauvé), Le Téléphone à 1 % (se colle au troll ou au décor, puis explose en zone 1,5 s plus tard), Le Cri de Naru (cône qui repousse les trolls et efface leurs tirs), La Ring Light (rayon continu sur toute la ligne, qui chauffe tant qu'on maintient ; Naru ralentit), Les Croquettes en orbite (4 croquettes tournent et mordent au contact ; les flèches en lancent une, elle revient en 1,2 s), Le Ballon de la Croquette League (rebondit sur le sol, les murs, le plafond et les trolls ; 3 au maximum), La Mini-Naroue (chaque tir emprunte une arme au hasard dans tout l'arsenal, sauf la Ring Light, la Patience, les Croquettes et le Cri ; dégâts ramenés à sa cadence ; 10 % de tirs ratés « 200 pompes »), Le Thé du sip (laisse une flaque brûlante 3 s), Le Téléchargement de GTA 6 (orbe lente qui aspire les trolls puis explose à 100 %), La Patience — Nindô n°6 (maintenir pour charger, relâcher pour tirer ; jusqu'à ×5 et perçant à pleine charge), **Le BazooKat** (uniquement légendaire, plus rare que les autres : missiles-chats qui accélèrent, filent vers le troll le plus proche et explosent à l'impact — « MIAOUBOUM » ; recul à chaque tir), Le Quart d'heure béarnais (les tirs s'arrêtent en l'air et attendent ; dès que Naru arrête de tirer, ou au bout de 2,5 s, toute la salve part vers les trolls, jusqu'à ×1,4 selon l'attente, et traverse), La Meule de Comté (roule au sol, grimpe les marches, bondit sur les volants), Le Pain au chocolat (se coupe en deux au premier troll, puis encore en deux), La Manette déconnectée (piège posé, 3 au maximum, qui explose en colonne sur ce qui passe dessus ou au-dessus), Le Terminal sans contact de Zato (chaque tir coûte 1 Narouuuz : grosse pièce perçante ; sans Narouuuz, tir « à crédit » à 35 % des dégâts), Le Micro de karaoké (ondes qui traversent les murs et s'élargissent), **Le Sablier d'Âtrebois** (uniquement épique : bulle de temps qui ralentit trolls et tirs), **Le Yaourt à 1000 $** (uniquement épique : +2 Narouuuz par troll achevé).
 
 **Retrouver son arme** : ton arme actuelle peut réapparaître (environ 1 fois sur 10) et elle arrive alors **une rareté au-dessus** (« ⬆ AMÉLIORATION »). L'ancienne reste sur le piédestal, à revendre avec R. Une arme légendaire ne réapparaît plus.
 
-### Potichats (16, chacun libérable une seule fois par partie)
-| Potichat | Passif |
-|---|---|
-| Julien | Humour piquant : 6 dégâts au contact + tirs !honteux (ralentissent). Une fois libéré, il chambre Naru toutes les 35 à 60 s (bulle à son nom + ligne surlignée dans le chat) |
-| Lolaptite | Naruto Run : le dash blesse |
-| VinsGecko | Roi des mèmes : chaque kill envoie un mème sur l'ennemi le plus proche |
-| Valentin | Favoritisme, révolte ! : +50 % de dégâts à 1 cœur ou moins |
-| LyricSkipper | Quart d'heure béarnais : retard ×0,5 |
-| ChesterZedog | Le ChesterSong : tes alliés tirent des notes à tête chercheuse |
-| Acres_Sharingan | Chef à domicile : ½ cœur par salle nettoyée |
-| cocoline99 | Reine du Skyjo : la Naroue ne tombe plus sur un malus |
-| Titi_Tc59 | Voix rétablie : tes alliés tirent 2× plus vite |
-| Honoré | Grimpeur à la Alain Robert : double saut |
-| Klorokin | Sans filtre : tirs perçants |
-| Tonewa2020 | Points de chaîne : +1 Narouuuz par ennemi |
-| Foxyes | Il fait -8000 : 25 % de gel |
-| Dubeys | Pétition officielle : +1 dash |
-| Saucisson Normand | Je viens de débarquer : +1 cœur max |
-| Chocapic07 | Petit-déj de champion : +30 % de dégâts, et tes tirs repoussent les trolls (pas les boss) |
-| CrazyGroot | CrazyGoat : +40 vitesse de déplacement |
-| tchernobyl_7 | Réacteur n°7 : cadence de tir +15 % |
-| ctarwen | Grâce elfique : +0,5 s d'invulnérabilité après un coup |
-| EdwigeRiyuk | Pommes flambées : tes tirs enflamment les trolls (2 s de brûlure = 30 % des dégâts du tir, ne s'empile pas) |
+### Potichats (20, chacun libérable une seule fois par partie)
+Chaque potichat change une **mécanique** de jeu. On en libère environ 2 par étage (5 à 6 par partie) : **1 cage par étage** dans une salle de combat, **40 %** de chances d'une cage sur un piédestal dans la salle au trésor, et **15 %** qu'un coffre en contienne une. Ils sortent toujours d'une cage. Chaque potichat libéré devient aussi un allié qui tire.
+
+| Potichat | Famille | Passif |
+|---|---|---|
+| Julien | 💨 Mobilité | **1v1 Rocket League** : le dash devient un boost qui traverse et DÉMOLIT les trolls (×4 dégâts), invulnérable pendant le dash. Une fois libéré, il chambre Naru toutes les 35 à 60 s |
+| Lolaptite | 📢 Chat | **BAN hammer** : 1 troll touché sur 10 est banni sur-le-champ (boss et élites : ×3 dégâts à la place) |
+| VinsGecko | 🐱 Équipe | **Collectionneur** : 1 troll éliminé sur 5 laisse une figurine qui se bat pour toi (3 au plus) |
+| Valentin | 📢 Chat | **BÈÈH** : quand tu prends un coup, les trolls à l'écran deviennent des moutons 2 s (inoffensifs, +50 % de dégâts reçus) |
+| LyricSkipper | ⏳ Temps | **Quart d'heure béarnais** : en entrant dans une salle de combat, les trolls sont ralentis 3 s (60 %) ; retard ×0,5 |
+| ChesterZedog | 🐱 Équipe | **Concert** : toutes les 20 s, les trolls à l'écran dansent, immobiles, 3 s ; tes alliés tirent des notes à tête chercheuse |
+| Acres_Sharingan | 💗 Câlin | **Menu du chef** : chaque salle nettoyée sert gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé (un câlin) |
+| cocoline99 | 💰 Business | **Skymoi ?** : la Naroue ne tombe plus sur un malus, et chaque coffre donne deux récompenses |
+| Titi_Tc59 | 🐱 Équipe | **Voix rétablie** : tes alliés tirent 2× plus vite, et leurs tirs traversent |
+| Honoré | 💨 Mobilité | **Grimpeur à la Alain Robert** : double saut et sauts muraux (on glisse contre un mur et on rebondit) |
+| Klorokin | ⏳ Temps | **Pépouze** : après 1 s immobile au sol, mode tourelle : cadence ×2 tant qu'on ne bouge pas |
+| Tonewa2020 | 💰 Business | **Points de chaîne** : +1 Narouuuz par troll, et un câlin tous les 40 Narouuuz ramassés |
+| Foxyes | ❄️ Givre | **Il fait -8000** : 25 % de gel ; un troll gelé éliminé éclate et gèle ses voisins |
+| Dubeys | 💨 Mobilité | **Pétition officielle** : +1 dash, et chaque troll éliminé recharge les dashs |
+| Saucisson Normand | 💗 Câlin | **Je viens de débarquer** : +1 cœur max, puis +1 à chaque nouvel étage |
+| Chocapic07 | 🔥 Chaos | **Petit-déj de champion** : les tirs envoient valser ; contre un mur, SLAM (dégâts doublés) |
+| CrazyGroot | 💨 Mobilité | **CrazyGoat** : +40 vitesse, et on rebondit sur la tête des trolls (×3 dégâts) |
+| tchernobyl_7 | 🔥 Chaos | **Réacteur n°7** : chaque troll éliminé laisse une flaque radioactive qui brûle 3 s |
+| ctarwen | 💗 Câlin | **Immortalité prêtée** : une fois par étage, au lieu de mourir, retour à 2 cœurs |
+| EdwigeRiyuk | 🔥 Chaos | **L'aura de Naru** (d'après le clip) : les trolls tout près de Naru brûlent dans son aura, même sans tirer |
+
+**Familles** (2 potichats de la même famille, 3 pour plus fort) : 🐱 Équipe (1 ou 2 alliés en plus), 💨 Mobilité (charges de dash rechargées en 1 s / 0,7 s au lieu de 1,3 s), 🔥 Chaos (aura, flaques et éclats +25 % / +50 %), 💗 Câlin (1 ou 2 câlins au début de chaque étage), 💰 Business (boutique de Zato −20 %), ⏳ Temps (trolls 10 % plus lents, tout le temps), 📢 Chat (BAN 1 fois sur 7, moutons 3 s).
+
+**Duos** : *Tag BÈÈH* (VinsGecko + Valentin : les moutons explosent en laine), *Ban en 1v1* (Julien + Lolaptite : une démolition au dash bannit), *Choc thermique* (Foxyes + tchernobyl_7 : les flaques gèlent au lieu de brûler), *Banque du chat* (cocoline99 + Tonewa2020 : chaque coffre donne aussi 10 Narouuuz), *Chèvre des cimes* (Honoré + CrazyGroot : rebondir sur un troll recharge le double saut). Les familles et duos actifs s'affichent à la pause, et un bandeau les annonce quand on les débloque.
+
+**Dash** : chaque dash utilise une **charge** (pastilles bleues à droite des cœurs). Une charge se recharge en 1,3 s, qu'on soit au sol ou en l'air ; les « +1 Dash » ajoutent des charges, Dubeys recharge tout à chaque troll éliminé, la famille Mobilité recharge plus vite.
 
 ## Contenu
 
@@ -146,7 +160,10 @@ Shuriken (base, jamais proposé), Le ChesterSong (notes à tête chercheuse), Be
 
 Les trolls qui volent tes Narouuuz (Arnaqueur, Aspirateur, Voleur, Facture) les rendent à leur mort.
 - **12 boss**, chacun lié à son niveau : **Lolaptite énervée** (BAN hammer, faisceaux BAN), **Léviathan de Subnauticaca**, **Julien en 1v1 Rocket League** (renvoie le ballon dans sa voiture), **La Bête de Sébastopoubelle** (rôde au sol, puis se cache dans les conduits où seul le bip du détecteur la trahit — intouchable — et retombe sur Naru ; coupures de courant à mi-vie), **Le Soleil d'Âtrebois** (éruptions, navettes, et toutes les « 22 minutes » une supernova en faisceaux), **Zato** (étiquettes de prix en cloche, blagues ratées à tête chercheuse, pluie de pièces « SOLDES », appelle deux arnaqueurs à mi-vie), **La Peintresse** (Gommage en faisceaux, pluie de pétales, invoque des Nevrons ; passe de 33 à 32 à mi-vie), **Le Zombie Démolisseur** (charges, sauts, appelle la horde ; à mi-vie, la bombe de son torse explose toutes les 5 s), **Monsieur Pooorc** (charges, fromages rebondissants, éboulis), **La Faucheuse des Zims** (faux à tête chercheuse, « piscine sans échelle », fantômes), **Le Pharaon maudit** (scarabées, malédiction, ânkhs en cloche, rocher roulant), **Le Rex alpha** (charges, rugissement qui pétrifie, sauts, compys). Zato vaincu : -50 % et de nouveaux dialogues (vexés) dans ses boutiques.
-- Un potichat en cage par salle de combat : **obligatoire** à libérer (il suffit de passer devant) pour rouvrir les portes de la salle. Il donne son passif et devient un allié qui tire.
+- **Les potichats sortent toujours d'une cage** : 1 par étage en salle de combat, parfois sur un piédestal au trésor (40 %) ou dans un coffre (15 %). Coffres (3 par étage, une clé chacun) : 15 % un potichat, 20 % deux Bibiffles, 30 % une arme **au moins rare**, 35 % un boost. Les **boosts** (coffres, défi, élite, Salle du Temps) sont tous sensibles : +1 Attaque, +1 Cœur, +1 Dash, Arme améliorée (une rareté et un passif de plus), !câlin.
+- **Piédestaux** : salle au trésor (une arme ; 40 % une cage de potichat, 35 % une Bibiffle), boutique de Zato (2 armes, gaspacho, une Bibiffle et **une clé de coffre** : 15 / 20 / 25 Narouuuz), salle de la clé, coffres, récompenses de défi / élite / Salle du Temps, bague de Lou Prems, compagnons des boss.
+- **Bague de Lou Prems** : un bonus et un malus de même poids. Gros (tier 2) : Arme de mariage (une rareté de plus), +2 cœurs max, **« Merci mon chaton »** (Lou-Marine rejoint l'équipe et tire à tes côtés, 2,5× plus fort qu'un potichat), un potichat témoin (sa cage apparaît), contre −1 cœur max, arme rayée (une rareté de moins), −1 saut, ou les invités débarquent (+2 trolls par salle de combat jusqu'à la fin de l'étage suivant). Moyens (tier 1) : voyage de noces (+1 dash et +1 saut), cagnotte (+30 Narouuuz), cadeau de Bibite (+2 Bibiffles et 5 au plus), +2 clés, Lou gère l'agenda (retard −40 %), contre belle-maman (+45 min), le traiteur de Zato (la moitié des Narouuuz), −1 dash, ou la lune de miel (prochaine salle de combat dans le noir).
+- Le potichat en cage d'une salle de combat est **obligatoire** à libérer (il suffit de passer devant) pour rouvrir les portes de la salle. Il donne son passif et devient un allié qui tire.
 - Plateformes générées pour être toujours atteignables (le double saut vient du potichat Honoré).
 - Jauge de **Retard** : admirer une plante soigne mais coûte +15 min ; toutes les 90 min le chat s'impatiente.
 - Faux chat Twitch qui réagit à la partie.

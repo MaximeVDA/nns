@@ -46,16 +46,17 @@ const padKindOf = id => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /054c|playstati
 addEventListener('keydown', () => { inputMode = 'kb'; });
 addEventListener('gamepadconnected', e => { padIdx = e.gamepad.index; padKind = padKindOf(e.gamepad.id); });
 const PAD_LABEL = {
-  kb:   { act: 'E', sell: 'R', ok: 'Entrée', pause: 'P / Échap', back: 'Échap', move: 'Q/A · D', jump: 'Z/W/Espace', shoot: 'Flèches', dash: 'Shift', down: 'S', music: 'M' },
-  xbox: { act: 'B', sell: 'Y', ok: 'A', pause: 'Start', back: 'B', move: 'Stick gauche', jump: 'A', shoot: 'Stick droit', dash: 'RB', down: '↓', music: 'Back' },
-  ps:   { act: '○', sell: '△', ok: '✕', pause: 'Options', back: '○', move: 'Stick gauche', jump: '✕', shoot: 'Stick droit', dash: 'R1', down: '↓', music: 'Share' },
+  kb:   { bomb: 'Clic droit / G', act: 'E', sell: 'R', ok: 'Entrée', pause: 'P / Échap', back: 'Échap', move: 'Q/A · D', jump: 'Z/W/Espace', shoot: 'Flèches', dash: 'Shift', down: 'S', music: 'M' },
+  xbox: { bomb: 'X', act: 'B', sell: 'Y', ok: 'A', pause: 'Start', back: 'B', move: 'Stick gauche', jump: 'A', shoot: 'Stick droit', dash: 'RB', down: '↓', music: 'Back' },
+  ps:   { bomb: '□', act: '○', sell: '△', ok: '✕', pause: 'Options', back: '○', move: 'Stick gauche', jump: '✕', shoot: 'Stick droit', dash: 'R1', down: '↓', music: 'Share' },
 };
 const K = a => PAD_LABEL[inputMode][a];
 // souris : clic gauche maintenu = tir vers le curseur
 const mouse = { x: 0, y: 0, down: false };
 const toCanvas = e => { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height; };
 cv.addEventListener('pointermove', e => { toCanvas(e); });
-cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; } });
+let bibiteReq = false; // clic droit : lancer une Bibiffle de Bibite
+cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; } if (e.button === 2 && state === 'play') { bibiteReq = true; inputMode = 'kb'; } });
 addEventListener('pointerup', e => { if (e.button === 0) mouse.down = false; });
 addEventListener('blur', () => { mouse.down = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -101,6 +102,7 @@ function pollGamepad() {
     if (b(4) || b(5) || b(6) || b(7)) now.add('ShiftLeft');        // gâchettes : dash
     if (b(1)) now.add('KeyE');                                     // B / ○ : interagir
     if (b(3)) now.add('KeyR');                                     // Y / △ : revendre (maintenu)
+    if (b(2)) now.add('KeyG');                                     // X / □ : lancer une Bibiffle de Bibite
     if (b(9)) now.add('KeyP');                                     // Start / Options : pause
   }
   if (edge(8)) { Music.toggleMute(); volFlash = 1.6; }            // Back / Share : musique
@@ -163,36 +165,64 @@ const CHAT_CLEAR = ['GG', 'salle clean', 'câlin aux survivants', 'il a pas rush
 // --- ARMES : trouvées en salle au trésor ou achetées chez Zato (une seule équipée) ---
 const WEAPONS = {
   shuriken:  { name: 'Shuriken', desc: 'L\'arme de base du ninja.', icon: '✴️', col: '#dfe6e9', dmg: 1, delay: 0.36, speed: 520, size: 6, count: 1, spread: 0 },
-  chester:   { name: 'Le ChesterSong', desc: 'Des notes à tête chercheuse.', icon: '🎵', col: '#c77dff', dmg: 0.85, delay: 0.34, speed: 440, size: 6, count: 1, homing: true },
-  poulpe:    { name: 'Beignets de poulpe', desc: 'Signé Acres. Trois beignets en éventail.', icon: '🐙', col: '#ff9f43', dmg: 0.55, delay: 0.42, speed: 500, size: 6, count: 3, spread: 0.18 },
+  chester:   { name: 'Le ChesterSong', desc: 'Des notes à tête chercheuse.', icon: '🎵', col: '#c77dff', dmg: 1.15, delay: 0.34, speed: 440, size: 6, count: 1, homing: true },
+  poulpe:    { name: 'Beignets de poulpe', desc: 'Signé Acres. Trois beignets en éventail.', icon: '🐙', col: '#ff9f43', dmg: 0.72, delay: 0.42, speed: 500, size: 6, count: 3, spread: 0.18 },
   pcCarton:  { name: 'PC en carton', desc: 'Lent, lourd, dévastateur.', icon: '📦', col: '#c8a165', dmg: 2.2, delay: 0.65, speed: 340, size: 12, count: 1 },
-  fibre:     { name: 'Fibre optique', desc: 'Adieu le lag. Rayons rapides et perçants.', icon: '📡', col: '#00d2d3', dmg: 0.5, delay: 0.16, speed: 900, size: 4, count: 1, pierce: true },
-  claquette: { name: 'Claquette boomerang', desc: 'Le confort avant tout. Elle revient toujours.', icon: '🩴', col: '#54a0ff', dmg: 1.3, delay: 0.5, speed: 560, size: 9, count: 1, pierce: true, boomerang: true },
-  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 1.7, delay: 0.55, speed: 480, size: 10, count: 1, gravity: 900, pierce: true },
-  pokemon:   { name: 'Cartes Pokémon holo', desc: 'Deux cartes brillantes à la volée.', icon: '🃏', col: '#f9ca24', dmg: 0.42, delay: 0.2, speed: 620, size: 5, count: 2, spread: 0.1 },
-  fleurFeu:  { name: 'Fleur de feu (en pot)', desc: 'Naru l\'a admirée 45 minutes : elle a pris feu. Elle rebondit, elle brûle, et elle réclame quand même de l\'eau.', icon: '🔥', col: '#ff7b25', dmg: 1.5, delay: 0.45, speed: 430, size: 7, count: 1, gravity: 1300, bounce: true },
+  fibre:     { name: 'Fibre optique', desc: 'Adieu le lag. Rayons rapides et perçants.', icon: '📡', col: '#00d2d3', dmg: 0.33, delay: 0.16, speed: 900, size: 4, count: 1, pierce: true },
+  claquette: { name: 'Claquette boomerang', desc: 'Le confort avant tout. Elle revient toujours.', icon: '🩴', col: '#54a0ff', dmg: 1.76, delay: 0.5, speed: 560, size: 9, count: 1, pierce: true, boomerang: true },
+  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 1.95, delay: 0.55, speed: 480, size: 10, count: 1, gravity: 900, pierce: true },
+  pokemon:   { name: 'Cartes Pokémon holo', desc: 'Deux cartes brillantes à la volée.', icon: '🃏', col: '#f9ca24', dmg: 0.38, delay: 0.2, speed: 620, size: 5, count: 2, spread: 0.1 },
+  fleurFeu:  { name: 'Fleur de feu (en pot)', desc: 'Naru l\'a admirée 45 minutes : elle a pris feu. Elle rebondit, elle brûle, et elle réclame quand même de l\'eau.', icon: '🔥', col: '#ff7b25', dmg: 1.9, delay: 0.45, speed: 430, size: 7, count: 1, gravity: 1300, bounce: true },
   calin:     { name: 'Câlin collectif électrique', desc: 'Validé par les Câlineurs : 10 000 volts d\'affection. Un troll touché, et tous ses voisins y passent.', icon: '⚡', col: '#7fd8ff', dmg: 0.8, delay: 0.4, speed: 400, size: 8, count: 1, chain: true },
-  figurines: { name: 'La Collection de VinsGecko', desc: 'VinsGecko te prête sa précieuse collection de figurines (Monster Hunter, Bionicle, geckos…). Lance-les : elles tirent pour toi. Une rayure et il te bannit à vie.', icon: '🦎', col: '#00b894', dmg: 1, delay: 0.85, speed: 420, size: 8, count: 1, gravity: 1100, deploy: true },
-  telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il se colle au troll, bipe une dernière fois… et la batterie explose.', icon: '📱', col: '#ff4757', dmg: 2.4, delay: 0.75, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, fuse: 1.5, blast: 95 },
-  cri:        { name: 'Le Cri de Naru', desc: 'Tiré du clip « Imitation cri ». Peu de dégâts, mais les trolls reculent et leurs tirs s\'envolent avec leur dignité.', icon: '📣', col: '#ff9ff3', dmg: 0.7, delay: 0.6, speed: 0, size: 0, count: 1, cone: true, range: 220 },
-  ringlight:  { name: 'La Ring Light', desc: 'Éclairage studio 5 000 lumens. Maintiens la flèche : ça brûle de plus en plus, mais Naru avance moins vite, ébloui par son propre talent.', icon: '💡', col: '#fff3b0', dmg: 0.3, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 620 },
+  figurines: { name: 'La Collection de VinsGecko', desc: 'VinsGecko te prête sa précieuse collection de figurines (Monster Hunter, Bionicle, geckos…). Lance-les : elles tirent pour toi. Une rayure et il te bannit à vie.', icon: '🦎', col: '#00b894', dmg: 0.9, delay: 0.85, speed: 420, size: 8, count: 1, gravity: 1100, deploy: true },
+  telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il se colle au troll, bipe une dernière fois… et la batterie explose.', icon: '📱', col: '#ff4757', dmg: 1.56, delay: 0.75, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, fuse: 1.5, blast: 95 },
+  cri:        { name: 'Le Cri de Naru', desc: 'Tiré du clip « Imitation cri ». Peu de dégâts, mais les trolls reculent et leurs tirs s\'envolent avec leur dignité.', icon: '📣', col: '#ff9ff3', dmg: 2.46, delay: 0.6, speed: 0, size: 0, count: 1, cone: true, range: 220 },
+  ringlight:  { name: 'La Ring Light', desc: 'Éclairage studio 5 000 lumens. Maintiens la flèche : ça brûle de plus en plus, mais Naru avance moins vite, ébloui par son propre talent.', icon: '💡', col: '#fff3b0', dmg: 0.14, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 620 },
   croquettes: { name: 'Les Croquettes en orbite', desc: 'Officielles de la Croquette League. Elles tournent autour de toi et mordent au contact ; les flèches en lancent une, une autre la remplace.', icon: '🥣', col: '#c0843d', dmg: 1.1, delay: 0.3, speed: 540, size: 6, count: 1, orbit: 4, orbitDmg: 0.5 },
-  ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.6, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
-  miniNaroue: { name: 'La Mini-Naroue', desc: 'La roue des donation goals, format poche. Feu, gel, tir géant, triple… ou 200 pompes. Chaque tir est une surprise, rarement bonne.', icon: '🎰', col: '#fdcb6e', dmg: 1, delay: 0.42, speed: 520, size: 6, count: 1, random: true },
-  sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une flaque pour les trolls. Le thé reste au sol et brûle tout ce qui marche dedans. *sip*', icon: '🍵', col: '#6ab04c', dmg: 1, delay: 0.7, speed: 430, size: 7, count: 1, gravity: 900, puddle: true },
-  gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. À 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 3.2, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
-  patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
-  katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 2, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
-  bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1.5, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, fixedRar: 3 },
-  bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts.', icon: '⏰', col: '#ff9f43', dmg: 0.75, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
-  comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.4, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
-  painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
-  manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
-  terminal:  { name: 'Le Terminal sans contact de Zato', desc: 'Loué par Zato, frais de dossier offerts (pas les autres). Chaque tir encaisse 1 Narouuuz et lance une grosse pièce perçante. Plus un sou ? Il tire « à crédit » : un petit ticket d\'ardoise qui pique moins fort. Zato note tout.', icon: '💳', col: '#ffd93d', dmg: 2.3, delay: 0.42, speed: 560, size: 9, count: 1, pay: true, broke: 0.35 },
-  micro:     { name: 'Le Micro de karaoké', desc: 'Tiré du clip « Karaoké ». Les ondes traversent les murs et s\'élargissent en avançant : de plus en plus larges, de moins en moins justes.', icon: '🎤', col: '#ff9ff3', dmg: 1, delay: 0.65, speed: 300, size: 10, count: 1, grow: true },
-  sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'Toujours épique. À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti. 22 minutes, version slow-mo.', icon: '⏳', col: '#7fd8ff', dmg: 0.9, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true, fixedRar: 2 },
-  yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Toujours épique. Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.9, delay: 0.32, speed: 560, size: 7, count: 1, rich: true, fixedRar: 2 },
+  ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 0.96, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
+  miniNaroue: { name: 'La Mini-Naroue', desc: 'La roue des donation goals, format poche : chaque tir emprunte une arme au hasard dans tout l\'arsenal (missile-chat, meule de Comté, téléphone, figurine…). Ou 200 pompes.', icon: '🎰', col: '#fdcb6e', dmg: 1.1, delay: 0.42, speed: 520, size: 6, count: 1, random: true },
+  sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une flaque pour les trolls. Le thé reste au sol et brûle tout ce qui marche dedans. *sip*', icon: '🍵', col: '#6ab04c', dmg: 0.64, delay: 0.7, speed: 430, size: 7, count: 1, gravity: 900, puddle: true },
+  gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. À 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 4.48, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
+  patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.5, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
+  katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 2.07, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
+  bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 0.83, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, fixedRar: 3 },
+  bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts.', icon: '⏰', col: '#ff9f43', dmg: 0.56, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
+  comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.01, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
+  painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1.5, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
+  manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 1.9, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
+  terminal:  { name: 'Le Terminal sans contact de Zato', desc: 'Loué par Zato, frais de dossier offerts (pas les autres). Chaque tir encaisse 1 Narouuuz et lance une grosse pièce perçante. Plus un sou ? Il tire « à crédit » : un petit ticket d\'ardoise qui pique moins fort. Zato note tout.', icon: '💳', col: '#ffd93d', dmg: 1.01, delay: 0.42, speed: 560, size: 9, count: 1, pay: true, broke: 0.35 },
+  micro:     { name: 'Le Micro de karaoké', desc: 'Tiré du clip « Karaoké ». Les ondes traversent les murs et s\'élargissent en avançant : de plus en plus larges, de moins en moins justes.', icon: '🎤', col: '#ff9ff3', dmg: 1.4, delay: 0.65, speed: 300, size: 10, count: 1, grow: true },
+  sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'Toujours épique. À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti. 22 minutes, version slow-mo.', icon: '⏳', col: '#7fd8ff', dmg: 1.98, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true, fixedRar: 2 },
+  yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Toujours épique. Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.81, delay: 0.32, speed: 560, size: 7, count: 1, rich: true, fixedRar: 2 },
 };
+// Équilibrage (novembre 2026) : dégâts réglés d'après des mesures en jeu (cible seule de près/de loin, groupe de 5),
+// pour qu'aucune arme n'écrase les autres : chacune a son point fort (cible seule, groupe, contrôle, utilité).
+// --- PASSIFS D'ARME : une arme rare en a 1, épique 2, légendaire 3 (commune : aucun). Ils restent attachés à l'arme. ---
+const WEAPON_PERKS = {
+  brulure:    { name: 'Flambé', icon: '🔥', desc: 'les tirs enflamment les trolls (2 s)' },
+  gel:        { name: 'Givré', icon: '❄️', desc: '15 % de chances de geler 1 s' },
+  critique:   { name: 'Critique', icon: '💥', desc: '15 % de chances de faire ×2,5 dégâts' },
+  perforant:  { name: 'Perforant', icon: '🗡️', desc: 'les tirs traversent les trolls', proj: true },
+  vampire:    { name: 'Vampirique', icon: '🩸', desc: '½ cœur tous les 15 trolls éliminés' },
+  cupide:     { name: 'Cupide', icon: '💰', desc: '+1 Narouuuz par troll éliminé' },
+  survolte:   { name: 'Survolté', icon: '⚡', desc: 'cadence de tir +15 %' },
+  gonfle:     { name: 'Gonflé', icon: '💪', desc: 'dégâts +15 %' },
+  electrique: { name: 'Électrique', icon: '🔌', desc: '20 % de chances de toucher aussi les voisins' },
+  repoussant: { name: 'Repoussant', icon: '👊', desc: 'les tirs repoussent les trolls' },
+  chercheur:  { name: 'Tête chercheuse', icon: '🎯', desc: 'les tirs suivent les trolls', proj: true },
+  geant:      { name: 'Grand format', icon: '🔍', desc: 'projectiles 40 % plus gros', proj: true },
+  executeur:  { name: 'Exécuteur', icon: '☠️', desc: '+60 % de dégâts sur un troll à moins de 30 % de vie' },
+};
+// les passifs « projectile » n'ont de sens que pour les tirs classiques (pas le rayon, le cri, la lame, les pièges…)
+const projPerkOk = wp => !(wp.beam || wp.cone || wp.melee || wp.deploy || wp.sticky || wp.missile || wp.puddle || wp.trap || wp.bubble || wp.vortex || wp.roll || wp.ricochet || wp.late);
+function rollPerks(k, rar) {
+  const wp = WEAPONS[k]; if (!wp || !rar) return [];
+  const pool = Object.keys(WEAPON_PERKS).filter(q => (projPerkOk(wp) || !WEAPON_PERKS[q].proj) && !(q === 'perforant' && wp.pierce) && !(q === 'chercheur' && wp.homing));
+  return shuffle(pool).slice(0, rar);
+}
+const hasPerk = q => !!(P && P.wpPerks && P.wpPerks.includes(q));
+const perkLine = perks => perks.map(q => WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' : ' + WEAPON_PERKS[q].desc).join('  ·  ');
+let perkBusy = false; // évite qu'un câlin électrique en déclenche un autre en chaîne
 // --- RARETÉS : chaque arme trouvée a une rareté ; elle multiplie dégâts et cadence, le prix et la revente ---
 const RARITY = [
   { key: 'commune',    name: 'commune',    col: '#b2bec3', dmg: 1,    delay: 1,    price: 1,   sell: 1 },
@@ -505,29 +535,62 @@ function julienTaunt(a, dt) {
   if (Math.random() < 0.3) { const r = pick([['Julien. Arrête.', 'Lolaptite'], ['!honteux', 'VinsGecko'], ['il a pas tort KEKW', 'Valentin'], ['calme-toi fiston', 'Tonewa2020'], ['on se calme les garçons', 'Lolaptite']]); a.reply = { t: 1.2, txt: r[0], user: r[1] }; }
 }
 
-// --- POTICHATS : chacun donne un passif unique et fixe ---
-const POTICHATS = [
-  { name: 'Julien', col: '#e17055', perk: 'Humour piquant', desc: 'Qui s\'y frotte s\'y pique : 6 dégâts au contact, et tes tirs les rendent !honteux (ralentis).', apply: p => { p.thorns = true; p.slowShots = true; } },
-  { name: 'Lolaptite', col: '#fd79a8', perk: 'Naruto Run', desc: 'Sa récompense de chaîne préférée : ton dash blesse les ennemis.', apply: p => { p.dashDmg = true; } },
-  { name: 'VinsGecko', col: '#00b894', perk: 'Roi des mèmes', desc: 'Chaque ennemi vaincu envoie un mème sur l\'ennemi le plus proche.', apply: p => { p.memes = true; } },
-  { name: 'Valentin', col: '#6c5ce7', perk: 'Favoritisme, révolte !', desc: '+50 % de dégâts quand il te reste 1 cœur ou moins.', apply: p => { p.revolte = true; } },
-  { name: 'LyricSkipper', col: '#fdcb6e', perk: 'Quart d\'heure béarnais', desc: 'Le retard s\'accumule deux fois moins vite. C\'est culturel.', apply: p => { p.retardMul *= 0.5; } },
-  { name: 'ChesterZedog', col: '#a29bfe', perk: 'Le ChesterSong', desc: 'Tes potichats alliés tirent des notes à tête chercheuse.', apply: p => { p.chesterSong = true; } },
-  { name: 'Acres_Sharingan', col: '#e67e22', perk: 'Chef à domicile', desc: 'Chaque salle nettoyée te sert ½ cœur. Mnom mnom mnom.', apply: p => { p.chef = true; } },
-  { name: 'cocoline99', col: '#81ecec', perk: 'Reine du Skyjo', desc: 'La Naroue ne tombe plus jamais sur un malus. (Elle triche.)', apply: p => { p.noMalus = true; } },
-  { name: 'Titi_Tc59', col: '#ffeaa7', perk: 'Voix rétablie', desc: 'Voix retrouvée, troupes motivées : tes potichats alliés tirent 2× plus vite.', apply: p => { p.alliesFast = true; } },
-  { name: 'Honoré', col: '#b2bec3', perk: 'Grimpeur à la Alain Robert', desc: 'Double saut. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps = 2; } },
-  { name: 'Klorokin', col: '#55efc4', perk: 'Sans filtre', desc: 'Tous tes tirs deviennent perçants.', apply: p => { p.pierceAll = true; } },
-  { name: 'Tonewa2020', col: '#74b9ff', perk: 'Points de chaîne', desc: '+1 Narouuuz par ennemi vaincu.', apply: p => { p.coinBonus++; } },
-  { name: 'Foxyes', col: '#fab1a0', perk: 'Il fait -8000', desc: '25 % de chances que tes tirs gèlent l\'ennemi 1 seconde.', apply: p => { p.freezeShots = true; } },
-  { name: 'Dubeys', col: '#636e72', perk: 'Pétition officielle', desc: 'Une pétition a été signée : +1 dash.', apply: p => { p.maxDashes++; p.dashes++; } },
-  { name: 'Saucisson Normand', col: '#d63031', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max.', apply: p => { p.maxHp += 2; p.hp += 2; } },
-  { name: 'Chocapic07', col: '#8b5a2b', perk: 'Petit-déj de champion', desc: 'Un bol de céréales et ça cogne : +30 % de dégâts, et tes tirs envoient valser les trolls.', apply: p => { p.brute = true; } },
-  { name: 'CrazyGroot', col: '#a3cb38', perk: 'CrazyGoat', desc: 'Tout le monde l\'appelle CrazyGoat. À force, il gambade comme une chèvre de montagne : +40 vitesse de déplacement.', apply: p => { p.speed += 40; } },
-  { name: 'tchernobyl_7', col: '#c4e538', perk: 'Réacteur n°7', desc: 'Ton arme entre en fusion : cadence de tir +15 %. Le compteur Geiger fait « tic tic tic »… comme ses clips.', apply: p => { p.rate /= 1.15; } },
-  { name: 'ctarwen', col: '#dff9fb', perk: 'Grâce elfique', desc: 'Arwen a renoncé à l\'immortalité, mais elle t\'en prête un bout : +0,5 s d\'invulnérabilité après un coup.', apply: p => { p.invulnTime += 0.5; } },
-  { name: 'EdwigeRiyuk', col: '#ff7f50', perk: 'Pommes flambées', desc: 'Comme Ryuk, elle adore les pommes. Flambées. Tes tirs enflamment les trolls : ils brûlent 2 s et perdent encore 30 % des dégâts du tir.', apply: p => { p.burn = true; } },
+// --- POTICHATS : chacun donne un passif qui change la façon de jouer. Familles et duos se combinent ---
+const FAMILIES = {
+  team:  { name: 'Équipe', icon: '🐱', col: '#00b894', b2: 'un potichat allié en plus', b3: 'deux potichats alliés en plus' },
+  mob:   { name: 'Mobilité', icon: '💨', col: '#74b9ff', b2: 'charges de dash rechargées en 1 s au lieu de 1,3 s', b3: 'charges de dash rechargées en 0,7 s' },
+  chaos: { name: 'Chaos', icon: '🔥', col: '#ff7f50', b2: 'aura, flaques et éclats 25 % plus grands', b3: 'aura, flaques et éclats 50 % plus grands' },
+  calin: { name: 'Câlin', icon: '💗', col: '#ff9ff3', b2: 'un câlin au début de chaque étage', b3: 'deux câlins au début de chaque étage' },
+  biz:   { name: 'Business', icon: '💰', col: '#ffd93d', b2: 'boutique de Zato à −20 %' },
+  temps: { name: 'Temps', icon: '⏳', col: '#a29bfe', b2: 'les trolls sont 10 % plus lents, tout le temps' },
+  chat:  { name: 'Chat', icon: '📢', col: '#ff6b9a', b2: 'BAN 1 fois sur 7, et moutons pendant 3 s' },
+  givre: { name: 'Givre', icon: '❄️', col: '#74b9ff' },
+};
+const DUOS = [
+  { a: 'VinsGecko', b: 'Valentin', name: 'Tag BÈÈH', desc: 'les moutons explosent en laine quand on les élimine' },
+  { a: 'Julien', b: 'Lolaptite', name: 'Ban en 1v1', desc: 'une démolition au dash bannit à coup sûr (sauf boss et élites)' },
+  { a: 'Foxyes', b: 'tchernobyl_7', name: 'Choc thermique', desc: 'les flaques radioactives gèlent les trolls au lieu de les brûler' },
+  { a: 'cocoline99', b: 'Tonewa2020', name: 'Banque du chat', desc: 'chaque coffre donne aussi 10 Narouuuz' },
+  { a: 'Honoré', b: 'CrazyGroot', name: 'Chèvre des cimes', desc: 'rebondir sur un troll recharge ton double saut' },
 ];
+const famN = f => (P && P.perks ? P.perks.filter(pc => pc.fam === f).length : 0);
+const hasDuo = n => { const d = DUOS.find(q => q.name === n); return !!(d && P && P.perks && P.perks.some(q => q.name === d.a) && P.perks.some(q => q.name === d.b)); };
+const chaosK = () => (famN('chaos') >= 3 ? 1.5 : famN('chaos') >= 2 ? 1.25 : 1);
+const foeK = () => (P && P.foeSlowT > 0 ? 0.6 : 1) * (famN('temps') >= 2 ? 0.9 : 1); // vitesse du temps pour les trolls
+function synergyLines() { // familles et duos actifs, pour la pause
+  const out = [];
+  for (const [k, f] of Object.entries(FAMILIES)) { const n = famN(k); if (n >= 2 && f.b2) out.push(`${f.icon} ${f.name} ×${n} : ${n >= 3 && f.b3 ? f.b3 : f.b2}`); }
+  for (const d of DUOS) if (hasDuo(d.name)) out.push(`🤝 ${d.name} : ${d.desc}`);
+  return out;
+}
+const LOOSE_FAMS = ['team']; // familles qui ajoutent des alliés
+function syncBonusAllies() { // famille Équipe : alliés en plus
+  const want = famN('team') >= 3 ? 2 : famN('team') >= 2 ? 1 : 0;
+  while (allies.filter(a => a.bonus).length < want) allies.push({ name: 'Potichat', col: '#dfe6e9', x: cx(P), y: cy(P), cd: 1, bonus: true });
+}
+const POTICHATS = [ // chacun change une mécanique ; fam = famille (2 ou 3 de la même famille = bonus), voir FAMILIES et DUOS
+  { name: 'Julien', col: '#e17055', fam: 'mob', perk: '1v1 Rocket League', desc: 'Ton dash devient un boost : il traverse les trolls et les DÉMOLIT (gros dégâts). Pendant le dash, rien ne te touche.', apply: p => { p.demoDash = true; } },
+  { name: 'Lolaptite', col: '#fd79a8', fam: 'chat', perk: 'BAN hammer', desc: '1 troll touché sur 10 est BANNI sur-le-champ. Les boss et les élites prennent un gros coup à la place.', apply: p => { p.ban = true; } },
+  { name: 'VinsGecko', col: '#00b894', fam: 'team', perk: 'Collectionneur', desc: '1 troll éliminé sur 5 laisse une figurine de sa collection, qui se bat pour toi (3 au plus).', apply: p => { p.figDrop = true; } },
+  { name: 'Valentin', col: '#6c5ce7', fam: 'chat', perk: 'BÈÈH', desc: 'Quand tu prends un coup, tous les trolls à l\'écran deviennent des moutons pendant 2 s : inoffensifs, et ils prennent +50 % de dégâts.', apply: p => { p.sheep = true; } },
+  { name: 'LyricSkipper', col: '#fdcb6e', fam: 'temps', perk: 'Quart d\'heure béarnais', desc: 'En entrant dans une salle de combat, le temps ralentit 3 s pour les trolls. Et ton retard monte deux fois moins vite.', apply: p => { p.retardMul *= 0.5; p.entrySlow = true; } },
+  { name: 'ChesterZedog', col: '#a29bfe', fam: 'team', perk: 'Concert', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s. Et tes potichats tirent des notes à tête chercheuse.', apply: p => { p.chesterSong = true; p.concert = true; } },
+  { name: 'Acres_Sharingan', col: '#e67e22', fam: 'calin', perk: 'Menu du chef', desc: 'Chaque salle nettoyée sert un plat : gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé aux crevettes (un câlin).', apply: p => { p.chef = true; } },
+  { name: 'cocoline99', col: '#81ecec', fam: 'biz', perk: 'Skymoi ?', desc: 'La Naroue ne tombe plus jamais sur un malus (elle triche), et chaque coffre donne deux récompenses.', apply: p => { p.noMalus = true; p.doubleChest = true; } },
+  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix rétablie', desc: 'Voix retrouvée, troupes motivées : tes potichats alliés tirent 2× plus vite, et leurs tirs traversent les trolls.', apply: p => { p.alliesFast = true; p.alliesPierce = true; } },
+  { name: 'Honoré', col: '#b2bec3', fam: 'mob', perk: 'Grimpeur à la Alain Robert', desc: 'Double saut, et tu t\'accroches aux murs : saute contre un mur pour rebondir dessus. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps = Math.max(p.maxJumps, 2); p.wallJump = true; } },
+  { name: 'Klorokin', col: '#55efc4', fam: 'temps', perk: 'Pépouze', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, mode tourelle, cadence de tir ×2 tant que tu restes immobile.', apply: p => { p.turret = true; } },
+  { name: 'Tonewa2020', col: '#74b9ff', fam: 'biz', perk: 'Points de chaîne', desc: '+1 Narouuuz par troll, et tous les 40 Narouuuz ramassés, un câlin (cœur bonus).', apply: p => { p.coinBonus++; p.coinShield = true; } },
+  { name: 'Foxyes', col: '#fab1a0', fam: 'givre', perk: 'Il fait -8000', desc: '25 % de chances que tes tirs gèlent 1 s. Un troll gelé qu\'on élimine éclate en glace et gèle ses voisins.', apply: p => { p.freezeShots = true; p.shatter = true; } },
+  { name: 'Dubeys', col: '#636e72', fam: 'mob', perk: 'Pétition officielle', desc: 'Une pétition a été signée : +1 dash, et chaque troll éliminé recharge tes dashs.', apply: p => { p.maxDashes++; p.dashes++; p.killDash = true; } },
+  { name: 'Saucisson Normand', col: '#d63031', fam: 'calin', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max tout de suite, puis +1 cœur max à chaque nouvel étage.', apply: p => { p.maxHp += 2; p.hp += 2; p.floorHeart = true; } },
+  { name: 'Chocapic07', col: '#8b5a2b', fam: 'chaos', perk: 'Petit-déj de champion', desc: 'Un bol de céréales et ça cogne : tes tirs envoient valser les trolls, et un troll projeté contre un mur prend le double (SLAM).', apply: p => { p.brute = true; } },
+  { name: 'CrazyGroot', col: '#a3cb38', fam: 'mob', perk: 'CrazyGoat', desc: 'Il gambade comme une chèvre de montagne : +40 de vitesse, et tu rebondis sur la tête des trolls (ça les blesse et te relance en l\'air).', apply: p => { p.speed += 40; p.stomp = true; } },
+  { name: 'tchernobyl_7', col: '#c4e538', fam: 'chaos', perk: 'Réacteur n°7', desc: 'Le compteur Geiger fait « tic tic tic » : chaque troll éliminé laisse une flaque radioactive qui brûle les autres trolls pendant 3 s.', apply: p => { p.nuke = true; } },
+  { name: 'ctarwen', col: '#dff9fb', fam: 'calin', perk: 'Immortalité prêtée', desc: 'Arwen a renoncé à l\'immortalité, mais elle te la prête : une fois par étage, au lieu de tomber à 0, tu reviens à 2 cœurs.', apply: p => { p.revive = true; } },
+  { name: 'EdwigeRiyuk', col: '#ff7f50', fam: 'chaos', perk: 'L\'aura de Naru', desc: 'Elle a clippé « L\'aura de Naru » : les trolls tout près de toi brûlent dans ton aura, même sans tirer.', apply: p => { p.aura = true; } },
+];
+
 
 const EDEF = {
   spoileur:    { hp: 8, w: 24, h: 26, coin: 1, say: ['Il meurt à la fin !', 'Le héros c\'est son père !', 'Le majordome est coupable !', 'C\'était un rêve !', 'SPOILER !'] },
@@ -773,7 +836,7 @@ function newPlayer() {
     speed: 250, dmg: 3.5, rate: 1, fireDelay: 0.36, fireCd: 0, weapon: 'shuriken', rarity: 0, perks: [], companions: [],
     slowShots: false, dashDmg: false, retardMul: 1,
     maxJumps: 1, jumps: 0, maxDashes: 1, dashes: 1, dashT: 0, dashCd: 0,
-    coins: 0, keys: 0, coinBonus: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
+    coins: 0, keys: 0, bibites: 0, coinTally: 0, coinBonus: 0, wpPerks: [], vampK: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
     shootDir: { x: 1, y: 0 }, swimCd: 0, dropT: 0, silence: 0,
   };
 }
@@ -786,7 +849,7 @@ function startGame() {
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
   runTime = 0; entry = null;
-  chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
+  chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
   state = 'play';
@@ -797,7 +860,7 @@ function startGame() {
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
 // Portes à gauche/droite (au sol), trappes dans le sol (on descend avec S) et ouvertures au plafond
 // (on y monte par un escalier de plateformes). Plusieurs chemins mènent au boss ; on peut revenir en arrière.
-const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 3, CHESTS_PER_FLOOR = 3;
+const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 1, CHESTS_PER_FLOOR = 3; // + une cage en salle au trésor (40 %) ou dans un coffre (15 %)
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
 const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, elite: { txt: '✪ ÉLITE', col: '#ff7f50' }, temps: { txt: '⌛ SALLE DU TEMPS', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
@@ -866,6 +929,11 @@ function nextFloor() {
 
 function startFloor() {
   fmap = genFloorMap(); cell = fmap.start; pendingMove = null;
+  P.revUsed = false; // ctarwen : de nouveau disponible
+  if (floorIdx > 0) {
+    if (P.floorHeart) { P.maxHp += 2; P.hp += 2; } // Saucisson Normand
+    const c = famN('calin'); if (c >= 2) P.shield += c >= 3 ? 4 : 2; // famille Câlin
+  }
   enterRoom();
   showBanner(LV().name, ['Étage 1/3', 'Étage 2/3 — les trolls ont pris du niveau', 'Étage 3/3 — dernière ligne droite avant le BFO'][floorIdx], '#fff');
 }
@@ -875,7 +943,7 @@ function enterRoom(from) {
   if (!cell.room) cell.room = genRoom(cell.type, LV(), cell);
   room = cell.room; RC = room.cols; RW = RC * TILE;
   const firstVisit = !cell.visited; revealAround(cell);
-  bullets = []; ebullets = []; particles = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; slashFx = []; traps = []; bubbles = [];
+  bullets = []; ebullets = []; particles = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; slashFx = []; traps = []; bubbles = []; bombs = [];
   const floorY = (ROWS - 1) * TILE - P.h;
   P.vx = 0; P.vy = 0;
   if (from === 'R') { P.x = RW - 45 - P.w; P.y = floorY; }
@@ -887,6 +955,14 @@ function enterRoom(from) {
   familiars.forEach(f => { f.x = P.x; f.y = P.y; });
   fade = firstVisit ? 0.8 : 0.5; P.inv = Math.max(P.inv, 1);
   room.enemies.forEach(e => { if (e.boss) e.t = 2.2; e.lastHurt = time; });
+  const fight = room.enemies.length && ['combat', 'elite', 'defi', 'temps', 'boss'].includes(room.type);
+  if (fight && P.entrySlow && firstVisit) { P.foeSlowT = 3; floatText(cx(P), P.y - 44, 'quart d\'heure béarnais…', '#fdcb6e', 13); }
+  if (firstVisit && room.type === 'combat' && P.guestsUntil !== undefined && floorIdx <= P.guestsUntil) { // bague : les invités débarquent
+    for (let k = 0; k < 2; k++) { const e = spawnEnemy(room, pick(LV().enemies)); giveTrait(e); e.lastHurt = time; if (dist(cx(e), cy(e), cx(P), cy(P)) < 340) { e.x = clamp(cx(P) + 400 * (cx(P) < RW / 2 ? 1 : -1), 3 * TILE, RW - 4 * TILE); } }
+    if (Math.random() < 0.5) chat(pick(['les invités sont là', 'qui a invité les trolls ??', 'le mariage dégénère']), 'Lou Prems');
+  }
+  if (fight && P.blackoutNext && room.type !== 'boss') { P.blackoutNext = false; room.blackout = 9999; room.blackoutTxt = '📶✖  CONNEXION POURRIE'; chat('ça lag de ouf', 'Tonewa2020'); }
+  if (fight && P.roomBuffNext) { P.roomBuffNext = false; P.roomBuff = 1.25; floatText(cx(P), P.y - 30, 'beignets de poulpe : +25 % !', '#e67e22', 13); }
   for (const e of room.enemies) { // pas de troll sur Naru à l'entrée : on garde le même nombre, mais plus loin
     if (e.boss || EDEF[e.type].nest) continue;
     for (let k = 0; k < 25 && dist(cx(e), cy(e), cx(P), cy(P)) < 340; k++) {
@@ -1049,6 +1125,65 @@ function updateSprings(dt) {
     for (const e of room.enemies) if (!e.boss && !EDEF[e.type].fly && on(e)) { e.y = s.y - e.h; e.vy = boing * 0.8; e.onGround = false; s.sq = 0.25; }
   }
 }
+// ---------- LA BIBIFFLE DE BIBITE : grenade rare et consommable (3 au plus) ----------
+// Lancée vers la souris (clic droit), le stick droit ou la direction du dernier tir. Elle rebondit, explose au contact
+// d'un troll ou au bout de 1,2 s : gros dégâts de zone, recul, et jamais de dégâts pour Naru.
+let bombs = [];
+function bibiteIntro() { // la première fois qu'on en ramasse une : à quoi ça sert
+  if (P.bibiteSeen) return; P.bibiteSeen = true;
+  const t1 = 'La Bibiffle de Bibite !', s1 = `Personne ne sait ce que c'est. Mais ça explose. ${K('bomb')} pour la lancer (${bibMax()} au plus) : grosse explosion qui ne blesse jamais Naru.`;
+  showBanner(t1, s1, '#ff6bcb', readTime(t1, s1)); chat('ma bibiffle !!', 'Bibite');
+}
+function throwBibite() {
+  P.bibites--; P.bibiteCd = 0.35;
+  let dx, dy;
+  if (inputMode === 'kb') { const ax = mouse.x + camX - cx(P), ay = mouse.y - (P.y + 10), m = Math.hypot(ax, ay) || 1; dx = ax / m; dy = ay / m; }
+  else { const a = padAim || P.shootDir || { x: P.facing, y: 0 }; dx = a.x; dy = a.y; }
+  if (Math.abs(dx) > 0.2) P.facing = Math.sign(dx);
+  bombs.push({ x: cx(P) + dx * 12, y: P.y + 10, vx: dx * 460 + P.vx * 0.3, vy: dy * 460 - 220, r: 8, fuse: 1.2, bounces: 0, rot: 0 });
+  floatText(cx(P), P.y - 24, pick(['BIBIFFLE !', 'Tiens, une bibiffle', 'De la part de Bibite']), '#ff6bcb', 13);
+  if (Math.random() < 0.4) chat(pick(['LA BIBIFFLE', 'qu\'est-ce que c\'est que ce truc', 'Bibite valide', 'ça va péter']));
+}
+function bibiteBoom(b) {
+  const R = 120, dmg = playerDmg() * 8;
+  for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), b.x, b.y) < R + Math.max(e.w, e.h) / 2) {
+    hurtEnemy(e, dmg, Math.sign(cx(e) - b.x) * 400, true);
+    if (!e.dead && !e.boss) { pushEnemy(e, Math.sign(cx(e) - b.x) * 50, -20); e.vy = -280; }
+  }
+  for (const o of room.props || []) if (o.kind === 'boom' && !o.dead && Math.abs(o.x - b.x) < R) o.fuse = 0.15; // fait sauter le décor
+  rings.push({ x: b.x, y: b.y, r: 10, max: R, col: '#ff6bcb', life: 0.45 }); rings.push({ x: b.x, y: b.y, r: 6, max: R * 0.6, col: '#fff', life: 0.3 });
+  burst(b.x, b.y, '#ff6bcb', 40, 420, 6); burst(b.x, b.y, '#ffd93d', 20, 300, 5);
+  floatText(b.x, b.y - 30, pick(['BIBIFFLE !!', 'BIBIBOUM', 'MERCI BIBITE']), '#ff6bcb', 20);
+  shake = Math.max(shake, 12); rumble(300, 0.9);
+}
+function updateBombs(dt) {
+  for (const b of bombs) {
+    b.fuse -= dt; b.rot += dt * 10; b.vy += 1100 * dt;
+    const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
+    if (solid(Math.floor(nx / TILE), Math.floor(b.y / TILE))) { b.vx *= -0.5; } else b.x = nx;
+    const below = Math.floor((ny + b.r) / TILE), t = tileAt(Math.floor(b.x / TILE), below), S = room.gh ? floorAt(b.x) : Infinity;
+    if (b.vy > 0 && (solid(Math.floor(b.x / TILE), below) || (t === 2 && b.y + b.r <= below * TILE + 2) || ny + b.r > S)) {
+      b.y = Math.min(below * TILE, S) - b.r; b.vy = b.bounces++ < 2 ? -Math.abs(b.vy) * 0.45 : 0; b.vx *= 0.7;
+    } else if (b.vy < 0 && solid(Math.floor(b.x / TILE), Math.floor((ny - b.r) / TILE))) b.vy = 0;
+    else b.y = ny;
+    const touch = room.enemies.some(e => !e.dead && !e.intangible && b.x + b.r > e.x && b.x - b.r < e.x + e.w && b.y + b.r > e.y && b.y - b.r < e.y + e.h);
+    if (b.fuse <= 0 || touch || b.y > H + 40) { if (b.y < H + 40) bibiteBoom(b); b.dead = true; }
+    else if (Math.random() < 0.5) particles.push({ x: b.x + Math.cos(b.rot) * 6, y: b.y - 9, vx: rand(-30, 30), vy: rand(-80, -30), life: 0.25, max: 0.25, col: pick(['#ffd93d', '#ff9f43']), size: 2.5 }); // la mèche
+  }
+  bombs = bombs.filter(b => !b.dead);
+}
+function drawBibite(x, y, s = 1, lit = true, rot = 0) { // la bibiffle : une petite fiole ronde rose, un « B », une mèche
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(rot);
+  ctx.fillStyle = '#ff6bcb'; ctx.beginPath(); ctx.arc(0, 2, 7, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#ffd1ef'; ctx.beginPath(); ctx.arc(-2.5, -0.5, 2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#8e44ad'; ctx.fillRect(-2.5, -8, 5, 4);
+  ctx.strokeStyle = '#7f8c8d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -8); ctx.quadraticCurveTo(3, -12, 5, -11); ctx.stroke();
+  if (lit) { ctx.fillStyle = Math.sin(time * 40) > 0 ? '#ffd93d' : '#ff9f43'; ctx.beginPath(); ctx.arc(5, -11, 2, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('B', 0.5, 2.5); ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+}
+
 // ---------- SALLE DU TEMPS : une fois par partie. Tous les trolls, avant la fin du chrono ----------
 // Réussite : la plus grosse récompense du jeu hors boss. Échec : les trolls s'en vont en riant, et le temps rattrape Naru.
 function rewardWeapon(x, minRar, legChance = 0) { // une arme sur un piédestal, au plus près de x, sur du sol plat
@@ -1070,9 +1205,10 @@ function updateTimeRoom(dt) {
     for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-20, 20), y, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
     room.pickups.push({ kind: 'key', x, y, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
     room.pickups.push({ kind: 'heart', x: x + 30, y, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
+    for (let k = 0; k < 2; k++) room.pickups.push({ kind: 'bibite', x: x - 30, y: y, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
     const rar = rewardWeapon(x, 2, 0.4), b = pick(BOOSTS), sub = b.fx();
     let extra = ''; if (fast) { const b2 = pick(BOOSTS.filter(q => q !== b)), s2 = b2.fx(); extra = `  ·  CHRONO EXPLOSÉ (${Math.round(left)} s d'avance) : ${b2.label} (${s2}) et 10 Narouuuz de plus`; }
-    const t1 = 'SALLE DU TEMPS : RÉUSSIE !', s1 = `${b.label} (${sub})  ·  ${n} Narouuuz, une clé, un cœur et une arme ${RAR(rar).name} sur le piédestal${extra}`;
+    const t1 = 'SALLE DU TEMPS : RÉUSSIE !', s1 = `${b.label} (${sub})  ·  ${n} Narouuuz, une clé, un cœur, 2 Bibiffles et une arme ${RAR(rar).name} sur le piédestal${extra}`;
     showBanner(t1, s1, '#ffd93d', readTime(t1, s1)); shake = 10; rumble(400, 0.8); burst(x, y, '#f5f6fa', 50, 380, 6);
     chat('ENTRAÎNEMENT TERMINÉ', 'VinsGecko'); chat(pick(['il sort plus fort', 'over 9000', 'le chrono a pleuré', 'c\'est de toute beauté']), 'ChesterZedog');
   } else if (room.timeT <= 0) { // échec
@@ -1134,6 +1270,7 @@ function eliteDown(e) {
   const x = cx(e), y = cy(e), n = 6 + 3 * floorIdx;
   for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-10, 10), y, vx: rand(-240, 240), vy: rand(-480, -240), w: 10, h: 10, t: 0 });
   room.pickups.push({ kind: 'key', x, y: y - 20, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
+  room.pickups.push({ kind: 'bibite', x: x, y: y - 20, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
   let what;
   if (Math.random() < 0.5) { // une arme au moins rare, posée sur un piédestal au plus près
     let tx = clamp(Math.floor(x / TILE), 3, room.cols - 5);
@@ -1143,7 +1280,7 @@ function eliteDown(e) {
     const pd = makePedestal(tx * TILE + 7, (ROWS - room.gh[tx]) * TILE, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
     what = `une arme ${RAR(rar).name} sur le piédestal`;
   } else { const b = pick(BOOSTS), sub = b.fx(); what = `${b.label} (${sub})`; }
-  const t1 = 'ÉLITE VAINCU !', s1 = `${e.elite.name} est tombé  ·  ${n} Narouuuz, une clé et ${what}`;
+  const t1 = 'ÉLITE VAINCU !', s1 = `${e.elite.name} est tombé  ·  ${n} Narouuuz, une clé, une Bibiffle et ${what}`;
   showBanner(t1, s1, '#ff7f50', readTime(t1, s1));
   shake = 10; rumble(350, 0.8);
   chat(pick(['GG L\'ÉLITE', 'il est tombé !!', 'ratio', 'c\'est de toute beauté']), pick(USERS)); chat('!honteux', 'Julien');
@@ -1187,6 +1324,11 @@ function traitTick(e, dt, F, px, py, ex, ey) {
 }
 function drawTraits(e) {
   if (e.elite) drawElite(e);
+  if (e.sheepT > 0) { // un mouton (Valentin)
+    const x = cx(e), y = cy(e); ctx.fillStyle = '#fff'; for (const [dx, dy, r] of [[-8, 0, 9], [0, -5, 10], [8, 0, 9], [0, 5, 9]]) { ctx.beginPath(); ctx.arc(x + dx, y + dy, r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.ellipse(x + 13, y - 3, 5, 6, 0, 0, 7); ctx.fill(); ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BÈÈH', x, e.y - 8 - Math.abs(Math.sin(time * 6)) * 3);
+  }
+  if (e.danceT > 0) { ctx.fillStyle = '#a29bfe'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♪', cx(e) + Math.sin(time * 8) * 10, e.y - 8 - Math.abs(Math.cos(time * 8)) * 6); }
   const x = cx(e);
   if (e.shield) { const sx = x + (e.dir || 1) * (e.w / 2 + 3); ctx.fillStyle = 'rgba(178,190,195,.9)'; ctx.strokeStyle = '#636e72'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(sx - 4, e.y + 2, 8, e.h - 4, 4); ctx.fill(); ctx.stroke(); }
   if (e.sniper) {
@@ -1360,6 +1502,15 @@ function propBoom(o) {
   if (Math.random() < 0.5) chat(pick(['KABOOM', 'le décor a parlé', 'c\'est de toute beauté', 'utilise le décor, big brain', 'les trolls ont rien vu venir']));
 }
 // renverser un troll quand on fonce dessus en boost (Croquette League)
+const DASH_RECHARGE = 1.3; // secondes par charge de dash
+const dashRecharge = () => DASH_RECHARGE * (famN('mob') >= 3 ? 0.55 : famN('mob') >= 2 ? 0.75 : 1);
+function stomp(e) { // CrazyGroot : on rebondit sur la tête des trolls
+  if (!P.stomp || P.vy < 60 || e.intangible || P.y + P.h - e.y > 18) return false;
+  hurtEnemy(e, playerDmg() * 3, 0, true); P.vy = -560; P.inv = Math.max(P.inv, 0.15);
+  if (hasDuo('Chèvre des cimes')) P.jumps = 1;
+  floatText(cx(e), e.y - 18, pick(['BOING', 'BÊÊÊ', 'chèvre !']), '#a3cb38', 14); burst(cx(e), e.y, '#a3cb38', 10, 180, 3);
+  return true;
+}
 function demolish(e) {
   if (!(P.boostT > 0) || e.boss || EDEF[e.type].nest) return false;
   if (e.demoAt && time - e.demoAt < 0.5) return true;
@@ -1370,6 +1521,10 @@ function demolish(e) {
   return true;
 }
 function updateProps(dt) {
+  if (P.aura) { // EdwigeRiyuk : l'aura de Naru
+    P.auraT = (P.auraT || 0) - dt;
+    if (P.auraT <= 0) { P.auraT = 0.5; for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), cx(P), cy(P)) < 90 * chaosK() + Math.max(e.w, e.h) / 2) hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 0.6, 0, true, true); }
+  }
   if (P.boostT > 0) { P.boostT -= dt; if (Math.random() < 0.8) particles.push({ x: cx(P) - P.facing * 10, y: P.y + P.h - 6, vx: -P.facing * rand(40, 120), vy: rand(-40, 10), life: 0.35, max: 0.35, col: pick(['#ff8c1a', '#ffd93d', '#ff4757']), size: 4 }); }
   if (!room.props) return;
   const def = PROPS[LV().key];
@@ -1512,8 +1667,9 @@ function updateDefi(dt) {
   const nCoins = 10 + floorIdx * 5;
   for (let i = 0; i < nCoins; i++) room.pickups.push({ kind: 'coin', x: cx(P) + rand(-20, 20), y: cy(P) - 40, vx: rand(-260, 260), vy: rand(-520, -260), w: 10, h: 10, t: 0 });
   room.pickups.push({ kind: 'key', x: cx(P), y: cy(P) - 40, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
+  room.pickups.push({ kind: 'bibite', x: cx(P) - 30, y: cy(P) - 40, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
   room.pickups.push({ kind: 'heart', x: cx(P) + 30, y: cy(P) - 40, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
-  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur  ·  et une arme ${RAR(rar).name} sur le piédestal`, '#ffd93d', 12);
+  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur, une Bibiffle  ·  et une arme ${RAR(rar).name} sur le piédestal`, '#ffd93d', 12);
   burst(cx(P), cy(P), '#ffd93d', 50, 380, 6);
   chat('GGGGG LE DÉFI', 'VinsGecko'); chat(pick(['le loot de fou', 'c\'est de toute beauté', 'incroyaaaaable']), 'ChesterZedog');
 }
@@ -1604,12 +1760,16 @@ function genRoom(type, F, c) {
     if (type === 'treasure') {
       const o = weaponOffer(), pd = makePedestal(W / 2 - 15, (ROWS - 1) * TILE, o.k, 0, o.rar); pd.up = o.up; r.pedestals.push(pd);
       if (pd.rar === 3) chat(pick(['je vois du doré là', 'LÉGENDAIRE ?!', 'le loot brille']));
+      if (Math.random() < 0.35) r.pedestals.push(makePedestal(W / 2 + 105, (ROWS - 1) * TILE, 'bibite', 0)); // et parfois une Bibiffle
+      if (Math.random() < 0.4) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois un potichat, dans sa cage, sur un piédestal
       if (Math.random() < 0.5) r.plants.push({ x: 8 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
       const o1 = weaponOffer(), o2 = weaponOffer([o1.k]);
-      const sale = (x, item, base, rar, up) => { const full = Math.round(base * RAR(rar).price); const pd = makePedestal(x, (ROWS - 1) * TILE, item, zatoBeaten ? Math.max(1, Math.round(full / 2)) : full, rar); pd.up = up; if (zatoBeaten) pd.full = full; r.pedestals.push(pd); };
+      const sale = (x, item, base, rar, up) => { const full = Math.round(base * RAR(rar).price); const full2 = famN('biz') >= 2 ? Math.round(full * 0.8) : full, pd = makePedestal(x, (ROWS - 1) * TILE, item, zatoBeaten ? Math.max(1, Math.round(full2 / 2)) : full2, rar); pd.up = up; if (zatoBeaten) pd.full = full; r.pedestals.push(pd); };
       sale(W / 2 - 150, o1.k, 20 * D().price * (1 + floorIdx * 0.25), o1.rar, o1.up);
+      sale(W / 2 - 260, 'bibite', 10 + floorIdx * 4);
+      sale(W / 2 + 60, 'cle', 15 + floorIdx * 5); // une clé de coffre, pour qui a des Narouuuz
       sale(W / 2 + 170, 'gaspacho', 8 + floorIdx * 2);
       sale(W / 2 + 280, o2.k, 26 * D().price * (1 + floorIdx * 0.25), o2.rar, o2.up);
     } else if (type === 'prems') {
@@ -1634,7 +1794,7 @@ function genRoom(type, F, c) {
   return r;
 }
 
-function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY - 40, w: 30, h: 40, item, price, rar, taken: false, bob: Math.random() * 6 }; }
+function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY - 40, w: 30, h: 40, item, price, rar, perks: rollPerks(item, rar), taken: false, bob: Math.random() * 6 }; }
 
 // Une arme proposée (trésor, boutique). Retomber sur l'arme qu'on porte = la même, une rareté au-dessus.
 // Le shuriken n'est jamais proposé, ni ton arme si elle est déjà légendaire.
@@ -1691,10 +1851,12 @@ function spawnEnemy(r, type, x, y) {
   return e;
 }
 
+function makeCage(x, y, base = false) { // chaque potichat n'est libérable qu'une fois par partie
+  const pc = potiQueue.shift(); if (!pc) return null;
+  return { x, y, w: 30, h: 30, hp: 1, name: pc.name, col: pc.col, poti: pc, base };
+}
 function placeCage(r) {
-  const pc = potiQueue.shift(); if (!pc) return; // chaque potichat n'est libérable qu'une fois par partie
-  const s = freeSpot(r);
-  r.cages.push({ x: s.x, y: s.y - 30, w: 30, h: 30, hp: 1, name: pc.name, col: pc.col, poti: pc });
+  const s = freeSpot(r), c = makeCage(s.x, s.y - 30); if (c) r.cages.push(c);
 }
 
 // --- COFFRES : s'ouvrent avec une clé (troll, Naroue ou salle de la clé) ---
@@ -1707,26 +1869,34 @@ function placeChest(r, nearDoor) {
   }
 }
 // power-ups des coffres : un petit boost de stats
-const BOOSTS = [
-  { label: '+½ Attaque', col: '#ff7675', fx: () => { P.dmg += 0.6; return `Dégâts : ${playerDmg().toFixed(1)}`; } },
+const BOOSTS = [ // coffres et récompenses : que des effets qu'on sent
+  { label: '+1 Attaque', col: '#ff7675', fx: () => { const o = P.dmg; P.dmg += 1; return `Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
   { label: '+1 Cœur', col: '#ff8ad8', fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
-  { label: '+Vitesse', col: '#74b9ff', fx: () => { P.speed += 30; return `Vitesse : ${P.speed}`; } },
-  { label: '+Cadence', col: '#ffeaa7', fx: () => { P.rate *= 0.9; return `Cadence de tir : ${Math.round(100 / P.rate)} %`; } },
+  { label: '+1 Dash', col: '#74b9ff', fx: () => { P.maxDashes++; P.dashes++; return `Dashs : ${P.maxDashes}`; } },
+  { label: 'Arme améliorée', col: '#a55eea', fx: () => { const t = upgradeWeapon(); if (t) return t; P.dmg += 1; return 'Ton arme est déjà au maximum : +1 Attaque à la place.'; } },
   { label: '!câlin', col: '#ff9ff3', fx: () => { P.shield += 2; chat('!calin', pick(USERS)); return 'Un câlin : il encaisse le prochain coup à la place d\'un cœur. Il ne revient pas.'; } },
 ];
+
 function openChest(ch) {
   P.keys--; ch.opened = true; shake = 5; rumble(150, 0.5);
   const x = ch.x + ch.w / 2, y = ch.y;
   burst(x, y + 6, '#f9ca24', 26, 260);
-  const r = Math.random();
-  if (r < 0.2 && potiQueue.length) { // un potichat caché dans le coffre
-    const pc = potiQueue.shift();
-    freeCage({ x: x - 15, y: y - 20, poti: pc });
-    chat(pick(['il était dans le coffre ??', 'qui enferme un potichat dans un coffre', 'surprise !']));
-  } else if (r < 0.55) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
-    const o = weaponOffer(), pd = makePedestal(x - 15, ch.y + 6, o.k, 0, o.rar);
+  chestReward(ch, x, y, 0);
+  if (P.doubleChest) chestReward(ch, x, y, 1); // cocoline99 : « Skymoi ? », deux récompenses
+  if (hasDuo('Banque du chat')) for (let i = 0; i < 10; i++) room.pickups.push({ kind: 'coin', x: x + rand(-8, 8), y: y - 10, vx: rand(-200, 200), vy: rand(-420, -220), w: 10, h: 10, t: 0 });
+}
+function chestReward(ch, x, y, slot) { // slot 1 : seconde récompense, posée à côté
+  const r = Math.random(), px = x - 15 + slot * 38;
+  if (r < 0.15 && potiQueue.length) { // un potichat, dans sa cage, sort du coffre
+    const cg = makeCage(px, ch.y - 30); if (cg) { room.cages.push(cg); floatText(x, y - 30, 'Un potichat était enfermé dedans !', cg.col, 14, 3); chat(pick(['UNE CAGE DANS LE COFFRE', 'libère-le !!', 'qui l\'a mis là-dedans ?'])); }
+  } else if (r < 0.35) { // deux Bibiffles de Bibite, posées sur le coffre (les potichats, eux, ne sortent que de leur cage)
+    const pd = makePedestal(px, ch.y + 6, 'bibite', 0); pd.qty = 2; pd.chest = true; room.pedestals.push(pd);
+    floatText(x, y - 20, '2 Bibiffles de Bibite !', '#ff6bcb', 15, 1.1 + PICKUP_EXTRA);
+    chat(pick(['DES BIBIFFLES', 'Bibite a planqué son stock', 'ça va péter']));
+  } else if (r < 0.65) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
+    const o = weaponOffer(), pd = makePedestal(px, ch.y + 6, o.k, 0, o.up ? o.rar : Math.max(o.rar, 1)); // au moins rare : on a payé une clé
     pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
-    floatText(x, y - 20, 'Une arme ' + RAR(o.rar).name + ' !', RAR(o.rar).col, 15, 1.1 + PICKUP_EXTRA);
+    floatText(x, y - 20, 'Une arme ' + RAR(pd.rar).name + ' !', RAR(pd.rar).col, 15, 1.1 + PICKUP_EXTRA);
     chat(pick(CHAT_ITEM));
   } else {
     const b = pick(BOOSTS), sub = b.fx();
@@ -1759,31 +1929,27 @@ function drawKey(x, y, s = 1) {
 
 // --- LOU PREMS : elle collectionne les premières fois de la vie dans son « carnet des prems »… aujourd'hui, sa première demande en mariage ---
 // La bague : un bonus et un malus tirés au hasard, de même poids (tier) pour que ce soit équitable.
-const RING_BONUS = [
-  { tier: 2, desc: '+1 Attaque', fx: () => { P.dmg += 1; } },
-  { tier: 2, desc: '+1 cœur max', fx: () => { P.maxHp += 2; P.hp += 2; } },
-  { tier: 2, desc: 'cadence +18 %', fx: () => { P.rate *= 0.85; } },
-  { tier: 1, desc: '+40 vitesse', fx: () => { P.speed += 40; } },
-  { tier: 1, desc: '+1 dash', fx: () => { P.maxDashes++; P.dashes++; } },
-  { tier: 1, desc: '+2 clés (cadeau de mariage)', fx: () => { P.keys += 2; } },
-  { tier: 1, desc: '+1 câlin (!calin de la mariée)', fx: () => { P.shield += 2; } },
-  { tier: 2, desc: '+1 saut (on saute de joie)', fx: () => { P.maxJumps++; } },
-  { tier: 1, desc: 'le retard monte 25 % moins vite (Lou gère l\'agenda)', fx: () => { P.retardMul *= 0.75; } },
-  { tier: 1, desc: '+1 Narouuuz par troll (la cagnotte des mariés)', fx: () => { P.coinBonus++; } },
-  { tier: 1, desc: '+0,5 s d\'invulnérabilité après un coup (l\'amour protège)', fx: () => { P.invulnTime += 0.5; } },
+const RING_BONUS = [ // tier 2 = gros effet, tier 1 = moyen ; un bonus est toujours tiré avec un malus du même tier
+  { tier: 2, desc: 'Arme de mariage : ton arme monte d\'une rareté (un passif de plus)', fx: () => { if (!upgradeWeapon()) P.dmg += 1; } },
+  { tier: 2, desc: '+2 cœurs max', fx: () => { P.maxHp += 4; P.hp += 4; } },
+  { tier: 2, desc: '« Merci mon chaton » : Lou-Marine rejoint l\'équipe et tire à tes côtés (bien plus fort qu\'un potichat)', fx: () => { allies.push({ name: 'Lou Prems', col: '#ff6b9a', x: cx(P), y: cy(P), cd: 1, lou: true, power: 2.5 }); } },
+  { tier: 2, desc: 'Un potichat témoin : sa cage apparaît dans la salle (2 Bibiffles s\'il n\'en reste plus)', fx: () => { const cg = makeCage(W / 2 - 60, (ROWS - 1) * TILE - 30); if (cg) room.cages.push(cg); else P.bibites = Math.min(bibMax(), P.bibites + 2); } },
+  { tier: 1, desc: 'Voyage de noces : +1 dash et +1 saut', fx: () => { P.maxDashes++; P.dashes++; P.maxJumps++; } },
+  { tier: 1, desc: 'La cagnotte des mariés : +30 Narouuuz', fx: () => { P.coins += 30; } },
+  { tier: 1, desc: 'Le cadeau de Bibite : +2 Bibiffles, et tu peux en porter 5', fx: () => { P.bibiteMax = 5; P.bibites = Math.min(5, P.bibites + 2); bibiteIntro(); } },
+  { tier: 1, desc: '+2 clés (pour les coffres de la liste de mariage)', fx: () => { P.keys += 2; } },
+  { tier: 1, desc: 'Lou gère l\'agenda : le retard monte 40 % moins vite', fx: () => { P.retardMul *= 0.6; } },
 ];
 const RING_MALUS = [
   { tier: 2, desc: '−1 cœur max', ok: () => P.maxHp > 4, fx: () => { P.maxHp -= 2; P.hp = Math.min(P.hp, P.maxHp); } },
-  { tier: 2, desc: '−0,8 Attaque', ok: () => P.dmg > 2.5, fx: () => { P.dmg -= 0.8; } },
-  { tier: 2, desc: 'cadence −15 % (la bague est lourde)', fx: () => { P.rate *= 1.18; } },
-  { tier: 1, desc: '−35 vitesse', ok: () => P.speed > 200, fx: () => { P.speed -= 35; } },
-  { tier: 1, desc: '+45 min de retard (préparatifs)', fx: () => { retard += 45; } },
-  { tier: 1, desc: 'Zato facture le traiteur : −15 Narouuuz', fx: () => { P.coins = Math.max(0, P.coins - 15); } },
+  { tier: 2, desc: 'Arme rayée par l\'émotion : ton arme perd une rareté (et un passif)', ok: () => P.rarity > 0 && WEAPONS[P.weapon].fixedRar === undefined, fx: () => { P.rarity--; (P.wpPerks || []).pop(); } },
   // jamais moins d'un saut : sans double saut, ce malus n'est pas tiré
   { tier: 2, desc: '−1 saut (la robe de mariée est trop longue)', ok: () => P.maxJumps >= 2, fx: () => { P.maxJumps--; } },
-  { tier: 1, desc: 'le retard monte 25 % plus vite (on passe dire bonjour à belle-maman)', fx: () => { P.retardMul *= 1.25; } },
-  { tier: 1, desc: '−1 Narouuuz par troll (la liste de mariage)', ok: () => P.coinBonus >= 0, fx: () => { P.coinBonus--; } },
-  { tier: 1, desc: '−0,3 s d\'invulnérabilité après un coup (tu as la tête ailleurs)', ok: () => P.invulnTime >= 1, fx: () => { P.invulnTime -= 0.3; } },
+  { tier: 2, desc: 'Les invités débarquent : 2 trolls de plus dans chaque salle de combat, jusqu\'à la fin de l\'étage suivant', fx: () => { P.guestsUntil = floorIdx + 1; } },
+  { tier: 1, desc: 'Belle-maman passe dire bonjour : +45 min de retard', fx: () => { retard += 45; } },
+  { tier: 1, desc: 'Zato facture le traiteur : la moitié de tes Narouuuz', fx: () => { P.coins = Math.floor(P.coins / 2); } },
+  { tier: 1, desc: '−1 dash (la traîne de la robe)', ok: () => P.maxDashes >= 2, fx: () => { P.maxDashes--; P.dashes = Math.min(P.dashes, P.maxDashes); } },
+  { tier: 1, desc: 'Lune de miel : la prochaine salle de combat se joue dans le noir', fx: () => { P.blackoutNext = true; } },
 ];
 function ringRoll() {
   const bonus = pick(RING_BONUS);
@@ -2221,6 +2387,15 @@ function damagePlayer(n, src) {
   burst(cx(P), cy(P), '#ff4757', 14, 220);
   if (src) { P.vx = (cx(P) < src ? -1 : 1) * 260; P.vy = -300; }
   if (Math.random() < 0.6) chat(pick(CHAT_HIT));
+  if (n > 0 && P.sheep) { // Valentin : BÈÈH
+    const T = famN('chat') >= 2 ? 3 : 2; let k = 0;
+    for (const e of room.enemies) if (!e.dead && !e.boss && !EDEF[e.type].nest && cx(e) > camX - 20 && cx(e) < camX + W + 20) { e.sheepT = T; k++; }
+    if (k) { floatText(cx(P), P.y - 44, 'BÈÈH !', '#fff', 18); chat('BÈÈH', pick(['Valentin', 'VinsGecko'])); }
+  }
+  if (P.hp <= 0 && P.revive && !P.revUsed) { // ctarwen : immortalité prêtée, une fois par étage
+    P.revUsed = true; P.hp = Math.min(P.maxHp, 4); P.inv = 2; burst(cx(P), cy(P), '#dff9fb', 40, 320, 5);
+    const t1 = 'IMMORTALITÉ PRÊTÉE', s1 = 'ctarwen te prête son immortalité : retour à 2 cœurs. Une fois par étage.'; showBanner(t1, s1, '#dff9fb', 5); chat('pas aujourd\'hui', 'ctarwen');
+  }
   if (P.hp <= 0) { P.hp = 0; state = 'dead'; chat('NOOOON', 'Lolaptite'); chat('le stream a coupé ?', 'Julien'); }
 }
 
@@ -2228,7 +2403,12 @@ function updatePlayer(dt) {
   const F = LV();
   P.inv = Math.max(0, P.inv - dt); P.anim += dt; P.dropT = Math.max(0, P.dropT - dt);
   P.fireCd -= dt; P.dashCd -= dt; P.swimCd -= dt; P.silence = Math.max(0, P.silence - dt); P.slowT = Math.max(0, (P.slowT || 0) - dt);
-  if (P.freeze > 0) { P.freeze -= dt; P.vx = 0; moveBody(P, dt, F.grav); return; }
+  if (P.freeze > 0) {
+    P.freeze -= dt; P.vx = 0; moveBody(P, dt, F.grav);
+    if (P.pushT && Math.random() < 0.08) particles.push({ x: cx(P) + P.facing * 14, y: P.y + P.h - 14, vx: rand(-30, 30), vy: rand(-60, -20), life: 0.5, max: 0.5, col: '#74b9ff', size: 3 }); // sueur
+    if (P.freeze <= 0 && P.pushT) { P.pushT = 0; floatText(cx(P), P.y - 30, '200 ! 💪', '#ffd93d', 18); burst(cx(P), cy(P), '#ffd93d', 16, 200, 4); chat(pick(['200 !!', 'le cardio de Naru', 'et maintenant les abdos', 'Nindô respecté']), 'Lolaptite'); }
+    return;
+  }
 
   const left = down('KeyA', 'KeyQ'), right = down('KeyD');
   let mx = (right ? 1 : 0) - (left ? 1 : 0);
@@ -2240,16 +2420,20 @@ function updatePlayer(dt) {
   } else {
     const target = mx * P.speed * (P.boostT > 0 ? 1.45 : 1) * (P.beamT > 0 ? 0.55 : 1) * (P.charge > 0 ? 0.75 : 1) * (P.slowT > 0 ? 0.5 : 1);
     const acc = P.onGround ? 2600 : 1600;
-    if (P.vx < target) P.vx = Math.min(target, P.vx + acc * dt); else if (P.vx > target) P.vx = Math.max(target, P.vx - acc * dt);
+    P.wallKick = Math.max(0, (P.wallKick || 0) - dt);
+    if (P.wallKick <= 0) { if (P.vx < target) P.vx = Math.min(target, P.vx + acc * dt); else if (P.vx > target) P.vx = Math.max(target, P.vx - acc * dt); } // juste après un saut mural, on garde l'élan
     if (mx) P.facing = mx;
   }
 
   // saut
-  if (P.onGround) { P.coyote = 0.1; P.jumps = 0; P.dashes = P.maxDashes; } else P.coyote -= dt;
+  if (P.onGround) { P.coyote = 0.1; P.jumps = 0; } else P.coyote -= dt;
+  // dash : chaque charge se recharge avec le temps (plus vite avec la famille Mobilité ; Dubeys recharge tout à chaque troll éliminé)
+  if (P.dashes < P.maxDashes) { P.dashRegen = (P.dashRegen || 0) + dt; if (P.dashRegen >= dashRecharge()) { P.dashRegen = 0; P.dashes++; } } else P.dashRegen = 0;
   if (hit('KeyW', 'KeyZ', 'Space')) P.jumpBuf = 0.12; else P.jumpBuf -= dt;
   if (P.jumpBuf > 0) {
     if (down('KeyS') && P.onGround) { P.dropT = 0.25; P.jumpBuf = 0; P.y += 2; }
     else if (F.water && P.swimCd <= 0) { P.vy = -340; P.swimCd = 0.22; P.jumpBuf = 0; burst(cx(P), P.y + P.h, '#bff', 4, 60, 3); }
+    else if (P.wallJump && P.wallT > 0 && !P.onGround) { P.vy = -620; P.vx = -P.wallDir * 340; P.wallKick = 0.18; P.wallT = 0; P.jumps = Math.max(P.jumps, 1); P.jumpBuf = 0; burst(cx(P) + P.wallDir * 10, cy(P), '#b2bec3', 8, 140, 3); } // Honoré : saut mural
     else if (P.coyote > 0) { P.vy = -680; P.coyote = 0; P.jumps = 1; P.jumpBuf = 0; }
     else if (P.jumps < P.maxJumps) { P.vy = -580; P.jumps = Math.max(P.jumps, 1) + 1; P.jumpBuf = 0; burst(cx(P), P.y + P.h, '#ffe66d', 8, 120); }
   }
@@ -2268,7 +2452,7 @@ function updatePlayer(dt) {
     if (!dx && !dy) dx = P.facing;
     if (Math.abs(dx) > 0.2) P.facing = Math.sign(dx);
     P.dashDir = { x: dx, y: dy };
-    P.dashT = 0.16; P.dashCd = 0.35; P.dashes--; P.vx = dx * DASH_SPEED; P.vy = dy * DASH_SPEED; shake = 3; P.dashHit = new Set();
+    P.dashT = 0.16; P.dashCd = 0.25; P.dashes--; P.vx = dx * DASH_SPEED; P.vy = dy * DASH_SPEED; shake = 3; P.dashHit = new Set();
     if (WEAPONS[P.weapon].dashSlash) { // katana : traînée de lame + images rémanentes
       slashFx.push({ kind: 'trail', x0: cx(P), y0: cy(P) - 4, x1: cx(P), y1: cy(P) - 4, life: 0.45, max: 0.45, live: true });
       floatText(cx(P), P.y - 30, pick(['斬', 'IAI !', 'Hokage-dash']), '#bfe9ff', 16);
@@ -2279,14 +2463,22 @@ function updatePlayer(dt) {
     const tr = slashFx.find(f => f.kind === 'trail' && f.live); if (tr) { tr.x1 = cx(P); tr.y1 = cy(P) - 4; }
     slashFx.push({ kind: 'ghost', x: cx(P), y: P.y + P.h, f: P.facing, life: 0.22, max: 0.22 });
   } else slashFx.forEach(f => { f.live = false; });
-  if (P.dashT > 0 && (P.dashDmg || slash)) {
+  if (P.dashT > 0 && (P.dashDmg || P.demoDash || slash)) {
     for (const e of room.enemies) if (!P.dashHit.has(e) && overlap(P, e)) {
-      P.dashHit.add(e); hurtEnemy(e, playerDmg() * Math.max(P.dashDmg ? 1.5 : 0, slash * RAR(P.rarity).dmg), (P.dashDir ? Math.sign(P.dashDir.x) || P.facing : P.facing) * 200, true);
+      P.dashHit.add(e);
+      if (P.demoDash && hasDuo('Ban en 1v1') && !e.boss && !e.elite && !EDEF[e.type].nest) { floatText(cx(e), e.y - 24, 'BANNI EN 1v1 !', '#ff4757', 15); hurtEnemy(e, e.hp + 1, 0, true, true); continue; }
+      hurtEnemy(e, playerDmg() * Math.max(P.dashDmg ? 1.5 : 0, P.demoDash ? 4 : 0, slash * RAR(P.rarity).dmg), (P.dashDir ? Math.sign(P.dashDir.x) || P.facing : P.facing) * 200, true);
+      if (P.demoDash) { pushEnemy(e, (P.dashDir ? Math.sign(P.dashDir.x) || P.facing : P.facing) * 50, -20); floatText(cx(e), e.y - 18, 'DÉMOLITION !', '#ff8c1a', 14); burst(cx(e), cy(e), '#ff8c1a', 12, 260, 4); shake = Math.max(shake, 5); }
       if (slash) { slashFx.push({ kind: 'cut', x: cx(e), y: cy(e), a: Math.atan2(P.dashDir.y, P.dashDir.x), life: 0.4, max: 0.4 }); floatText(cx(e), e.y - 18, pick(['TCHAK !', 'SHING !', 'Nindô tranché']), '#e8ecf5', 14); burst(cx(e), cy(e), '#fff', 10, 260, 3); shake = 5; }
     }
   }
 
   moveBody(P, dt, P.dashT > 0 ? 0 : F.grav, F.water ? 220 : 900);
+  if (P.wallJump && !P.onGround && P.hitWall) { P.wallDir = P.hitWall; P.wallT = 0.15; if (P.vy > 140) P.vy = 140; } // contre un mur : on glisse, et on peut rebondir
+  else P.wallT = Math.max(0, (P.wallT || 0) - dt);
+  P.stillT = P.onGround && Math.abs(P.vx) < 15 && P.dashT <= 0 ? (P.stillT || 0) + dt : 0; // Klorokin : immobile au sol
+  if (P.turret && P.stillT >= 1 && P.stillT - dt < 1) floatText(cx(P), P.y - 40, 'mode tourelle 🐢', '#55efc4', 13);
+  P.foeSlowT = Math.max(0, (P.foeSlowT || 0) - dt);
   if (P.onGround) {
     const fy = Math.floor((P.y + P.h + 1) / TILE);
     // point de reprise : seulement sur un sol continu d'au moins une case de chaque côté (jamais au bord d'un trou)
@@ -2314,15 +2506,18 @@ function updatePlayer(dt) {
   if (Math.abs(sx) < 1e-3) sx = 0; if (Math.abs(sy) < 1e-3) sy = 0;
   const wpc = WEAPONS[P.weapon];
   P.beamT = Math.max(0, (P.beamT || 0) - dt); if (P.beamT <= 0) P.heat = Math.max(0, (P.heat || 0) - dt * 2);
+  P.bibiteCd = Math.max(0, (P.bibiteCd || 0) - dt);
+  if ((hit('KeyG') || bibiteReq) && P.bibites > 0 && P.bibiteCd <= 0) throwBibite();
+  bibiteReq = false;
   if (wpc.charge) { // La Patience : on charge en maintenant, on tire en relâchant
-    const full = wpc.charge * RAR(P.rarity).delay * P.rate;
+    const full = wpc.charge * RAR(P.rarity).delay * rateK() * (hasPerk('survolte') ? 0.87 : 1);
     if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
       const was = P.charge || 0; P.charge = Math.min(full, was + dt); P.chargeMax = full; P.chargeDir = { x: sx, y: sy }; if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
       if (was < full && P.charge >= full) { floatText(cx(P), P.y - 46, 'Nindô n°6 : prêt', '#ffd93d', 13); burst(cx(P), cy(P), '#ffd93d', 10, 160, 3); }
     } else if (P.charge > 0) firePatience();
   } else if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
     const wp = WEAPONS[P.weapon];
-    P.fireDelay = wp.delay * RAR(P.rarity).delay * P.rate; P.fireCd = P.fireDelay;
+    P.fireDelay = wp.delay * RAR(P.rarity).delay * rateK() * (hasPerk('survolte') ? 0.87 : 1) * (P.turret && P.stillT >= 1 ? 0.5 : 1); P.fireCd = P.fireDelay;
     if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
     P.shootDir = { x: sx, y: sy };
     fireShots(cx(P) + sx * 10, P.y + 14, sx, sy);
@@ -2339,7 +2534,8 @@ function firePatience() {
   bullets.push(b); P.charge = 0; P.fireCd = wp.delay * RAR(P.rarity).delay * P.rate; shake = 2 + 6 * f;
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
-function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.brute ? 1.3 : 1); }
+const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1); // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
+function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1); }
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
@@ -2363,6 +2559,11 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.rich) b.rich = true;
   if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; } // coup de katana : courte portée, traverse le groupe
   if (b.g && dy > 0) b.vy *= 0.5;
+  if (wkey === P.weapon && P.wpPerks && P.wpPerks.length && projPerkOk(wp)) { // passifs « projectile » de l'arme
+    if (hasPerk('perforant')) b.pierce = true;
+    if (hasPerk('chercheur')) b.homing = true;
+    if (hasPerk('geant')) b.r *= 1.4;
+  }
   return b;
 }
 // La Ring Light : rayon continu sur toute la ligne, qui chauffe tant qu'on maintient
@@ -2378,19 +2579,19 @@ function fireBeam(dx, dy, base) {
     if (d < Math.max(e.w, e.h) / 2 + 9) hurtEnemy(e, dmg, 0, true, Math.random() < 0.7);
   }
 }
-// La Mini-Naroue : chaque tir tire un effet au hasard
-const MINI_NAROUE = [
-  { w: 22, label: 'Feu !', col: '#ff7b25', fx: (x, y, dx, dy, d) => [makeShot(x, y, dx, dy, d * 1.4, 0, 'fleurFeu')] },
-  { w: 22, label: 'Gel !', col: '#74b9ff', fx: (x, y, dx, dy, d) => { const b = makeShot(x, y, dx, dy, d * 0.9, 0, 'shuriken'); b.freezeHit = 1.5; b.tint = '#74b9ff'; return [b]; } },
-  { w: 20, label: 'Géant !', col: '#c8a165', fx: (x, y, dx, dy, d) => { const b = makeShot(x, y, dx, dy, d * 2.5, 0, 'pcCarton'); b.r = 18; b.pierce = true; return [b]; } },
-  { w: 22, label: '×3 !', col: '#fdcb6e', fx: (x, y, dx, dy, d) => [-1, 0, 1].map(i => { const b = makeShot(x, y, dx, dy, d * 0.8, i * 0.2, 'shuriken'); b.tint = '#fdcb6e'; return b; }) },
-  { w: 14, label: '200 pompes…', col: '#636e72', fx: () => { chat(pick(['la Naroue a parlé KEKW', 'tir raté', 'ALLEZ LES POMPES']), 'Lolaptite'); return []; } },
-];
+// La Mini-Naroue : chaque tir emprunte une arme au hasard dans tout l'arsenal (… ou 200 pompes)
+// Écartées : ce qui ne marche pas en un tir isolé (rayon continu, charge, orbite, cône), le shuriken et elle-même.
+// Les dégâts sont ramenés à sa cadence : une arme lente ne tire pas plus vite qu'elle-même, une arme rapide ne perd rien.
+const miniPool = () => Object.keys(WEAPONS).filter(k => { const w = WEAPONS[k]; return k !== 'shuriken' && k !== 'miniNaroue' && !w.beam && !w.orbit && !w.charge && !w.cone; });
 function miniNaroueShot(x, y, dx, dy, d) {
-  let r = Math.random() * MINI_NAROUE.reduce((a, o) => a + o.w, 0), o = MINI_NAROUE[0];
-  for (const c of MINI_NAROUE) { if (r < c.w) { o = c; break; } r -= c.w; }
-  bullets.push(...o.fx(x, y, dx, dy, d));
-  floatText(cx(P), P.y - 22, o.label, o.col, 12);
+  if (Math.random() < 0.1) { floatText(cx(P), P.y - 22, '200 pompes…', '#636e72', 12); if (Math.random() < 0.4) chat(pick(['la Naroue a parlé KEKW', 'tir raté', 'ALLEZ LES POMPES']), 'Lolaptite'); return; }
+  const k = pick(miniPool()), wp = WEAPONS[k], dmg = d * wp.dmg * (WEAPONS.miniNaroue.delay / wp.delay), n = wp.count || 1;
+  for (let i = 0; i < n; i++) {
+    const b = makeShot(x, y, dx, dy, dmg, n === 1 ? 0 : (i - (n - 1) / 2) * (wp.spread || 0.16), k);
+    if (wp.pay) { b.paid = true; b.pierce = true; } // le terminal de Zato, offert par la roue
+    bullets.push(b);
+  }
+  floatText(cx(P), P.y - 22, wp.icon + ' ' + wp.name, wp.col, 11);
 }
 // Explosion de zone (téléphone, GTA 6)
 function trapBoom(t) { // la manette explose en colonne : elle touche aussi ce qui vole au-dessus
@@ -2412,13 +2613,14 @@ function explode(x, y, r, dmg, col) {
   burst(x, y, col, 26, 320, 5); shake = Math.max(shake, 9);
 }
 // Tirer un ennemi vers un point (aspiration de GTA 6, recul du cri) sans le faire entrer dans un mur
-function pushEnemy(e, dx, dy) {
-  if (e.boss || EDEF[e.type].nest) return;
+function pushEnemy(e, dx, dy) { // renvoie false si un mur l'arrête
+  if (e.boss || EDEF[e.type].nest) return true;
   const d = EDEF[e.type];
-  if (d.fly) { e.x += dx; e.y = clamp(e.y + dy, 32, H - 60); if (e.hx !== undefined) { e.hx += dx; e.hy = clamp(e.hy + dy, 32, H - 60); } return; }
-  const nx = e.x + dx, tx = Math.floor((dx > 0 ? nx + e.w : nx) / TILE);
-  for (let ty = Math.floor(e.y / TILE); ty <= Math.floor((e.y + e.h - 1) / TILE); ty++) if (solid(tx, ty)) return;
-  e.x = nx;
+  if (d.fly) { e.x += dx; e.y = clamp(e.y + dy, 32, H - 60); if (e.hx !== undefined) { e.hx += dx; e.hy = clamp(e.hy + dy, 32, H - 60); } return true; }
+  const nx = e.x + dx, from = Math.floor((dx > 0 ? e.x + e.w : e.x) / TILE), to = Math.floor((dx > 0 ? nx + e.w : nx) / TILE);
+  for (let tx = from; dx > 0 ? tx <= to : tx >= to; tx += dx > 0 ? 1 : -1) // toutes les cases traversées : on ne passe plus à travers un mur fin
+    for (let ty = Math.floor(e.y / TILE); ty <= Math.floor((e.y + e.h - 1) / TILE); ty++) if (solid(tx, ty)) return false;
+  e.x = nx; return true;
 }
 // Sol sous un point (pour poser une flaque)
 function groundBelow(x, y) {
@@ -2426,11 +2628,11 @@ function groundBelow(x, y) {
   for (let ty = Math.max(0, Math.floor(y / TILE)); ty < ROWS; ty++) { const t = tileAt(tx, ty); if (t === 1 || t === 2) return ty * TILE; }
   return null;
 }
-function makePuddle(x, y, dmg) {
+function makePuddle(x, y, dmg, kind = 'the') { // le thé du sip, ou les flaques de tchernobyl_7 (radioactive / glacée)
   const gy = groundBelow(x, y - 4); if (gy === null) return;
-  puddles.push({ x, y: gy, w: 96, life: 3, tick: 0, dmg });
-  while (puddles.length > 3) puddles.shift();
-  burst(x, gy - 4, '#8bc34a', 10, 140, 3);
+  puddles.push({ x, y: gy, w: kind === 'the' ? 96 : 80 * chaosK(), life: 3, tick: 0, dmg, kind });
+  while (puddles.length > 6) puddles.shift();
+  burst(x, gy - 4, kind === 'nuke' ? '#c4e538' : kind === 'ice' ? '#a8e6ff' : '#8bc34a', 10, 140, 3);
 }
 const orbitPos = i => { const n = WEAPONS.croquettes.orbit, a = time * 3 + i * Math.PI * 2 / n; return { x: cx(P) + Math.cos(a) * 42, y: cy(P) - 4 + Math.sin(a) * 34 }; };
 // effets d'armes qui vivent dans la salle
@@ -2464,7 +2666,7 @@ function updateWeaponFx(dt) {
   // flaques de thé
   for (const p of puddles) {
     p.life -= dt; p.tick -= dt;
-    if (p.tick <= 0) { p.tick = 0.3; for (const e of room.enemies) if (!e.dead && e.x < p.x + p.w / 2 && e.x + e.w > p.x - p.w / 2 && e.y + e.h > p.y - 34 && e.y < p.y) hurtEnemy(e, p.dmg, 0, true, Math.random() < 0.5); }
+    if (p.tick <= 0) { p.tick = 0.3; for (const e of room.enemies) if (!e.dead && e.x < p.x + p.w / 2 && e.x + e.w > p.x - p.w / 2 && e.y + e.h > p.y - 34 && e.y < p.y) { if (p.kind === 'ice') { if (!e.boss) e.frozen = Math.max(e.frozen || 0, 0.6); } else hurtEnemy(e, p.dmg, 0, true, Math.random() < 0.5); } }
   }
   puddles = puddles.filter(p => p.life > 0);
   for (const t of traps) { // manettes posées
@@ -2552,16 +2754,33 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
     const b = bulletHit, front = Math.sign(b.vx) === -(e.dir || 1) && Math.abs(b.vy) < Math.abs(b.vx) * 0.9;
     if (front) { dmg *= 0.15; if (Math.random() < 0.4) floatText(cx(e), e.y - 14, pick(['BLOQUÉ', 'TING', 'par derrière !']), '#b2bec3', 11); burst(cx(e) + (e.dir || 1) * e.w / 2, cy(e), '#dfe6e9', 4, 120, 2); }
   }
+  if (fromPlayer && P.wpPerks && P.wpPerks.length) { // passifs de l'arme
+    if (hasPerk('gonfle')) dmg *= 1.15;
+    if (hasPerk('executeur') && e.hp < e.maxHp * 0.3) dmg *= 1.6;
+    if (hasPerk('critique') && !perkBusy && Math.random() < 0.15) { dmg *= 2.5; if (!quiet) floatText(cx(e), e.y - 26, 'CRITIQUE !', '#ffd93d', 13); }
+  }
+  if (e.sheepT > 0) dmg *= 1.5; // mouton (Valentin)
+  if (P.ban && fromPlayer && !quiet && !e.dead && !EDEF[e.type].nest && Math.random() < (famN('chat') >= 2 ? 1 / 7 : 0.1)) { // Lolaptite : BAN hammer
+    if (e.boss || e.elite) { dmg *= 3; floatText(cx(e), e.y - 24, 'BAN… trop gros. Gros coup quand même', '#ff4757', 12); }
+    else { dmg = Math.max(dmg, e.hp + 1); floatText(cx(e), e.y - 24, 'BANNI !', '#ff4757', 16); burst(cx(e), cy(e), '#ff4757', 16, 240, 4); if (Math.random() < 0.3) chat(pick(['BANNI', 'Lolap a frappé', 'au revoir le troll']), 'Lolaptite'); }
+  }
   if (e.type === 'nevron' && e.st !== 'son') dmg *= 1.5; // tour par tour : pendant ton tour, il encaisse plus
   e.hp -= dmg; e.flash = 0.1;
   if (!e.boss) e.vx += kx * 0.4;
   if (!quiet) floatText(cx(e) + rand(-8, 8), e.y - 4, Math.round(dmg * 10) / 10, '#fff', 12);
   if (P.slowShots && fromPlayer) e.slow = 1.2;
-  if (P.brute && fromPlayer && !e.boss && !e.dead) { pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 26, -6); if (Math.random() < 0.15) floatText(cx(e), e.y - 16, pick(['BAM', 'POW', 'CRUNCH']), '#8b5a2b', 13); } // Chocapic07 : recul
-  if (P.burn && fromPlayer && !e.dead) { // EdwigeRiyuk : brûlure de 2 s = 30 % des dégâts du tir (on garde la plus forte, ça ne s'empile pas)
+  if (P.brute && fromPlayer && !quiet && !e.boss && !e.dead) { // Chocapic07 : envoie valser ; contre un mur, SLAM
+    if (!pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 34, -6) && !EDEF[e.type].fly) { e.hp -= dmg; floatText(cx(e), e.y - 18, 'SLAM !', '#8b5a2b', 14); burst(cx(e), cy(e), '#8b5a2b', 8, 160, 3); }
+    else if (Math.random() < 0.12) floatText(cx(e), e.y - 16, pick(['BAM', 'POW', 'CRUNCH']), '#8b5a2b', 13);
+  }
+  if ((P.burn || hasPerk('brulure')) && fromPlayer && !e.dead) { // passif d'arme Flambé : brûlure de 2 s = 30 % des dégâts du tir (on garde la plus forte, ça ne s'empile pas)
     const dps = dmg * 0.15; if (!(e.burnT > 0) || dps > e.burnDps) e.burnDps = dps; e.burnT = 2;
   }
   if (P.freezeShots && fromPlayer && !e.boss && Math.random() < 0.25) { e.frozen = 1; floatText(cx(e), e.y - 14, '-8000', '#74b9ff', 12); }
+  else if (hasPerk('gel') && fromPlayer && !e.boss && !e.dead && Math.random() < 0.15) { e.frozen = 1; floatText(cx(e), e.y - 14, 'givré', '#74b9ff', 11); }
+  if (hasPerk('repoussant') && fromPlayer && !quiet && !e.boss && !e.dead) pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 22, -4);
+  if (hasPerk('electrique') && fromPlayer && !quiet && !perkBusy && Math.random() < 0.2) { perkBusy = true; chainZap(e, dmg); perkBusy = false; }
+  e.lastFromPlayer = fromPlayer;
   e.lastHurt = time;
   if (e.elite && e.elite.key === 'dedouble' && e.hp > 0) eliteSplit(e);
   if (e.hp <= 0 && !e.dead) killEnemy(e);
@@ -2569,6 +2788,9 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
 let bulletHit = null; // le tir en cours de collision (pour le bouclier : on ne bloque que les tirs, pas les explosions)
 
 const KEY_DROP = 0.05; // chance qu'un troll lâche une clé
+const BIBITE_DROP = 0.01; // … une Bibiffle de Bibite (rare : la boutique, les coffres et les récompenses en donnent aussi)
+const BIBITE_MAX = 3;
+const bibMax = () => (P && P.bibiteMax) || BIBITE_MAX; // la bague peut l'augmenter
 function killEnemy(e) {
   if (e.type === 'joe' && !e.revived) { // « il veut pas arrêter de mourir »
     e.revived = true; e.hp = e.maxHp * 0.6; e.st = 'down'; e.t = 1.4; e.vx = 0;
@@ -2577,6 +2799,10 @@ function killEnemy(e) {
     return;
   }
   e.dead = true; kills++;
+  if (e.lastFromPlayer && !e.boss && !EDEF[e.type].nest) { // passifs d'arme à l'élimination
+    if (hasPerk('cupide')) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
+    if (hasPerk('vampire') && ++P.vampK % 15 === 0 && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Vampirique)', '#ff4757', 13); }
+  }
   if (e.elite) eliteDown(e);
   burst(cx(e), cy(e), e.boss ? '#ffd93d' : '#c77dff', e.boss ? 60 : 14, e.boss ? 400 : 220, e.boss ? 7 : 4);
   const d = EDEF[e.type];
@@ -2591,12 +2817,21 @@ function killEnemy(e) {
     if (dist(cx(e), cy(e), cx(P), cy(P)) < d.boom) damagePlayer(1, cx(e));
     floatText(cx(e), e.y - 18, 'BLURP !', '#7bed9f', 15);
   }
+  if (P.figDrop && !e.boss && !EDEF[e.type].nest && Math.random() < 0.2) dropFig(cx(e), e.y + e.h); // VinsGecko : une figurine
+  if (P.killDash) { P.dashes = P.maxDashes; P.dashCd = 0; } // Dubeys : dashs rechargés
+  if (P.shatter && e.frozen > 0 && !e.boss) { // Foxyes : le troll gelé éclate
+    const R = 75 * chaosK(); burst(cx(e), cy(e), '#a8e6ff', 22, 260, 4); floatText(cx(e), e.y - 20, 'CRAC !', '#74b9ff', 14); rings.push({ x: cx(e), y: cy(e), r: 8, max: R, col: '#a8e6ff', life: 0.3 });
+    for (const o of room.enemies) if (o !== e && !o.dead && dist(cx(o), cy(o), cx(e), cy(e)) < R) { hurtEnemy(o, playerDmg() * 1.2, 0, true, true); if (!o.boss) o.frozen = Math.max(o.frozen || 0, 1); }
+  }
+  if (P.nuke && !e.boss && !EDEF[e.type].nest) makePuddle(cx(e), e.y + e.h, playerDmg() * 0.45, hasDuo('Choc thermique') ? 'ice' : 'nuke'); // tchernobyl_7
+  if (e.sheepT > 0 && hasDuo('Tag BÈÈH')) { explode(cx(e), cy(e), 80 * chaosK(), playerDmg() * 2, '#ffffff'); floatText(cx(e), e.y - 22, 'LAINE !', '#fff', 15); }
   if (P.memes && !e.boss) {
     let best = null, bd = 400;
     for (const o of room.enemies) if (o !== e && !o.dead) { const dd = dist(cx(o), cy(o), cx(e), cy(e)); if (dd < bd) { bd = dd; best = o; } }
     if (best) { const a = Math.atan2(cy(best) - cy(e), cx(best) - cx(e)); bullets.push({ x: cx(e), y: cy(e), vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: playerDmg() * 1.5, r: 8, life: 1.5, rot: 0, hits: new Set(), ally: true, meme: true, homing: true, txt: pick(['KEKW', 'sip', 'mouais', 'POG', 'BÈÈH']) }); }
   }
   if (!e.boss && Math.random() < 0.06) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0 });
+  if (!e.boss && !EDEF[e.type].pack && !EDEF[e.type].nest && e.type !== 'slimette' && Math.random() < BIBITE_DROP) { room.pickups.push({ kind: 'bibite', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -280, w: 14, h: 16, t: 0 }); chat(pick(['UNE BIBIFFLE', 'la bibiffle de Bibite !!', 'ramasse la bibiffle'])); }
   if (!e.boss && !EDEF[e.type].pack && e.type !== 'slimette' && Math.random() < KEY_DROP) { room.pickups.push({ kind: 'key', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -260, w: 18, h: 12, t: 0 }); chat(pick(['il a lâché une clé', 'une clé !!', 'ramasse la clé'])); }
   if (e.boss) {
     shake = 20; rumble(450, 1);
@@ -2749,9 +2984,14 @@ function updateEnemy(e, dt) {
   }
   const F = LV();
   if (EDEF[e.type].nest) { nestTick(e, dt); return; }
-  if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e) && !demolish(e)) damagePlayer(1, cx(e)); return; }
+  if (e.sheepT > 0 || e.danceT > 0) { // mouton (Valentin) ou danse (ChesterZedog) : inoffensif, immobile
+    e.sheepT = Math.max(0, (e.sheepT || 0) - dt); e.danceT = Math.max(0, (e.danceT || 0) - dt); e.anim += dt; e.flash -= dt;
+    if (!EDEF[e.type].fly) { e.vx = 0; moveBody(e, dt, F.grav); }
+    return;
+  }
+  if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e) && !demolish(e) && !stomp(e)) damagePlayer(1, cx(e)); return; }
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
-  dt *= sm;
+  dt *= sm * foeK();
   e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth('aggr') * (e.buffT > 0 ? 1.6 : 1); e.anim += dt;
   const px = cx(P), py = cy(P), ex = cx(e), ey = cy(e);
   const d = EDEF[e.type];
@@ -3241,7 +3481,7 @@ function updateEnemy(e, dt) {
   if (e.type === 'leviathan') {
     for (const s of [{ x: e.x, y: e.y, r: 22 }, ...e.segs.map(s => ({ x: s.x, y: s.y, r: 15 }))])
       if (dist(s.x, s.y, px, py) < s.r + 12) { damagePlayer(2, s.x); break; }
-  } else if (!e.intangible && overlap(P, e) && !demolish(e)) {
+  } else if (!e.intangible && overlap(P, e) && !demolish(e) && !stomp(e)) {
     const was = P.inv;
     damagePlayer(e.boss ? 2 : 1, ex);
     if (P.thorns && was <= 0 && P.inv > 0) { hurtEnemy(e, 6, 0); e.slow = 2; floatText(ex, e.y - 16, '!honteux', '#e17055', 13); }
@@ -3620,6 +3860,11 @@ function update(dt) {
   updatePlayer(dt);
   updateSprings(dt);
   updateProps(dt);
+  updateBombs(dt);
+  if (P.concert && room.enemies.length) { // ChesterZedog : le concert, toutes les 20 s
+    P.concertT = (P.concertT || 0) + dt;
+    if (P.concertT >= 20) { P.concertT = 0; let k = 0; for (const e of room.enemies) if (!e.dead && !e.boss && !EDEF[e.type].nest && cx(e) > camX - 20 && cx(e) < camX + W + 20) { e.danceT = 3; k++; } if (k) { floatText(cx(P), P.y - 50, '♪ LE CHESTERSONG ♪', '#a29bfe', 16); chat('♪♪♪', 'ChesterZedog'); } }
+  }
   updateCamping(dt);
 
   // tirs joueur
@@ -3685,8 +3930,9 @@ function update(dt) {
     if (b.bubble && (b.life <= 0 || solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE)))) { timeBubble(b.x - b.vx * dt, b.y - b.vy * dt); b.life = 0; continue; }
     if (b.vortex) { // GTA 6 : aspire les trolls, explose à 100 %
       if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.y -= b.vy * dt; b.vx = b.vy = 0; }
-      for (const e of room.enemies) if (!e.dead && !e.boss) { const d = dist(cx(e), cy(e), b.x, b.y); if (d < 190 && d > 6) { const k = Math.min(1, 150 * dt / d); pushEnemy(e, (b.x - cx(e)) * k, (b.y - cy(e)) * k); } }
-      if (b.life <= 0) explode(b.x, b.y, 120, b.dmg, '#a55eea');
+      b.tick = (b.tick || 0) - dt; const sip = b.tick <= 0; if (sip) b.tick = 0.25; // le téléchargement « aspire » aussi la vie des trolls tout près
+      for (const e of room.enemies) if (!e.dead && !e.boss) { const d = dist(cx(e), cy(e), b.x, b.y); if (d < 190 && d > 6) { const k = Math.min(1, 150 * dt / d); pushEnemy(e, (b.x - cx(e)) * k, (b.y - cy(e)) * k); } if (sip && d < 70) hurtEnemy(e, b.dmg * 0.12, 0, true, true); }
+      if (b.life <= 0) explode(b.x, b.y, 140, b.dmg, '#a55eea');
       continue;
     }
     if (b.ric) { // ballon : ricoche sur murs, sol et plafond
@@ -3755,7 +4001,7 @@ function update(dt) {
   for (const b of ebullets) {
     if (b.wait > 0) { b.wait -= dt; continue; } // tir annoncé (chute depuis le plafond)
     b.life -= dt; b.rot += dt * 10; b.vy += (b.g || 0) * dt;
-    const bs = D().bspd * depth('bspd') * (bubbles.some(z => dist(b.x, b.y, z.x, z.y) < z.r) ? 0.3 : 1); b.x += b.vx * dt * bs; b.y += b.vy * dt * bs;
+    const bs = D().bspd * depth('bspd') * foeK() * (bubbles.some(z => dist(b.x, b.y, z.x, z.y) < z.r) ? 0.3 : 1); b.x += b.vx * dt * bs; b.y += b.vy * dt * bs;
     if (b.kind === 'wave') { if (b.x < TILE || b.x > RW - TILE) b.life = 0; }
     else if (b.kind === 'cheese') {
       if (solid(Math.floor(b.x / TILE), Math.floor((b.y + b.r) / TILE)) && b.vy > 0) { b.y = Math.floor((b.y + b.r) / TILE) * TILE - b.r; b.vy = -Math.max(220, Math.abs(b.vy) * 0.6); }
@@ -3819,7 +4065,7 @@ function update(dt) {
     if (a.cd <= 0) {
       let best = null, bd = 320;
       for (const e of room.enemies) { const d = dist(cx(e), cy(e), a.x, a.y); if (d < bd) { bd = d; best = e; } }
-      if (best) { a.cd = P.alliesFast ? 0.75 : 1.5; const ang2 = Math.atan2(cy(best) - a.y, cx(best) - a.x); bullets.push({ x: a.x, y: a.y, vx: Math.cos(ang2) * 420, vy: Math.sin(ang2) * 420, dmg: 1.2 + floorIdx * 0.5, r: 4, life: 1.2, rot: 0, hits: new Set(), ally: true, col: a.col, homing: !!P.chesterSong, note: !!P.chesterSong }); }
+      if (best) { a.cd = P.alliesFast ? 0.75 : 1.5; const ang2 = Math.atan2(cy(best) - a.y, cx(best) - a.x); bullets.push({ x: a.x, y: a.y, vx: Math.cos(ang2) * 420, vy: Math.sin(ang2) * 420, dmg: (1.2 + floorIdx * 0.5) * (a.power || 1), r: 4, life: 1.2, rot: 0, hits: new Set(), ally: true, pierce: !!P.alliesPierce, col: a.col, homing: !!P.chesterSong, note: !!P.chesterSong }); }
     }
   });
 
@@ -3829,10 +4075,19 @@ function update(dt) {
     const d = dist(p.x, p.y, cx(P), cy(P));
     if (p.kind === 'coin' && d < 90 && p.t > 0.3) { p.vx += (cx(P) - p.x) * 10 * dt; p.vy += (cy(P) - p.y) * 10 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     else { const b = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h, vx: p.vx * 0.98, vy: p.vy }; moveBody(b, dt, Math.min(F.grav, 1400), F.water ? 200 : 900); p.x = b.x + p.w / 2; p.y = b.y + p.h / 2; p.vx = b.onGround ? p.vx * 0.85 : b.vx; p.vy = b.vy; }
-    if (d < 22 && p.t > 0.25) {
-      if (p.kind === 'coin') { P.coins++; p.dead = true; floatText(p.x, p.y - 10, '+1 Narouuuz', '#ffd93d', 11); }
+    if (room.gh && !(p.kind === 'coin' && d < 90 && p.t > 0.3)) { // posé sur une rampe : il reste à la surface, au lieu de s'enfoncer dans la pente
+      const S = floorAt(p.x), bot = p.y + p.h / 2;
+      if (bot > S && bot < S + TILE + 2 && slopeKind(Math.floor(p.x / TILE))) { p.y = S - p.h / 2; p.vy = 0; p.vx *= 0.85; }
+    }
+    const touch = Math.abs(p.x - cx(P)) < (P.w + p.w) / 2 + 4 && p.y + p.h / 2 > P.y - 4 && p.y - p.h / 2 < P.y + P.h + 6; // touche le corps de Naru (pieds compris)
+    if ((d < 22 || touch) && p.t > 0.25) {
+      if (p.kind === 'coin') { P.coins++; p.dead = true; floatText(p.x, p.y - 10, '+1 Narouuuz', '#ffd93d', 11); if (P.coinShield && ++P.coinTally % 40 === 0) { P.shield += 2; floatText(cx(P), P.y - 40, '+1 câlin (points de chaîne)', '#74b9ff', 13); } }
       else if (p.kind === 'heart' && P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + 2); p.dead = true; floatText(p.x, p.y - 10, '+1 ♥', '#ff6b9a'); }
       else if (p.kind === 'key') { P.keys++; p.dead = true; floatText(p.x, p.y - 10, '+1 clé', '#f9ca24', 14, 1.1 + PICKUP_EXTRA); }
+      else if (p.kind === 'bibite' && P.bibites < bibMax()) {
+        P.bibites++; p.dead = true; floatText(p.x, p.y - 10, '+1 Bibiffle de Bibite', '#ff6bcb', 14, 1.1 + PICKUP_EXTRA);
+        bibiteIntro();
+      }
     }
   }
   room.pickups = room.pickups.filter(p => !p.dead && p.y < H + 40);
@@ -3861,6 +4116,7 @@ function update(dt) {
     // les armes s'échangent avec E (comme la plante) ; soins et compagnons gratuits restent automatiques
     if (pd.item === 'bague') { if (interact) louChoice(pd, true); else if (hit('KeyR')) louChoice(pd, false); continue; }
     if ((pd.price === 0 && !WEAPONS[pd.item]) || interact) {
+      if (pd.item === 'bibite' && P.bibites >= bibMax()) { if (interact) floatText(cx(pd), pd.y - 30, `Déjà ${bibMax()} Bibiffles (le maximum)`, '#ff6bcb', 12); continue; }
       if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([pick(zatoLines('broke'))]); } continue; }
       if (pd.price > 0 && room.npc) zatoSay([pick(zatoLines('buy'))]);
       P.coins -= pd.price; pd.price = 0;
@@ -3897,7 +4153,14 @@ function update(dt) {
   }
   if (!room.open && !room.locked && room.enemies.length === 0 && room.cages.length === 0) {
     room.open = true; room.cleared = true;
-    if (P.chef && room.type === 'combat' && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Chef à domicile)', '#e67e22', 13); }
+    P.roomBuff = 1; if (room.blackout > 100) room.blackout = 0; // la connexion revient
+
+    if (P.chef && ['combat', 'elite', 'defi', 'temps'].includes(room.type)) { // Acres_Sharingan : le menu du chef
+      const dish = pick(P.hp < P.maxHp ? ['gaspacho', 'gaspacho', 'poulpe', 'cannele'] : ['poulpe', 'cannele']);
+      if (dish === 'gaspacho') { P.hp = Math.min(P.maxHp, P.hp + 1); floatText(cx(P), P.y - 30, 'Gaspacho : +½ ♥', '#e67e22', 13); }
+      else if (dish === 'poulpe') { P.roomBuffNext = true; floatText(cx(P), P.y - 30, 'Beignets de poulpe : +25 % de dégâts dans la prochaine salle', '#e67e22', 13); }
+      else { P.shield += 2; floatText(cx(P), P.y - 30, 'Cannelé aux crevettes : +1 câlin', '#e67e22', 13); }
+    }
     if (room.type !== 'boss') { chat(pick(CHAT_CLEAR)); floatText(cx(P), P.y - 40, 'Portes ouvertes', '#7bed9f', 14); }
     else room.portal = { x: W / 2 + 124, y: (ROWS - 1) * TILE - 74, w: 52, h: 74 }; // à côté du compagnon, pas dessus
   }
@@ -3929,10 +4192,15 @@ function update(dt) {
 function freeCage(c) {
   const pc = c.poti;
   rescued++;
+  const before = synergyLines();
   pc.apply(P); P.perks.push(pc);
   burst(c.x + 15, c.y + 15, pc.col, 24, 240);
   allies.push({ name: pc.name, col: pc.col, x: c.x, y: c.y, cd: 1 });
-  showBanner(pc.name + ' rejoint l\'équipe !', 'Passif « ' + pc.perk + ' » : ' + pc.desc, pc.col, 8);
+  syncBonusAllies();
+  const fam = FAMILIES[pc.fam], fresh = synergyLines().filter(l => !before.includes(l));
+  const t1 = pc.name + ' rejoint l\'équipe !', s1 = `${fam.icon} ${fam.name}  ·  « ${pc.perk} » : ${pc.desc}` + (fresh.length ? '  ·  NOUVEAU : ' + fresh.join('  ·  ') : '');
+  showBanner(t1, s1, pc.col, readTime(t1, s1));
+  if (fresh.some(l => l.startsWith('🤝'))) chat(pick(['LE DUO', 'la synergie de fou', 'c\'est cassé ça']), pick(USERS));
   chat(pick(['merci Naru <3', 'LIBRE !', 'câlin !!', 'je reste avec toi']), pc.name);
 }
 
@@ -3952,7 +4220,8 @@ function sellWeapon(pd) {
 
 function takePedestal(pd) {
   const k = pd.item;
-  if (k === 'cle') { pd.taken = true; P.keys++; showBanner('Une clé !', 'Elle ouvre un coffre (un par clé) : arme, power-up… ou un potichat caché.', '#f9ca24', 4.5 + PICKUP_EXTRA); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
+  if (k === 'cle') { pd.taken = true; P.keys++; showBanner('Une clé !', 'Elle ouvre un coffre (un par clé) : une arme, un power-up… ou des Bibiffles de Bibite.', '#f9ca24', 4.5 + PICKUP_EXTRA); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
+  if (k === 'bibite') { pd.taken = true; const n = Math.min(pd.qty || 1, bibMax() - P.bibites); P.bibites += n; floatText(cx(P), P.y - 30, `+${n} Bibiffle${n > 1 ? 's' : ''} de Bibite`, '#ff6bcb', 14, 1.1 + PICKUP_EXTRA); bibiteIntro(); return; }
   if (k === 'gaspacho') { pd.taken = true; P.hp = P.maxHp; showBanner('Gaspacho d\'Acres', 'Soin complet. Mnom mnom mnom.', '#ff6b6b'); return; }
   if (COMPANIONS[k]) {
     pd.taken = true; P.companions.push(k); addFamiliar(k);
@@ -3960,14 +4229,15 @@ function takePedestal(pd) {
     chat(k === 'kyubi' ? 'KYUBIIII' : 'Biscuit <3'); return;
   }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
-  const old = P.weapon, oldRar = P.rarity; P.weapon = k; P.rarity = pd.rar || 0; stats.items++;
+  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || []; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); stats.items++;
+  const pl = P.wpPerks.length ? '  ·  PASSIFS : ' + perkLine(P.wpPerks) : '';
   const wp = WEAPONS[k], R = RAR(P.rarity);
   const bonus = P.rarity ? `  [${R.name} : dégâts ×${R.dmg}, cadence +${Math.round((1 / R.delay - 1) * 100)} %]` : '';
   if (k === old && P.rarity > oldRar) {
-    const t1 = 'AMÉLIORATION : ' + wp.name, s1 = `${RAR(oldRar).name} → ${R.name} : dégâts ×${R.dmg}, cadence +${Math.round((1 / R.delay - 1) * 100)} %  (l'ancienne reste sur le piédestal, revends-la avec ${K('sell')})`;
+    const t1 = 'AMÉLIORATION : ' + wp.name, s1 = `${RAR(oldRar).name} → ${R.name} : dégâts ×${R.dmg}, cadence +${Math.round((1 / R.delay - 1) * 100)} %${pl}  (l'ancienne reste sur le piédestal, revends-la avec ${K('sell')})`;
     showBanner(t1, s1, R.col, readTime(t1, s1));
     chat(pick(['UPGRADE', 'il monte son arme en rareté', 'fidèle à son arme <3']));
-  } else { const t1 = 'Nouvelle arme ' + R.name + ' : ' + wp.name, s1 = wp.desc + bonus + '  (ton ' + weaponLabel(old, oldRar) + ' reste sur le piédestal)'; showBanner(t1, s1, P.rarity ? R.col : wp.col, readTime(t1, s1)); }
+  } else { const t1 = 'Nouvelle arme ' + R.name + ' : ' + wp.name, s1 = wp.desc + bonus + pl + '  (ton ' + weaponLabel(old, oldRar) + ' reste sur le piédestal)'; showBanner(t1, s1, P.rarity ? R.col : wp.col, readTime(t1, s1)); }
   if (P.rarity === 3) chat(pick(['LÉGENDAIRE !!!', 'le build est cassé', 'GG le loot']));
   burst(cx(P), cy(P), wp.col, 24, 260);
   chat(pick(CHAT_ITEM));
@@ -3976,27 +4246,41 @@ function takePedestal(pd) {
     chat('MA COLLECTION ?! Tu en prends soin hein', 'VinsGecko'); chat('pas la Bionicle de 2003 surtout', 'VinsGecko');
     if (vinsHere()) floatText(cx(P), P.y - 50, 'VinsGecko veille sur sa collection : figurines +3 s', '#00b894', 13);
   }
-  pd.item = old; pd.rar = oldRar; pd.up = false;
+  pd.item = old; pd.rar = oldRar; pd.perks = oldPerks; pd.up = false;
 }
 
 // --- LA NAROUE : boosts de stats (ou malus) ---
 // autant de cases positives que négatives (sauf avec cocoline99, qui triche) ; bonus et malus alternent
-const WHEEL = [
-  { label: '+1 Attaque', col: '#ff7675', good: true, fx: () => { const o = P.dmg; P.dmg += 1; return `Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
-  { label: '200 pompes', col: '#636e72', good: false, fx: () => { P.freeze = 3; chat('ALLEZ LES POMPES', 'Lolaptite'); return 'Malus : Naru est immobilisé 3 secondes.'; } },
+const upgradeWeapon = () => { // la Naroue fait monter l'arme d'une rareté : un passif de plus
+  const wp = WEAPONS[P.weapon];
+  if (P.rarity >= 3 || wp.fixedRar !== undefined) return null;
+  P.rarity++;
+  const extra = rollPerks(P.weapon, 3).filter(q => !(P.wpPerks || []).includes(q))[0];
+  if (extra) (P.wpPerks = P.wpPerks || []).push(extra);
+  return `${wp.name} passe ${RAR(P.rarity).name}` + (extra ? ` : nouveau passif ${WEAPON_PERKS[extra].icon} ${WEAPON_PERKS[extra].name} (${WEAPON_PERKS[extra].desc})` : '');
+};
+const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
+  { label: 'Arme améliorée', col: '#a55eea', good: true, fx: () => { const t = upgradeWeapon(); if (t) { chat('UPGRADE PAR LA ROUE', 'VinsGecko'); return t + '.'; } const o = P.dmg; P.dmg += 1; return `Ton arme est déjà au maximum : +1 Attaque à la place (${o.toFixed(1)} → ${P.dmg.toFixed(1)}).`; } },
+  { label: '200 pompes', col: '#636e72', good: false, fx: () => { P.freeze = P.pushT = 4; P.vx = 0; chat('ALLEZ LES POMPES', 'Lolaptite'); return 'Malus : Naru fait ses 200 pompes. Personne ne bouge tant que ce n\'est pas fini.'; } },
   { label: '+1 Cœur', col: '#ff8ad8', good: true, fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
   { label: 'Batterie 1 %', col: '#2d3436', good: false, fx: () => { P.hp = Math.max(1, P.hp - 2); chat('il a 1% de vie comme son tel', 'Julien'); return 'Malus : −1 cœur. Le chargeur est resté au Narubar.'; } },
-  { label: '+Vitesse', col: '#74b9ff', good: true, fx: () => { const o = P.speed; P.speed += 40; return `Vitesse : ${o} → ${P.speed}`; } },
+  { label: 'Potichat !', col: '#55efc4', good: true, fx: () => {
+      const cg = potiQueue.length ? makeCage(W / 2 + 160, (ROWS - 1) * TILE - 30) : null;
+      if (cg) { room.cages.push(cg); chat('UN POTICHAT DANS LA ROUE', 'Lolaptite'); return `${cg.name} attend dans sa cage, juste à côté : va le libérer !`; }
+      P.bibites = Math.min(bibMax(), P.bibites + 2); bibiteIntro(); return 'Tous les potichats sont déjà libres : 2 Bibiffles de Bibite à la place.'; } },
   { label: 'Spoilers !', col: '#6c5ce7', good: false, fx: () => { room.open = false; for (let k = 0; k < 3; k++) spawnEnemy(room, 'spoileur'); chat('PAS DE SPOIL', 'Zato'); return 'Malus : 3 Spoileurs débarquent.'; } },
-  { label: '+Cadence', col: '#ffeaa7', good: true, fx: () => { P.rate *= 0.85; return `Cadence de tir : ${Math.round(100 / P.rate)} %`; } },
+  { label: 'Mode tryhard', col: '#ffeaa7', good: true, fx: () => { P.tryhardFloor = floorIdx; chat('il tryhard là', 'Julien'); return 'Cadence de tir ×1,5 jusqu\'à la fin de l\'étage. Naru a mis ses lunettes de compétition.'; } },
   { label: 'Taxe Zato', col: '#b8860b', good: false, fx: () => { const t = Math.ceil(P.coins / 2); P.coins -= t; chat('je prends ma commission', 'Zato'); return t ? `Malus : Zato prélève ${t} Narouuuz (la moitié).` : 'Malus : Zato voulait la moitié de tes Narouuuz… tu n\'en as pas. Il note ça dans son carnet.'; } },
   { label: 'Clé', col: '#f9ca24', good: true, fx: () => { P.keys++; chat('une clé !! trouve le coffre', 'VinsGecko'); return 'Une clé de coffre ! Elle ouvre un coffre de ton choix.'; } },
-  { label: 'Lag', col: '#4b4b5e', good: false, fx: () => { const o = P.speed; P.speed = Math.max(170, P.speed - 25); return `Malus : ping 999. Vitesse : ${o} → ${P.speed}`; } },
+  { label: 'Connexion pourrie', col: '#4b4b5e', good: false, fx: () => { P.blackoutNext = true; chat('ça freeze là', 'Tonewa2020'); return 'Malus : PC en carton, connexion pourrie. La prochaine salle de combat se joue dans le noir : on ne voit qu\'autour de Naru.'; } },
   { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { P.hp = P.maxHp; chat('câlin collectif !!', 'Lolaptite'); return 'Câlin collectif : toute ta vie est restaurée.'; } },
-  { label: 'Patch de nerf', col: '#a4b0be', good: false, fx: () => { const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
-  { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.speed += 20; P.rate /= 1.09; P.skin = 'narudjette'; P.invulnTime += 0.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, +vitesse, cadence +9 %, invincibilité prolongée.'; } },
+  { label: 'Arme rayée', col: '#a4b0be', good: false, fx: () => { const wp = WEAPONS[P.weapon];
+      if (P.rarity > 0 && wp.fixedRar === undefined) { P.rarity--; const lost = (P.wpPerks || []).pop(); chat('elle est rayée KEKW', 'VinsGecko'); return `Malus : ${wp.name} redescend ${RAR(P.rarity).name}` + (lost ? ` et perd ${WEAPON_PERKS[lost].icon} ${WEAPON_PERKS[lost].name}.` : '.'); }
+      const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : patch d'équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
+  { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.rate /= 1.09; P.skin = 'narudjette'; P.invulnTime += 0.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, cadence +9 %, invincibilité prolongée.'; } },
   { label: '+30 min', col: '#d63031', good: false, fx: () => { retard += 30; chat('il arrive quand ?'); return 'Malus : quart d\'heure béarnais ×2. Retard +30 min.'; } },
 ];
+
 function updateWheel(dt, interact) {
   const w = room.wheel; if (!w) return;
   if (!w.used && interact && dist(cx(P), cy(P), w.x, w.y + w.rad) < 170) {
@@ -4070,8 +4354,28 @@ function drawSlashFx(front) {
   }
   ctx.restore();
 }
+// les 200 pompes de la Naroue : Naru en planche, les bras plient et se tendent, le compteur file jusqu'à 200
+function drawPushups(p) {
+  const x = cx(p), y = p.y + p.h, k = (Math.sin(time * 14) + 1) / 2, lift = 5 + k * 9, nd = p.skin === 'narudjette';
+  ctx.save(); ctx.translate(x, y); ctx.scale(p.facing, 1); ctx.lineCap = 'round';
+  const hip = { x: -6, y: -3 - lift * 0.5 }, sh = { x: 9, y: -lift - 4 };
+  ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-22, -2); ctx.lineTo(hip.x, hip.y); ctx.stroke(); // jambes tendues, pointes de pieds au sol
+  ctx.strokeStyle = nd ? '#ff8ad8' : '#ff8c1a'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(hip.x, hip.y); ctx.lineTo(sh.x, sh.y); ctx.stroke(); // le corps, gainé
+  if (!nd) { ctx.strokeStyle = '#2b2b52'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(hip.x + 3, hip.y - 0.6); ctx.lineTo(hip.x + 6, hip.y - 1.3); ctx.stroke(); }
+  ctx.strokeStyle = '#f2c9a0'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.x + 2 + (1 - k) * 7, sh.y / 2); ctx.lineTo(12, 0); ctx.stroke(); // bras : coude qui plie en bas
+  const hx = 20, hy = sh.y - 7;
+  ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(hx, hy, 10, 0, 7); ctx.fill();
+  ctx.fillStyle = nd ? '#ff4fa3' : '#3b2a20'; ctx.beginPath(); ctx.arc(hx, hy - 2, 10, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  ctx.fillStyle = '#25408f'; ctx.fillRect(hx - 10, hy - 7, 20, 4); ctx.fillStyle = '#111'; ctx.fillRect(hx - 1, hy - 1, 6, 4); ctx.fillRect(hx + 6, hy - 1, 4, 4);
+  ctx.strokeStyle = '#25408f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx - 9, hy - 5); ctx.lineTo(hx - 17, hy - 3 + Math.sin(time * 10) * 2); ctx.stroke();
+  ctx.restore();
+  const n = Math.min(200, Math.floor((1 - p.freeze / (p.pushT || 4)) * 200));
+  ctx.textAlign = 'center'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
+  const t = 'Pompe n°' + n + (n > 150 ? ' 😤' : ''); ctx.strokeText(t, x, p.y - 4); ctx.fillStyle = '#fff'; ctx.fillText(t, x, p.y - 4);
+}
 function drawNaru() {
   const p = P;
+  if (p.freeze > 0 && p.pushT) { drawPushups(p); return; }
   if (p.inv > 0 && Math.floor(p.inv * 20) % 2 === 0) return;
   const x = cx(p), y = p.y + p.h;
   ctx.save(); ctx.translate(x, y); ctx.scale(p.facing, 1);
@@ -4120,7 +4424,6 @@ function drawNaru() {
   if (p.silence > 0) { ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🤫', x + 16, p.y - 30); }
   if (p.slowT > 0) { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.slowIcon || '🐌', x - 16, p.y - 30); }
   // bulle de pompes
-  if (p.freeze > 0) { ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('Pompe n°' + Math.floor((3 - p.freeze) * 66), x, p.y - 26); }
 }
 
 function drawEnemy(e) {
@@ -4981,6 +5284,7 @@ function drawRoomStuff() {
   }
   // cages
   for (const c of room.cages) {
+    if (c.base) { ctx.fillStyle = '#7f8c8d'; ctx.fillRect(c.x - 4, c.y + c.h, c.w + 8, 24); ctx.fillStyle = '#95a5a6'; ctx.fillRect(c.x - 6, c.y + c.h, c.w + 12, 4); } // le piédestal
     drawCatHead(c.x + 15, c.y + 17, 10, c.col);
     ctx.strokeStyle = '#95a5a6'; ctx.lineWidth = 2; ctx.strokeRect(c.x, c.y, c.w, c.h);
     for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(c.x + i * 6, c.y); ctx.lineTo(c.x + i * 6, c.y + c.h); ctx.stroke(); }
@@ -5016,7 +5320,8 @@ function drawRoomStuff() {
     }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
-      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ AMÉLIORATION — ' : '') + inf.kind + (WEAPONS[pd.item] ? ' ' + RAR(pd.rar).name : '') + ' : ' + inf.name, '#fff7d1');
+      if (WEAPONS[pd.item] && pd.perks && pd.perks.length) drawSpeech(pd.x + 15, pd.y - (canSell(pd) ? 66 : 42), 'Passifs : ' + pd.perks.map(q => WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' (' + WEAPON_PERKS[q].desc + ')').join(' · '), '#fff3d6', 320);
+      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ AMÉLIORATION — ' : '') + inf.kind + (WEAPONS[pd.item] ? ' ' + RAR(pd.rar).name : '') + ' : ' + inf.name + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
       if (canSell(pd)) {
         drawBubble(pd.x + 15, pd.y - 40, `[${K('sell')} maintenu] Revendre sur Vinted : +${sellValue(pd)} ¤`, '#ffe9a8');
         if (pd.sell > 0) { // jauge de revente, au-dessus des bulles (Naru cache le piédestal)
@@ -5057,6 +5362,7 @@ function drawRoomStuff() {
       ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 6 * Math.abs(Math.cos(time * 5 + p.x)) + 1, 6, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#e1a100'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', p.x, p.y + 3);
     } else if (p.kind === 'key') drawKey(p.x, p.y + Math.sin(time * 4 + p.x) * 2);
+    else if (p.kind === 'bibite') drawBibite(p.x, p.y + Math.sin(time * 4 + p.x) * 2, 1, false);
     else drawHeart(p.x - 7, p.y - 6, 14, 1);
   }
 }
@@ -5081,6 +5387,7 @@ function itemInfo(k) {
   if (k === 'gaspacho') return { name: 'Gaspacho d\'Acres', icon: '🍅', col: '#ff6b6b', kind: 'Soin' };
   if (k === 'bague') return { name: 'Bague de fiançailles', icon: '💍', col: '#ff9ff3', kind: 'Bague' };
   if (k === 'cle') return { name: 'Clé de coffre', icon: '🗝️', col: '#f9ca24', kind: 'Clé' };
+  if (k === 'bibite') return { name: 'Bibiffle de Bibite', icon: '🧪', col: '#ffd1ef', kind: 'Grenade' };
   if (COMPANIONS[k]) return Object.assign({ kind: 'Compagnon' }, COMPANIONS[k]);
   return Object.assign({ kind: 'Arme' }, WEAPONS[k]);
 }
@@ -5096,6 +5403,7 @@ function drawItemIcon(k, x, y, rar = null) {
   ctx.shadowColor = col; ctx.shadowBlur = 16;
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
   ctx.shadowBlur = 0;
+  if (k === 'bibite') { ctx.restore(); drawBibite(x, y + 2, 1.15, false); return; }
   ctx.fillStyle = '#111'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(inf.icon, x, y + 1);
   ctx.restore();
@@ -5319,8 +5627,8 @@ function drawHazards() {
 function drawPuddles() {
   for (const p of puddles) {
     ctx.globalAlpha = Math.min(1, p.life * 2) * 0.85;
-    ctx.fillStyle = '#7d5a2c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, p.w / 2, 7, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#8bc34a'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, p.w / 2 - 6, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = p.kind === 'nuke' ? '#4b6b12' : p.kind === 'ice' ? '#5d8aa8' : '#7d5a2c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, p.w / 2, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = p.kind === 'nuke' ? '#c4e538' : p.kind === 'ice' ? '#a8e6ff' : '#8bc34a'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, p.w / 2 - 6, 4, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
     for (let k = -1; k <= 1; k++) { const sx = p.x + k * 26, t = (time * 1.5 + k) % 1; ctx.beginPath(); ctx.moveTo(sx, p.y - 8 - t * 20); ctx.quadraticCurveTo(sx + 5, p.y - 14 - t * 20, sx, p.y - 20 - t * 20); ctx.stroke(); }
     ctx.globalAlpha = 1;
@@ -5388,7 +5696,10 @@ function drawFamiliars() {
   for (const f of familiars) drawCatHead(f.x + 10, f.y + 10, 9, f.type === 'kyubi' ? '#f7a541' : '#b08968', { sleep: f.type === 'biscuit' && Math.sin(f.anim) > 0.6 });
   for (const a of allies) {
     const talk = a.sayLife > 0;
-    drawCatHead(a.x, a.y, talk ? 9 : 7, a.col);
+    if (a.lou) { // Lou Prems, en mini : visage, cheveux châtain-blond, cœur
+      ctx.fillStyle = '#a8743f'; ctx.beginPath(); ctx.arc(a.x, a.y - 1, 9, Math.PI, 0); ctx.fill(); ctx.fillRect(a.x - 9, a.y - 1, 4, 10); ctx.fillRect(a.x + 5, a.y - 1, 4, 10);
+      ctx.fillStyle = '#f3c9a8'; ctx.beginPath(); ctx.arc(a.x, a.y + 1, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#ff6b9a'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', a.x, a.y - 11);
+    } else drawCatHead(a.x, a.y, talk ? 9 : 7, a.col);
     if (talk) drawBubble(a.x, Math.min(a.y - 12, P.y - 10), a.say, '#ffe0d1', { name: a.name, col: a.col });
   }
 }
@@ -5397,9 +5708,21 @@ function drawHUD() {
   // cœurs
   for (let i = 0; i < P.maxHp / 2; i++) { const v = clamp((P.hp - i * 2) / 2, 0, 1); drawHeart(14 + i * 22, 12, 18, v); }
   for (let i = 0; i < Math.ceil(P.shield / 2); i++) drawCalin(14 + (P.maxHp / 2 + i) * 22, 12, 18, clamp((P.shield - i * 2) / 2, 0, 1)); // les câlins, à droite des cœurs
+  { // charges de dash : pastilles bleues, la prochaine se remplit
+    const x0 = 14 + (P.maxHp / 2 + Math.ceil(P.shield / 2)) * 22 + 8;
+    for (let i = 0; i < P.maxDashes; i++) {
+      const x = x0 + i * 14, full = i < P.dashes, part = i === P.dashes ? clamp((P.dashRegen || 0) / dashRecharge(), 0, 1) : 0;
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(x + 5, 21, 6, 0, 7); ctx.fill();
+      ctx.fillStyle = full ? '#74b9ff' : 'rgba(116,185,255,.35)';
+      if (full) { ctx.beginPath(); ctx.arc(x + 5, 21, 5, 0, 7); ctx.fill(); }
+      else if (part > 0) { ctx.beginPath(); ctx.moveTo(x + 5, 21); ctx.arc(x + 5, 21, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); ctx.fill(); }
+    }
+  }
   ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"';
   ctx.fillStyle = '#ffd93d'; ctx.fillText('¤ ' + P.coins + ' Narouuuz', 14, 50);
-  if (P.keys) { const kx = 24 + ctx.measureText('¤ ' + P.coins + ' Narouuuz').width; drawKey(kx + 8, 45, 0.9); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#f9ca24'; ctx.fillText('×' + P.keys, kx + 20, 50); }
+  let bx0 = 24 + ctx.measureText('¤ ' + P.coins + ' Narouuuz').width;
+  if (P.keys) { const kx = bx0; drawKey(kx + 8, 45, 0.9); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#f9ca24'; ctx.fillText('×' + P.keys, kx + 20, 50); bx0 = kx + 20 + ctx.measureText('×' + P.keys).width + 8; }
+  if (P.bibites) { drawBibite(bx0 + 7, 44, 0.9, false); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#ff6bcb'; ctx.fillText('×' + P.bibites, bx0 + 17, 50); }
   ctx.fillStyle = '#ffeaa7'; ctx.fillText('🐱 ' + rescued + (rescued > 1 ? ' potichats sauvés' : ' potichat sauvé'), 14, 68);
   // dashs
   for (let i = 0; i < P.maxDashes; i++) { ctx.fillStyle = i < P.dashes ? '#ff9f1c' : '#444'; ctx.fillRect(14 + i * 14, 76, 10, 5); }
@@ -5467,13 +5790,15 @@ function drawHUD() {
   const wp = WEAPONS[P.weapon];
   const hy = 106;
   ctx.font = 'bold 12px "Trebuchet MS"'; const hw = Math.max(236, ctx.measureText(weaponLabel(P.weapon, P.rarity)).width + 56);
-  ctx.fillStyle = 'rgba(14,10,24,.55)'; ctx.fillRect(8, hy, hw, 40);
+  const wpl = (P.wpPerks || []).map(q => WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name).join('  '), ph = wpl ? 14 : 0;
+  ctx.fillStyle = 'rgba(14,10,24,.55)'; ctx.fillRect(8, hy, Math.max(hw, wpl ? ctx.measureText(wpl).width + 56 : 0), 40 + ph);
   drawItemIcon(P.weapon, 28, hy + 20, P.rarity);
   ctx.textAlign = 'left'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = P.rarity ? RAR(P.rarity).col : wp.col; ctx.fillText(weaponLabel(P.weapon, P.rarity), 46, hy + 16);
   ctx.font = '11px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
-  ctx.fillText(`ATK ${playerDmg().toFixed(1)}  ·  VIT ${P.speed}  ·  CAD ${Math.round(100 / P.rate)}%`, 46, hy + 32);
-  P.perks.forEach((pc, i) => { drawCatHead(18 + i * 18, hy + 56, 7, pc.col); });
-  if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60); }
+  ctx.fillText(`ATK ${playerDmg().toFixed(1)}  ·  CAD ${Math.round(100 / rateK())}%`, 46, hy + 32);
+  if (wpl) { ctx.fillStyle = RAR(P.rarity).col; ctx.fillText(wpl, 46, hy + 46); }
+  P.perks.forEach((pc, i) => { drawCatHead(18 + i * 18, hy + 56 + ph, 7, pc.col); });
+  if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60 + ph); }
 }
 
 const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', defi: '⚑', elite: '✪', temps: '⌛', prems: '♥', boss: '☠' };
@@ -5536,6 +5861,7 @@ function render() {
   drawSlopes();
   drawSprings();
   drawProps();
+  for (const b of bombs) drawBibite(b.x, b.y, 1, true, b.rot * 0.3);
   drawCampWarn();
   drawRoomStuff();
   drawPuddles();
@@ -5549,6 +5875,7 @@ function render() {
   }
   drawFamiliars();
   drawSlashFx(false);
+  if (P.aura) { ctx.strokeStyle = `rgba(255,217,61,${0.25 + 0.12 * Math.sin(time * 5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(P), cy(P), 90 * chaosK(), 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,217,61,.06)'; ctx.fill(); } // l'aura de Naru
   ctx.save(); if (P.stepVis) ctx.translate(0, P.stepVis); drawNaru(); ctx.restore();
   drawSlashFx(true);
   drawShots();
@@ -5585,11 +5912,13 @@ function drawBuild() {
   ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = P.rarity ? RAR(P.rarity).col : wp.col; ctx.fillText(weaponLabel(P.weapon, P.rarity), 80, 112);
   ctx.font = '12px "Trebuchet MS"'; ctx.fillStyle = '#ccc';
   const dl = wrapText(wp.desc, 320); dl.forEach((t, i) => ctx.fillText(t, 80, 128 + i * 14)); // reste dans la colonne de gauche
-  const oy = Math.max(0, dl.length - 2) * 14; // le reste de la colonne descend d'autant
+  const pls = []; (P.wpPerks || []).forEach(q => wrapText(WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' : ' + WEAPON_PERKS[q].desc, 320).forEach(t => pls.push(t)));
+  ctx.fillStyle = RAR(P.rarity).col; pls.forEach((t, i) => ctx.fillText(t, 80, 128 + (dl.length + i) * 14));
+  const oy = Math.max(0, dl.length + pls.length - 2) * 14; // le reste de la colonne descend d'autant
   // stats
   col(40, 170 + oy, '📊  STATS (la Naroue)', '#ff7675');
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
-  [`Dégâts : ${playerDmg().toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Vitesse : ${P.speed}`, `Cadence : ${Math.round(100 / P.rate)} %`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}`]
+  [`Dégâts : ${playerDmg().toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Cadence : ${Math.round(100 / rateK())} %${P.tryhardFloor === floorIdx ? ' (mode tryhard)' : ''}`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}  ·  Bibiffles : ${P.bibites}`]
     .forEach((t, i) => ctx.fillText(t, 50, 194 + oy + i * 19));
   // compagnons
   col(40, 310 + oy, '🐾  COMPAGNONS (boss)', '#f7a541');
@@ -5599,7 +5928,9 @@ function drawBuild() {
   if (P.ring) { col(40, 400 + oy, '💍  BAGUE DE LOU PREMS', '#ff9ff3'); ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee'; ctx.fillText('Bonus : ' + P.ring.bonus.desc, 50, 424 + oy); ctx.fillText('Malus : ' + P.ring.malus.desc, 50, 443 + oy); }
   // potichats
   col(420, 90, `🐱  POTICHATS SAUVÉS : ${P.perks.length} (passifs)`, '#55efc4');
-  if (!P.perks.length) { ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText('Passe devant une cage pour libérer un potichat.', 430, 116); }
+  const syn = synergyLines(); ctx.font = 'bold 11px "Trebuchet MS"'; const synL = []; syn.forEach(l => wrapText(l, 500).forEach(t => synL.push(t)));
+  ctx.fillStyle = '#ffd93d'; synL.forEach((t, i) => ctx.fillText(t, 430, 106 + i * 13)); const top0 = 116 + synL.length * 13;
+  if (!P.perks.length) { ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText('Passe devant une cage pour libérer un potichat (salle de combat, trésor ou coffre).', 430, 116); }
   // descriptions complètes, avec retours à la ligne. Si ça déborde : 2 colonnes, puis plus petit.
   // La colonne de gauche s'arrête au-dessus du réglage de la musique ; celle de droite descend jusqu'en bas.
   const LIM = [H - 92, H - 12];
@@ -5608,17 +5939,17 @@ function drawBuild() {
   for (lay of LAYOUTS) {
     ctx.font = `${lay.fs}px "Trebuchet MS"`;
     rows = P.perks.map(pc => ({ pc, lines: wrapText(pc.desc, lay.w) }));
-    let c = 0, y = 116; fits = true;
+    let c = 0, y = top0; fits = true;
     for (const r of rows) {
       const h = 13 + r.lines.length * lay.lh + lay.gap;
-      if (y + h - lay.gap > LIM[c] && y > 116) { c++; y = 116; if (c >= lay.cols) { fits = false; break; } }
+      if (y + h - lay.gap > LIM[c] && y > top0) { c++; y = top0; if (c >= lay.cols) { fits = false; break; } }
       r.c = c; r.y = y; y += h;
     }
     if (fits) break;
   }
   for (const r of rows) {
     if (r.c === undefined || r.c >= lay.cols) continue;
-    const x0 = 436 + r.c * 262, head = r.pc.name + ' — ' + r.pc.perk;
+    const x0 = 436 + r.c * 262, head = FAMILIES[r.pc.fam].icon + ' ' + r.pc.name + ' — ' + r.pc.perk;
     drawCatHead(x0, r.y - 4, 8, r.pc.col);
     ctx.font = 'bold 12px "Trebuchet MS"'; if (ctx.measureText(head).width > lay.w) ctx.font = 'bold 10px "Trebuchet MS"';
     ctx.fillStyle = r.pc.col; ctx.fillText(head, x0 + 16, r.y - 2);
@@ -5723,6 +6054,7 @@ function drawTitle() {
     'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
+  L.push(`${K('bomb')} : lancer une Bibiffle de Bibite (grenade rare, ${bibMax()} au plus)`);
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
