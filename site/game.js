@@ -878,7 +878,7 @@ function newPlayer() {
     speed: 250, dmg: 3.5, rate: 1, fireDelay: 0.36, fireCd: 0, weapon: 'shuriken', rarity: 0, perks: [], companions: [],
     slowShots: false, dashDmg: false, retardMul: 1,
     maxJumps: 1, jumps: 0, maxDashes: 1, dashes: 1, dashT: 0, dashCd: 0,
-    coins: 0, keys: 0, bibites: 0, coinTally: 0, coinBonus: 0, wpPerks: [], vampK: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
+    coins: 0, zatoBuys: 0, keys: 0, bibites: 0, coinTally: 0, coinBonus: 0, wpPerks: [], vampK: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
     shootDir: { x: 1, y: 0 }, swimCd: 0, dropT: 0, silence: 0,
   };
 }
@@ -1816,12 +1816,14 @@ function genRoom(type, F, c) {
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
       const o1 = weaponOffer(), o2 = weaponOffer([o1.k]);
-      const sale = (x, item, base, rar, up) => { const full = Math.round(base * RAR(rar).price); const full2 = famN('biz') >= 2 ? Math.round(full * 0.8) : full, pd = makePedestal(x, (ROWS - 1) * TILE, item, zatoBeaten ? Math.max(1, Math.round(full2 / 2)) : full2, rar); pd.up = up; if (zatoBeaten) pd.full = full; r.pedestals.push(pd); };
-      sale(W / 2 - 150, o1.k, 20 * D().price * (1 + floorIdx * 0.25), o1.rar, o1.up);
-      sale(W / 2 - 260, 'bibite', 10 + floorIdx * 4);
-      sale(W / 2 + 60, 'cle', 15 + floorIdx * 5); // une clé de coffre, pour qui a des Narouuuz
-      sale(W / 2 + 170, 'gaspacho', 8 + floorIdx * 2);
-      sale(W / 2 + 280, o2.k, 26 * D().price * (1 + floorIdx * 0.25), o2.rar, o2.up);
+      // prix de base : ×1 / ×1,5 / ×2 selon l'étage, multiplié par la difficulté ; l'inflation Zato s'applique par-dessus (zatoPrice)
+      const fm = (1 + floorIdx * 0.5) * D().price;
+      const sale = (x, item, base, rar, up) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, 0, rar); pd.base = base * RAR(rar).price * (famN('biz') >= 2 ? 0.8 : 1); pd.up = up; zatoPrice(pd); r.pedestals.push(pd); };
+      sale(W / 2 - 150, o1.k, 20 * fm, o1.rar, o1.up);
+      sale(W / 2 - 260, 'bibite', 10 * fm);
+      sale(W / 2 + 60, 'cle', 15 * fm); // une clé de coffre, pour qui a des Narouuuz
+      sale(W / 2 + 170, 'gaspacho', 8 * fm);
+      sale(W / 2 + 280, o2.k, 26 * fm, o2.rar, o2.up);
     } else if (type === 'prems') {
       r.open = false; r.locked = true; // tout se verrouille : il faut choisir
       r.lou = { x: W / 2 - 160, y: (ROWS - 1) * TILE, queue: [], cur: null, t: 0, idleT: 9, choice: null };
@@ -1844,6 +1846,12 @@ function genRoom(type, F, c) {
   return r;
 }
 
+// inflation Zato : chaque achat chez lui fait monter tous ses prix de ZATO_INFL pour le reste de la partie
+const ZATO_INFL = 0.15;
+function zatoPrice(pd) {
+  const full = Math.max(1, Math.round(pd.base * (1 + ZATO_INFL) ** P.zatoBuys));
+  pd.price = zatoBeaten ? Math.max(1, Math.round(full / 2)) : full; pd.full = zatoBeaten ? full : undefined;
+}
 function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY - 40, w: 30, h: 40, item, price, rar, perks: rollPerks(item, rar), taken: false, bob: Math.random() * 6 }; }
 
 // Une arme proposée (trésor, boutique). Retomber sur l'arme qu'on porte = la même, une rareté au-dessus.
@@ -4299,9 +4307,15 @@ function update(dt) {
     if ((pd.price === 0 && !WEAPONS[pd.item]) || interact) {
       if (pd.item === 'bibite' && P.bibites >= bibMax()) { if (interact) floatText(cx(pd), pd.y - 30, `Déjà ${bibMax()} Bibiffles (le maximum)`, '#ff6bcb', 12); continue; }
       if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([deal(zatoLines('broke'))]); } continue; }
-      if (pd.price > 0 && room.npc) zatoSay([deal(zatoLines('buy'))]);
+      const zatoSale = pd.price > 0 && room.npc;
+      if (zatoSale) zatoSay([deal(zatoLines('buy'))]);
       P.coins -= pd.price; pd.price = 0;
       takePedestal(pd);
+      if (zatoSale) { // inflation : les articles restants (et ceux des boutiques suivantes) montent
+        P.zatoBuys++;
+        for (const o of room.pedestals) if (o !== pd && !o.taken && o.price > 0 && o.base) zatoPrice(o);
+        floatText(room.npc.x + 20, room.npc.y - 50, `Prix +${Math.round(ZATO_INFL * 100)} %`, '#ff7675', 13);
+      }
     }
   }
   for (const c of room.cages) if (overlap(P, { x: c.x - 6, y: c.y - 6, w: c.w + 12, h: c.h + 12 })) { c.hp = 0; freeCage(c); }
