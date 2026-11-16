@@ -6067,7 +6067,7 @@ function drawTitle() {
     ctx.fillStyle = sel ? '#111' : '#bbb'; ctx.textAlign = 'center'; ctx.fillText(d.name, px0 + pills[i] / 2, 358);
     px0 += pills[i] + 16;
   });
-  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = D().col; ctx.fillText('◀ ▶  ' + D().desc, W / 2, 386);
+  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = D().col; ctx.fillText((inputMode === 'kb' ? '◀ ▶ (Q/A · D)  ' : '◀ ▶  ') + D().desc, W / 2, 386);
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
   const L = inputMode === 'kb' ? ['Q/A · D : se déplacer    Z/W/Espace : sauter    S : descendre    Shift : dash    R maintenu : revendre une arme',
     'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
@@ -6091,8 +6091,8 @@ function loop(now) {
   acc += Math.min(0.1, (now - last) / 1000); last = now;
   while (acc >= STEP) {
     pollGamepad();
-    if (state === 'title' && (hit('ArrowLeft') || hit('ArrowRight'))) {
-      diffIdx = (diffIdx + (hit('ArrowRight') ? 1 : DIFFS.length - 1)) % DIFFS.length; store.set('nns-diff', diffIdx);
+    if (state === 'title' && (hit('ArrowLeft', 'KeyA', 'KeyQ') || hit('ArrowRight', 'KeyD'))) { // les flèches, ou les touches de déplacement du jeu
+      diffIdx = (diffIdx + (hit('ArrowRight', 'KeyD') ? 1 : DIFFS.length - 1)) % DIFFS.length; store.set('nns-diff', diffIdx);
       if (!boards[D().key] || boards[D().key].status !== 'loading') fetchBoard(D().key);
     }
     if (state === 'title' && hit('Enter', 'Space')) startGame();
