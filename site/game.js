@@ -727,7 +727,7 @@ function drawVolume() {
 let state = 'title';
 let runTime = 0;
 let P, room, floorIdx, fmap, cell, pendingMove, retard, familiars, allies, rescued, kills, chatLog, chatTimer;
-let potiQueue = [], levels = [LEVELS[0]], premsFloor = 0;
+let potiQueue = [], levels = [LEVELS[0]], premsFloor = 0, tempsFloor = 0;
 let RC = COLS, RW = W, camX = 0; // largeur de la salle courante (cases / px) et caméra
 let zaps = [];
 // --- figurines de VinsGecko : posées au sol, elles tirent toutes seules quelques secondes ---
@@ -784,6 +784,7 @@ function startGame() {
   potiQueue = shuffle([...POTICHATS]); zatoPool = []; zatoBeaten = false; propHinted = new Set();
   levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
+  tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
   runTime = 0; entry = null;
   chatLog = []; chatTimer = 2; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
@@ -799,10 +800,10 @@ function startGame() {
 const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 3, CHESTS_PER_FLOOR = 3;
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
-const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
+const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, elite: { txt: '✪ ÉLITE', col: '#ff7f50' }, temps: { txt: '⌛ SALLE DU TEMPS', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
 // salle de la clé vidée : plus d'icône ni de panneau, c'est une salle comme les autres
 const keyGone = c => c.type === 'cles' && !!c.room && c.room.pedestals.every(p => p.taken);
-const roomDone = c => keyGone(c) || (c.type === 'defi' && !!c.room && !!c.room.waveDone); // clé prise / défi réussi
+const roomDone = c => keyGone(c) || (c.type === 'defi' && !!c.room && !!c.room.waveDone) || (c.type === 'elite' && !!c.room && !!c.room.eliteDone) || (c.type === 'temps' && !!c.room && !!c.room.timeDone); // clé prise / défi réussi / élite vaincu / salle du temps jouée
 const roomSign = c => (c && !roomDone(c) ? ROOM_SIGN[c.type] : null);
 const neighbor = (c, d) => fmap.cells[ckey(c.x + DIRS[d][0], c.y + DIRS[d][1])];
 function mapDistances(cells, start) {
@@ -831,6 +832,8 @@ function genFloorMap() {
     // lieux clés : de préférence au bout des branches
     const pool = ends.slice(1).concat(shuffle(list.filter(c => c !== start && c !== boss && !ends.includes(c) && c.d >= 2)));
     ['shop', 'treasure', 'naroue', 'cles', 'defi', ...(floorIdx === premsFloor ? ['prems'] : [])].forEach((t, i) => { if (pool[i]) pool[i].type = t; });
+    if (floorIdx === tempsFloor) { const tc = pool.find(c => c.type === 'combat') || list.find(c => c.type === 'combat' && c !== start); if (tc) tc.type = 'temps'; } // une seule fois par partie
+    if (Math.random() < 0.6) { const el = pool.find(c => c.type === 'combat'); if (el) el.type = 'elite'; } // salle élite : rare, une par étage au plus
     start.type = 'start';
     // coffres et cages : seulement dans quelques salles de combat (pas une cage par salle)
     const fights = shuffle(list.filter(c => c.type === 'combat'));
@@ -894,6 +897,17 @@ function enterRoom(from) {
   if (firstVisit && room.props && room.props.length && !propHinted.has(LV().key)) { propHinted.add(LV().key); chat(pick(PROPS[LV().key].hint)); }
   if (room.npc) zatoGreet();
   if (room.lou && firstVisit) louEnter();
+  if (room.type === 'temps' && room.timeT === undefined) {
+    room.timeT = room.timeMax; room.graceT = 2.5;
+    const t1 = '⌛ LA SALLE DU TEMPS', s1 = `Un an là-dedans, une minute dehors : ton retard est figé. Élimine les ${room.enemies.length} trolls en ${room.timeMax} s. Les portes restent fermées.`;
+    showBanner(t1, s1, '#f5f6fa', readTime(t1, s1));
+    chat(pick(['LA SALLE DU TEMPS', 'entraînement intensif', 'go go go', 'le chrono tourne !!']));
+  }
+  if (room.type === 'elite' && firstVisit) {
+    const el = room.enemies.find(o => o.elite);
+    if (el) { const t1 = '✪ ÉLITE : ' + el.elite.name, s1 = el.elite.desc + '  ·  Les portes restent fermées jusqu\'à sa chute.'; showBanner(t1, s1, el.elite.col, readTime(t1, s1)); }
+    chat(pick(['un élite ?!', 'ça sent le gros loot', 'il a l\'air vénère celui-là', 'GL Naru']));
+  }
   if (room.type === 'defi' && room.wave === undefined) {
     room.wave = 0; room.waveT = 2.2;
     showBanner('⚑ SALLE DE DÉFI', `${room.waves.length} vagues de trolls. Les portes restent fermées jusqu'au bout… et le loot est énorme.`, '#ff9f43', 7); banner.defiIntro = true;
@@ -912,65 +926,116 @@ const WATER = () => !!LV().water;
 // ---------- relief des salles de combat et de défi ----------
 // sol à étages reliés par des escaliers (plus de trous), plafond qui descend par endroits, corniches aux murs,
 // murs flottants (dans le style du niveau), quelques plateformes et des tremplins.
-function buildTerrain(r, g, RC, doors, nearDoor, plat) {
+function buildTerrain(r, g, RC, doors, nearDoor, plat, opts = {}) {
   const gh = Array(RC).fill(1), ch = Array(RC).fill(1); // hauteur du sol / épaisseur du plafond (en cases)
-  const edge = x => x < 8 || x >= RC - 8 || nearDoor(x);
-  // 1) sol : collines et vallons reliés par des pentes (une case de dénivelé par colonne).
-  //    Une grande colline vers le milieu coupe la ligne de tir : depuis un bord, on ne voit pas l'autre côté.
-  const bumps = [{ c: Math.round(RC * rand(0.42, 0.58)), h: randi(4, 5), w: randi(1, 3) }];
-  for (let k = randi(1, 2); k > 0; k--) bumps.push({ c: randi(14, RC - 15), h: randi(2, 3), w: randi(1, 4) });
-  for (let x = 1; x < RC - 1; x++) {
-    if (edge(x)) { gh[x] = 1; continue; }
-    let h = 0; for (const b of bumps) h = Math.max(h, b.h - Math.max(0, Math.abs(x - b.c) - b.w));
-    gh[x] = 1 + h;
+  const edge = x => x < 6 || x >= RC - 6 || nearDoor(x);
+  // 1) la salle est découpée en mini-salles (2 à 4) sans chargement : chacune a son propre relief,
+  //    et elles sont séparées par des cloisons percées ou des murets (posés plus bas, une fois le plafond connu).
+  const N = clamp(Math.round((RC - 2) / 17), 2, 4), areas = [];
+  for (let i = 0, x = 1; i < N; i++) {
+    const w = i === N - 1 ? RC - 1 - x : Math.round((RC - 2 - (N - 1)) / N) + randi(-2, 2);
+    areas.push({ x0: x, x1: x + w - 1 }); x += w + 1;
   }
+  const KINDS = shuffle(['colline', 'vallee', 'plateau', 'escalier', 'tours', 'bosses']);
+  areas.forEach((a, i) => {
+    a.kind = KINDS[i % KINDS.length];
+    const c = (a.x0 + a.x1) / 2, H = randi(3, 5), pw = randi(1, 3), dir = Math.random() < 0.5 ? 1 : -1;
+    for (let x = a.x0; x <= a.x1; x++) {
+      let h = 0;
+      if (a.kind === 'colline') h = Math.max(0, H - Math.max(0, Math.abs(x - c) - pw));
+      else if (a.kind === 'vallee') h = Math.min(H - 1, Math.max(0, Math.round(Math.abs(x - c)) - pw));
+      else if (a.kind === 'plateau') h = randi(0, 0) + Math.min(2, H - 2);
+      else if (a.kind === 'escalier') h = Math.min(H, Math.max(0, (dir > 0 ? x - a.x0 : a.x1 - x) - 3));
+      else if (a.kind === 'bosses') h = Math.max(0, 2 - Math.min(Math.abs(x - (a.x0 + (a.x1 - a.x0) * 0.3)), Math.abs(x - (a.x0 + (a.x1 - a.x0) * 0.7))) + 1);
+      gh[x] = edge(x) || opts.flat ? 1 : 1 + Math.round(h); // 'tours' : sol plat, tout se passe en hauteur
+    }
+  });
+  for (let i = 0; i + 1 < N; i++) { const xd = areas[i].x1 + 1; gh[xd] = Math.min(gh[xd - 1], gh[xd + 1]); }
   // jamais de marche de plus d'une case : partout des escaliers, aucune falaise
   for (let x2 = 2; x2 < RC - 1; x2++) gh[x2] = Math.min(gh[x2], gh[x2 - 1] + 1);
   for (let x2 = RC - 3; x2 > 0; x2--) gh[x2] = Math.min(gh[x2], gh[x2 + 1] + 1);
   for (let x2 = 1; x2 < RC - 1; x2++) for (let k = 0; k < gh[x2]; k++) g[ROWS - 1 - k][x2] = 1;
+  const yMain = ROWS - Math.max(...gh.slice(2, RC - 2)) - 3; // passerelle principale : 3 cases au-dessus du sommet de la colline
   // 2) plafond : il descend par endroits (jamais au-dessus des portes ni de l'ouverture du plafond)
-  for (let x2 = randi(4, 9); x2 < RC - 4; ) {
+  for (let x2 = opts.flat ? RC : randi(4, 9); x2 < RC - 4; ) {
     const len = randi(3, 9), depth = randi(2, 4);
-    if (Math.random() < 0.55) for (let k = 0; k < len && x2 + k < RC - 3; k++) { if (!nearDoor(x2 + k)) { ch[x2 + k] = depth - (k === 0 || k === len - 1 ? 1 : 0); for (let y = 1; y < ch[x2 + k]; y++) g[y][x2 + k] = 1; } }
+    if (Math.random() < 0.55) for (let k = 0; k < len && x2 + k < RC - 3; k++) { if (!nearDoor(x2 + k) && !areas.some((a, i) => i + 1 < N && Math.abs(a.x1 + 1 - (x2 + k)) < 2)) { ch[x2 + k] = depth - (k === 0 || k === len - 1 ? 1 : 0); for (let y = 1; y < ch[x2 + k]; y++) g[y][x2 + k] = 1; } }
     x2 += len + randi(2, 8);
   }
+  // 2 bis) entre deux mini-salles : une cloison percée (ouverture au sol + passage de la passerelle) ou un muret à sauter
+  r.areas = areas; r.dividers = [];
+  for (let i = 0; i + 1 < N && !opts.flat; i++) {
+    const xd = areas[i].x1 + 1, G = ROWS - gh[xd];
+    if (nearDoor(xd) || nearDoor(xd - 1) || nearDoor(xd + 1)) continue;
+    if (Math.random() < 0.55 && G - 4 > yMain + 1) { // cloison : plafond → sol, sauf le passage du sol (3 cases) et celui de la passerelle
+      for (let y = ch[xd]; y <= G - 4; y++) if (y < yMain - 3 || y > yMain) g[y][xd] = 1;
+      g[yMain][xd] = 2;
+      r.dividers.push({ x: xd, kind: 'cloison' });
+    } else { // muret de 2 cases : on saute par-dessus ; les trolls qui marchent font demi-tour
+      g[G - 1][xd] = 1; g[G - 2][xd] = 1; gh[xd] += 2;
+      r.dividers.push({ x: xd, kind: 'muret' });
+    }
+  }
+  const nearDiv = (x, d) => r.dividers.some(o => Math.abs(o.x - x) < d);
   // 3) corniches qui sortent des murs, à mi-hauteur (la salle n'est plus un rectangle)
-  for (const side of [1, RC - 2]) if (Math.random() < 0.6) {
+  for (const side of [1, RC - 2]) if (!opts.flat && Math.random() < 0.6) {
     const y0 = randi(4, 7), hh = randi(2, 4), w = randi(1, 3);
     for (let y = y0; y < y0 + hh; y++) for (let k = 0; k < w; k++) g[y][side === 1 ? 1 + k : RC - 2 - k] = 1;
   }
   // 4) murs immobiles qui lévitent
   const walls = [];
-  for (let t = 0, n = randi(2, 4); t < 40 && walls.length < n; t++) {
+  for (let t = 0, n = opts.flat ? 0 : randi(1, N); t < 40 && walls.length < n; t++) {
     const w = randi(1, 3), hh = w === 1 ? randi(3, 4) : randi(1, 3), wx = randi(12, RC - 14);
     let lo = ROWS; for (let k = -1; k <= w; k++) lo = Math.min(lo, ROWS - gh[wx + k]);
     const bottom = lo - randi(4, 6), top = bottom - hh + 1;
     if (top <= Math.max(...ch.slice(wx - 1, wx + w + 1)) + 2) continue;
-    if (walls.some(o => Math.abs(o.x - wx) < 7)) continue;
+    if (walls.some(o => Math.abs(o.x - wx) < 7) || nearDiv(wx, 4) || nearDiv(wx + w, 4)) continue;
+    if (top <= yMain + 1 && bottom >= yMain - 5) continue; // ni sur la passerelle principale, ni sur la haute
     let ok = true; for (let k = -1; k <= w; k++) if (nearDoor(wx + k)) ok = false;
     if (!ok) continue;
     for (let y = top; y <= bottom; y++) for (let k = 0; k < w; k++) g[y][wx + k] = 1;
     walls.push({ x: wx, w, top, bottom });
   }
-  // 5) quelques plateformes (avec de la place au-dessus)
-  const free = (x0, y, len) => { for (let k = 0; k < len; k++) { const xx = x0 + k; if (xx < 1 || xx >= RC - 1 || g[y][xx] || g[y - 1][xx] || g[y - 2][xx] || y - 2 < ch[xx]) return false; } return true; };
-  for (let px = randi(11, 15); px < RC - 12; px += randi(7, 12)) {
-    const len = randi(3, 5);
-    let top = ROWS - 1; for (let k = 0; k < len; k++) top = Math.min(top, ROWS - gh[px + k]);
-    const y = top - 3;
-    if (y < 5 || walls.some(o => px + len > o.x - 2 && px < o.x + o.w + 2)) continue;
-    if (free(px, y, len)) plat(px, y, len);
-    if (Math.random() < 0.35 && y - 3 >= 5 && free(px + 1, y - 3, 3)) plat(px + 1, y - 3, 3);
+  // 5) parcours en hauteur, pour traverser la salle sans toucher le sol :
+  //    - passerelle principale à hauteur fixe (3 cases au-dessus du sommet de la colline), d'un bout à l'autre, trous de 2 à 3 cases ;
+  //    - marches d'accès depuis les creux (3 cases de montée au plus entre deux marches) ;
+  //    - passerelle haute, 3 cases plus haut, au-dessus des trous de la principale.
+  //    Saut : ~4 cases de haut, ~6 de long ; les plateformes se traversent par en dessous.
+  const free = (x0, y, len) => { for (let k = 0; k < len; k++) { const xx = x0 + k; if (xx < 1 || xx >= RC - 1 || g[y][xx] || g[y - 1][xx] || g[y - 2][xx] || y - 2 < ch[xx] || y > ROWS - gh[xx] - 3) return false; } return true; }; // jamais à moins de 3 cases du sol (ni dans une pente)
+  const upCols = (x0, len) => r.up !== null && r.up !== undefined && x0 + len > r.up - 3 && x0 < r.up + 7; // l'escalier du plafond a déjà les siennes
+  const main = [];
+  if (opts.flat) { // le vide blanc : quelques dalles flottantes, rien d'autre
+    for (let x = randi(5, 8); x < RC - 6; x += randi(6, 9)) { const y = pick([13, 13, 10]), len = randi(3, 4); if (free(x, y, len) && !upCols(x, len)) plat(x, y, len); }
+    r.springs = []; r.gh = gh; r.ch = ch; return;
   }
-  // 6) tremplins posés sur le sol, sur une marche bien plate
+  for (let x = randi(2, 3); x < RC - 4; ) {
+    let len = Math.min(randi(4, 7), RC - 2 - x);
+    while (len >= 3 && !(free(x, yMain, len) && !upCols(x, len))) len--;
+    if (len >= 3) { plat(x, yMain, len); main.push({ x, len }); x += len + randi(2, 3); }
+    else x++;
+  }
+  let lastAccess = -99;
+  for (let i = 0; i <= main.length; i++) { // accès : dans un trou de la passerelle (ou avant la première), au plus tous les ~10 cases
+    const gx = i === 0 ? (main[0] ? main[0].x - 2 : 4) : i === main.length ? main[i - 1].x + main[i - 1].len + 1 : Math.round((main[i - 1].x + main[i - 1].len + main[i].x) / 2);
+    if (gx < 2 || gx > RC - 4 || gx - lastAccess < 10) continue;
+    const G = ROWS - gh[gx], D = G - yMain;
+    if (D <= 3) { lastAccess = gx; continue; } // la colline sert d'accès
+    const ys = []; for (let y = G - 3; ; ) { ys.push(y); if (y - yMain <= 3) break; y = Math.max(y - 3, yMain + 3); } // de bas en haut : 3 cases de montée au plus, et 3 cases sous la passerelle
+    let okAll = true;
+    ys.forEach((y, j) => { const x0 = clamp(gx - 1 + (j % 2 ? 1 : -1), 1, RC - 4); if (!upCols(x0, 3) && free(x0, y, 3)) plat(x0, y, 3); else okAll = false; });
+    if (okAll) lastAccess = gx;
+  }
+  for (let i = 0; i + 1 < main.length; i++) {
+    if (Math.random() < 0.3) continue;
+    const a = main[i], b = main[i + 1], len = randi(3, 4), x0 = Math.round((a.x + a.len + b.x) / 2 - len / 2);
+    if (yMain - 3 >= 4 && !upCols(x0, len) && free(x0, yMain - 3, len)) plat(x0, yMain - 3, len);
+  }
+  for (const a of areas) if (a.kind === 'tours') { // tours : on grimpe en zigzag au-dessus de la passerelle
+    const c = Math.round((a.x0 + a.x1) / 2);
+    [yMain - 3, yMain - 6].forEach((y, i) => { const x0 = c + (i % 2 ? 1 : -4); if (y >= 4 && free(x0, y, 3)) plat(x0, y, 3); });
+  }
+  // 6) plus de tremplins (source de frustration) : la liste reste vide pour le reste du code
   r.springs = [];
-  for (let t = 0, n = randi(1, 3); t < 60 && r.springs.length < n; t++) {
-    const sx = randi(12, RC - 13);
-    if (nearDoor(sx) || gh[sx] !== gh[sx - 1] || gh[sx] !== gh[sx + 1] || r.springs.some(s => Math.abs(s.tx - sx) < 8)) continue;
-    const gy = (ROWS - gh[sx]) * TILE;
-    let clear = true; for (let y = ROWS - gh[sx] - 1; y >= ROWS - gh[sx] - 3; y--) if (g[y][sx]) clear = false;
-    if (clear) r.springs.push({ tx: sx, x: sx * TILE + 2, y: gy - 10, w: TILE - 4, h: 10, sq: 0 });
-  }
   r.gh = gh; r.ch = ch;
 }
 
@@ -988,6 +1053,113 @@ function updateSprings(dt) {
     for (const e of room.enemies) if (!e.boss && !EDEF[e.type].fly && on(e)) { e.y = s.y - e.h; e.vy = boing * 0.8; e.onGround = false; s.sq = 0.25; }
   }
 }
+// ---------- SALLE DU TEMPS : une fois par partie. Tous les trolls, avant la fin du chrono ----------
+// Réussite : la plus grosse récompense du jeu hors boss. Échec : les trolls s'en vont en riant, et le temps rattrape Naru.
+function rewardWeapon(x, minRar, legChance = 0) { // une arme sur un piédestal, au plus près de x, sur du sol plat
+  let tx = clamp(Math.floor(x / TILE), 3, room.cols - 5);
+  const flat = c => room.gh[c - 1] === room.gh[c] && room.gh[c + 1] === room.gh[c] && room.gh[c + 2] === room.gh[c];
+  for (let d = 0; d < 16; d++) { const c1 = clamp(tx + d, 3, room.cols - 5), c2 = clamp(tx - d, 3, room.cols - 5); if (flat(c1)) { tx = c1; break; } if (flat(c2)) { tx = c2; break; } }
+  const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, minRar, Math.random() < legChance ? 3 : 0);
+  const pd = makePedestal(tx * TILE + 7, (ROWS - room.gh[tx]) * TILE, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
+  return rar;
+}
+function updateTimeRoom(dt) {
+  if (room.type !== 'temps' || room.timeT === undefined || room.timeDone) return;
+  if (room.graceT > 0) { room.graceT -= dt; return; }
+  room.timeT -= dt;
+  if (room.timeT <= 10 && Math.floor(room.timeT + dt) !== Math.floor(room.timeT) && room.timeT > 0) { shake = Math.max(shake, 2); if (room.timeT <= 5) chat(pick(['VITE', 'ALLEZ', 'plus que ' + Math.ceil(room.timeT) + ' s !!'])); }
+  if (!room.enemies.length) { // réussite
+    room.timeDone = true; room.locked = false;
+    const left = Math.max(0, room.timeT), fast = left >= room.timeMax * 0.35, x = cx(P), y = cy(P) - 40, n = 15 + 6 * floorIdx + (fast ? 10 : 0);
+    for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-20, 20), y, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
+    room.pickups.push({ kind: 'key', x, y, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
+    room.pickups.push({ kind: 'heart', x: x + 30, y, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
+    const rar = rewardWeapon(x, 2, 0.4), b = pick(BOOSTS), sub = b.fx();
+    let extra = ''; if (fast) { const b2 = pick(BOOSTS.filter(q => q !== b)), s2 = b2.fx(); extra = `  ·  CHRONO EXPLOSÉ (${Math.round(left)} s d'avance) : ${b2.label} (${s2}) et 10 Narouuuz de plus`; }
+    const t1 = 'SALLE DU TEMPS : RÉUSSIE !', s1 = `${b.label} (${sub})  ·  ${n} Narouuuz, une clé, un cœur et une arme ${RAR(rar).name} sur le piédestal${extra}`;
+    showBanner(t1, s1, '#ffd93d', readTime(t1, s1)); shake = 10; rumble(400, 0.8); burst(x, y, '#f5f6fa', 50, 380, 6);
+    chat('ENTRAÎNEMENT TERMINÉ', 'VinsGecko'); chat(pick(['il sort plus fort', 'over 9000', 'le chrono a pleuré', 'c\'est de toute beauté']), 'ChesterZedog');
+  } else if (room.timeT <= 0) { // échec
+    room.timeDone = true; room.locked = false;
+    for (const o of room.enemies) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 10, 160, 3); floatText(cx(o), o.y - 10, pick(['KEKW', 'trop lent', 'à la prochaine']), '#dfe6e9', 11); }
+    retard += 15;
+    const t1 = 'TEMPS ÉCOULÉ…', s1 = 'Les trolls restants s\'en vont en rigolant. Le temps te rattrape : +15 min de retard. Pas de récompense.';
+    showBanner(t1, s1, '#b2bec3', readTime(t1, s1));
+    chat(pick(['NOOOON', 'si près…', 'le chrono a gagné', '!honteux']), pick(USERS));
+  }
+}
+function drawTimeHUD() {
+  if (room.type !== 'temps' || room.timeT === undefined || room.timeDone) return;
+  const t = Math.max(0, room.timeT), low = t <= 10, sc = low ? 1 + 0.12 * Math.abs(Math.sin(time * 8)) : 1;
+  ctx.save(); ctx.translate(W / 2, 112); ctx.scale(sc, sc);
+  ctx.textAlign = 'center'; ctx.font = 'bold 34px "Trebuchet MS"'; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
+  const txt = '⌛ ' + (room.graceT > 0 ? 'PRÊT ?' : Math.ceil(t) + ' s'); ctx.strokeText(txt, 0, 0); ctx.fillStyle = low ? '#ff4757' : '#f5f6fa'; ctx.fillText(txt, 0, 0);
+  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.lineWidth = 3; const sub = `${room.enemies.length} troll${room.enemies.length > 1 ? 's' : ''} · retard figé`; ctx.strokeText(sub, 0, 18); ctx.fillStyle = '#dfe6e9'; ctx.fillText(sub, 0, 18);
+  ctx.restore();
+}
+
+// ---------- SALLE ÉLITE : rare (une par étage au plus), un troll d'élite avec un pseudo et un défaut ----------
+// Récompense entre une salle de combat et une salle de défi : des Narouuuz, une clé, et une arme (au moins rare) ou un boost.
+const ELITE_AFFIX = [
+  { key: 'blinde', title: 'le Blindé', desc: 'Il encaisse moitié moins de dégâts. Il va falloir taper. Longtemps.', col: '#b2bec3' },
+  { key: 'dedouble', title: 'aux Multi-comptes', desc: 'À 2/3 et à 1/3 de sa vie, il ouvre deux nouveaux comptes (deux trolls de plus).', col: '#a55eea' },
+  { key: 'modo', title: 'le Modo autoproclamé', desc: 'Les trolls près de lui sont protégés (−75 % de dégâts). Éloigne-les de lui, ou fonce sur lui.', col: '#4d96ff' },
+  { key: 'enrage', title: 'l\'Enragé', desc: 'Plus rapide et plus agressif, tout le temps. Il a lu les commentaires.', col: '#ff4757' },
+  { key: 'chef', title: 'le Chef de raid', desc: 'Il appelle un troll en renfort toutes les 6 s. Ne traîne pas.', col: '#ff9f43' },
+];
+const ELITE_NAMES = ['TrollMaster3000', 'xX_Spoil_Xx', 'KevinDu59', 'Darksasuke_77', 'LeVraiNaru', 'Ratio_Man', 'BotDeLaFerme', 'CaptainCringe', 'Jean-Kévin', 'PasLeVraiJulien', 'Hater2Naru', 'Spammeur_Pro'];
+function makeElite(e) {
+  const a = pick(ELITE_AFFIX);
+  e.elite = { ...a, name: pick(ELITE_NAMES) + ' ' + a.title };
+  e.hp = e.maxHp = e.maxHp * 7; e.splits = 0; e.callT = 6; e.t = 1.5; e.shield = e.sniper = e.diver = false;
+  if (a.key === 'enrage') e.buffT = 1e9;
+}
+function eliteTick(e, dt) {
+  if (e.elite.key !== 'chef') return;
+  if ((e.callT -= dt) > 0) return;
+  e.callT = 6;
+  if (room.enemies.filter(o => !o.dead).length >= 7) return;
+  const t = pick(LV().enemies), d = EDEF[t], n = spawnEnemy(room, t, clamp(cx(e) + pick([-1, 1]) * rand(60, 120), 2 * TILE, RW - 3 * TILE), d.fly ? e.y - 40 : e.y + e.h - d.h);
+  if (!d.fly && inWall(n)) { n.x = e.x; n.y = e.y + e.h - d.h; }
+  n.lastHurt = time; n.t = rand(0.6, 1.2); burst(cx(n), cy(n), '#ff9f43', 12, 180, 4);
+  e.say = pick(['RENFORTS !', 'À moi la team !', 'On raid !']); e.sayLife = 1.4;
+}
+function eliteSplit(e) {
+  while (e.splits < 2 && e.hp / e.maxHp < (2 - e.splits) / 3) {
+    e.splits++;
+    for (let k = 0; k < 2; k++) { const n = spawnEnemy(room, e.type, packX(room, e), e.y); n.lastHurt = time; n.t = rand(0.5, 1); n.vy = -300; }
+    burst(cx(e), cy(e), '#a55eea', 20, 260, 4); floatText(cx(e), e.y - 30, 'NOUVEAUX COMPTES', '#a55eea', 15);
+    if (Math.random() < 0.5) chat(pick(['il a 15 comptes lui', 'ban les multi-comptes', 'Lolap, il triche']));
+  }
+}
+function eliteDown(e) {
+  room.locked = false; room.eliteDone = true;
+  for (const o of room.enemies) if (o !== e && !o.dead) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 10, 160, 3); floatText(cx(o), o.y - 10, pick(['*déconnecté*', '*ragequit*', 'fuite !']), '#dfe6e9', 11); }
+  const x = cx(e), y = cy(e), n = 6 + 3 * floorIdx;
+  for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-10, 10), y, vx: rand(-240, 240), vy: rand(-480, -240), w: 10, h: 10, t: 0 });
+  room.pickups.push({ kind: 'key', x, y: y - 20, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
+  let what;
+  if (Math.random() < 0.5) { // une arme au moins rare, posée sur un piédestal au plus près
+    let tx = clamp(Math.floor(x / TILE), 3, room.cols - 5);
+    for (let d = 0; d < 16; d++) { const c1 = clamp(tx + d, 3, room.cols - 5), c2 = clamp(tx - d, 3, room.cols - 5), flat = c => room.gh[c - 1] === room.gh[c] && room.gh[c + 1] === room.gh[c] && room.gh[c + 2] === room.gh[c];
+      if (flat(c1)) { tx = c1; break; } if (flat(c2)) { tx = c2; break; } }
+    const o = weaponOffer(), rar = o.up ? o.rar : Math.max(o.rar, 1);
+    const pd = makePedestal(tx * TILE + 7, (ROWS - room.gh[tx]) * TILE, o.k, 0, rar); pd.up = o.up; room.pedestals.push(pd);
+    what = `une arme ${RAR(rar).name} sur le piédestal`;
+  } else { const b = pick(BOOSTS), sub = b.fx(); what = `${b.label} (${sub})`; }
+  const t1 = 'ÉLITE VAINCU !', s1 = `${e.elite.name} est tombé  ·  ${n} Narouuuz, une clé et ${what}`;
+  showBanner(t1, s1, '#ff7f50', readTime(t1, s1));
+  shake = 10; rumble(350, 0.8);
+  chat(pick(['GG L\'ÉLITE', 'il est tombé !!', 'ratio', 'c\'est de toute beauté']), pick(USERS)); chat('!honteux', 'Julien');
+}
+function drawElite(e) {
+  const x = cx(e), top = e.y + e.h - e.h * 1.35, a = e.elite;
+  if (a.key === 'modo') { ctx.strokeStyle = 'rgba(77,150,255,.35)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(x, cy(e), 170, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = a.col; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(time * 5); ctx.beginPath(); ctx.ellipse(x, e.y + e.h, e.w * 0.9, 6, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.strokeText('✪ ' + a.name, x, top - 16); ctx.fillStyle = a.col; ctx.fillText('✪ ' + a.name, x, top - 16);
+  const w = 60, k = Math.max(0, e.hp / e.maxHp); ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - w / 2 - 1, top - 11, w + 2, 6); ctx.fillStyle = a.col; ctx.fillRect(x - w / 2, top - 10, w * k, 4);
+}
+
 // ---------- CONTRE LE CAMPING AU BORD ----------
 // Traits de troll : bouclier devant (frapper de dos ou d'en haut), tireur planqué qui garde ses distances, volant qui pique.
 function giveTrait(e) {
@@ -1018,6 +1190,7 @@ function traitTick(e, dt, F, px, py, ex, ey) {
   else if (e.t <= 0 && far < 650) { e.aimT = 0.6; e.ax = px; e.ay = py; }
 }
 function drawTraits(e) {
+  if (e.elite) drawElite(e);
   const x = cx(e);
   if (e.shield) { const sx = x + (e.dir || 1) * (e.w / 2 + 3); ctx.fillStyle = 'rgba(178,190,195,.9)'; ctx.strokeStyle = '#636e72'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(sx - 4, e.y + 2, 8, e.h - 4, 4); ctx.fill(); ctx.stroke(); }
   if (e.sniper) {
@@ -1090,11 +1263,11 @@ function drawCampWarn() {
 // Pentes : chaque marche d'une case du sol est dessinée en rampe
 function drawSlopes() {
   if (!room.gh) return;
-  const F = LV(), gh = room.gh, x0 = Math.max(1, Math.floor(camX / TILE) - 1), x1 = Math.min(room.cols - 2, Math.ceil((camX + W) / TILE) + 1);
+  const F = tilePal(), gh = room.gh, x0 = Math.max(1, Math.floor(camX / TILE) - 1), x1 = Math.min(room.cols - 2, Math.ceil((camX + W) / TILE) + 1);
   for (let x = x0; x <= x1; x++) {
     const y0 = (ROWS - gh[x]) * TILE, X = x * TILE;
-    const up = gh[x + 1] === gh[x] + 1 && !room.grid[ROWS - gh[x] - 1][x], dn = gh[x - 1] === gh[x] + 1 && !room.grid[ROWS - gh[x] - 1][x];
-    if (!up && !dn) continue;
+    const k = slopeKind(x), up = k === 'up' || k === 'v', dn = k === 'dn' || k === 'v';
+    if (!k) continue;
     ctx.fillStyle = F.tile; ctx.strokeStyle = F.top; ctx.lineWidth = 6; ctx.beginPath();
     if (up && dn) { ctx.moveTo(X, y0 - TILE); ctx.lineTo(X + TILE / 2, y0 - 4); ctx.lineTo(X + TILE, y0 - TILE); ctx.lineTo(X + TILE, y0); ctx.lineTo(X, y0); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(X, y0 - TILE + 3); ctx.lineTo(X + TILE / 2, y0 - 1); ctx.lineTo(X + TILE, y0 - TILE + 3); ctx.stroke(); }
@@ -1133,10 +1306,10 @@ function placeProps(r, F, nearDoor) {
     const gy = (ROWS - gh[tx]) * TILE, x = tx * TILE + TILE / 2, box = { x: x - 22, y: gy - 44, w: 44, h: 44 };
     if (r.cages.some(o => overlap(o, box)) || r.chests.some(o => overlap(o, box))) continue;
     if (def.kind === 'drop') {
-      let clear = true; for (let y = ch[tx]; y < ROWS - gh[tx]; y++) if (r.grid[y][tx]) clear = false;
-      const top = ch[tx] * TILE;
-      if (!clear || gy - top < 8 * TILE) continue;
-      r.props.push({ kind: 'drop', tx, x, top, y: top + randi(2, 3) * TILE, gy, w: 30, h: 26, st: 'hang', vy: 0, hits: new Set(), hp: 1, life: 4 });
+      let ay = ROWS - gh[tx] - 1; while (ay > 0 && !r.grid[ay][tx]) ay--; // accroché sous la première plateforme (ou le plafond) au-dessus
+      const top = (ay + 1) * TILE;
+      if (gy - top < 6 * TILE) continue;
+      r.props.push({ kind: 'drop', tx, x, top, y: top + randi(1, 2) * TILE, gy, w: 30, h: 26, st: 'hang', vy: 0, hits: new Set(), hp: 1, life: 4 });
     } else {
       let clear = true; for (let y = ROWS - gh[tx] - 1; y >= ROWS - gh[tx] - 3; y--) if (r.grid[y][tx]) clear = false;
       if (!clear) continue;
@@ -1144,7 +1317,7 @@ function placeProps(r, F, nearDoor) {
       else if (def.kind === 'pad') r.props.push({ kind: 'pad', tx, x, y: gy - 6, gy, w: 44, h: 6, cd: 0 });
       else { // le jet s'arrête au premier obstacle au-dessus (plateforme, mur, plafond)
         let hTop = ROWS - gh[tx] - 1; while (hTop > 0 && hTop > ROWS - gh[tx] - 11 && !r.grid[hTop][tx] && !r.grid[hTop][tx - 1] && !r.grid[hTop][tx + 1]) hTop--;
-        const jet = gy - (hTop + 1) * TILE; if (jet < 5 * TILE) continue; // trop bas : pas de geyser ici
+        const jet = gy - (hTop + 1) * TILE; if (jet < 4 * TILE) continue; // trop bas : pas de geyser ici
         r.props.push({ kind: 'geyser', tx, x, y: gy - 12, gy, w: 34, h: 12, st: 'idle', t: rand(1.5, 4), tick: 0, jet });
       }
     }
@@ -1351,8 +1524,8 @@ function updateDefi(dt) {
 
 function genRoom(type, F, c) {
   // les salles de combat font 1,5 à 2 écrans de large (défilement horizontal), les autres tiennent dans un écran
-  const wide = type === 'combat' || type === 'defi';
-  RC = type === 'combat' ? randi(46, 62) : type === 'defi' ? randi(34, 40) : COLS; RW = RC * TILE;
+  const wide = type === 'combat' || type === 'defi' || type === 'elite' || type === 'temps';
+  RC = type === 'combat' ? randi(52, 70) : type === 'defi' ? randi(34, 40) : type === 'elite' ? randi(40, 48) : type === 'temps' ? randi(46, 54) : COLS; RW = RC * TILE;
   const doors = c.doors;
   const g = Array.from({ length: ROWS }, () => Array(RC).fill(0));
   for (let x = 0; x < RC; x++) { g[ROWS - 1][x] = 1; g[0][x] = 1; }
@@ -1383,11 +1556,14 @@ function genRoom(type, F, c) {
     }
     const n = clamp(Math.round((RC / 12 + floorIdx * 1.5 + c.d / 3) * D().count), 4, 14);
     const roster = Math.random() < 0.55 && F.combo ? [...F.combo] : []; // une salle sur deux : le duo de synergie du niveau
+    const order = shuffle(r.areas.map((a, i) => i));
     for (let i = 0; i < n; i++) {
+      r.spawnRange = r.areas[order[i % order.length]]; // chaque mini-salle a ses trolls : moins de paquets
       const e = spawnEnemy(r, roster[i] || pick(F.enemies)); giveTrait(e);
       const pk = EDEF[e.type].pack; // essaims et meutes : on en fait apparaître plusieurs d'un coup
       if (pk) for (let k = 1; k < pk; k++) spawnEnemy(r, e.type, packX(r, e), EDEF[e.type].fly ? clamp(e.y + rand(-30, 30), 40, H - 80) : e.y);
     }
+    r.spawnRange = null;
     if (r.nestTx !== undefined) spawnEnemy(r, 'nid', r.nestTx * TILE + (TILE - 34) / 2, (ROWS - gh[r.nestTx]) * TILE - 40);
     if (c.cage) placeCage(r);
     if (c.chest) placeChest(r, nearDoor);
@@ -1397,6 +1573,23 @@ function genRoom(type, F, c) {
         { x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
     }
     placeProps(r, F, nearDoor);
+  } else if (type === 'elite') { // un troll d'élite et sa garde ; les portes restent fermées jusqu'à sa chute
+    buildTerrain(r, g, RC, doors, nearDoor, plat);
+    r.locked = true;
+    const order = shuffle(r.areas.map((a, i) => i));
+    for (let i = 0; i < 3 + floorIdx; i++) { r.spawnRange = r.areas[order[i % order.length]]; giveTrait(spawnEnemy(r, pick(F.enemies))); }
+    r.spawnRange = r.areas[Math.floor(r.areas.length / 2)];
+    makeElite(spawnEnemy(r, pick(F.enemies.filter(k => !EDEF[k].pack)) || F.enemies[0]));
+    r.spawnRange = null;
+    placeProps(r, F, nearDoor);
+  } else if (type === 'temps') { // Salle du Temps : beaucoup de trolls, un chrono ; il faut tous les éliminer à temps
+    buildTerrain(r, g, RC, doors, nearDoor, plat, { flat: true });
+    r.locked = true;
+    const n = clamp(Math.round((7 + floorIdx * 2) * D().count), 6, 14), order = shuffle(r.areas.map((a, i) => i));
+    for (let i = 0; i < n; i++) { r.spawnRange = r.areas[order[i % order.length]]; giveTrait(spawnEnemy(r, pick(F.enemies))); }
+    r.spawnRange = null;
+    r.timeMax = Math.round(n * 4.5 + 10); // ~4,5 s par troll, +10 s pour souffler
+    r.props = []; r.zones = []; // le vide blanc : pas de décor
   } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
     buildTerrain(r, g, RC, doors, nearDoor, plat);
     r.locked = true; r.waves = makeWaves(F);
@@ -1434,10 +1627,14 @@ function genRoom(type, F, c) {
     }
   }
   // escalier de plateformes jusqu'à l'ouverture du plafond
-  if (up !== null) [[14, 2], [11, -2], [8, 2], [5, -2], [3, -1]].forEach(([y, dx], i) => plat(clamp(up + dx, 1, RC - 6), y, i === 4 ? 5 : 4)); // zigzag serré
+  if (up !== null) [[14, 2], [11, -2], [8, 2], [5, -2], [3, -1]].forEach(([y, dx], i) => { // zigzag serré
+    const x0 = clamp(up + dx, 1, RC - 6), len = i === 4 ? 5 : 4;
+    if (r.gh && [...Array(len)].some((_, k) => y > ROWS - r.gh[x0 + k] - 3)) return; // trop près du sol (colline) : on n'écrase pas la pente
+    plat(x0, y, len);
+  });
   if (up !== null) for (let k = 0; k < 3; k++) g[0][up + k] = 3;
   if (down !== null) for (let k = 0; k < 4; k++) g[ROWS - 1][down + k] = 4;
-  r.bg = renderBg(F, type, RW);
+  r.bg = renderBg(type === 'temps' ? TEMPS_F : F, type, RW);
   return r;
 }
 
@@ -1460,8 +1657,9 @@ const springAt = (r, x0, x1, ty) => (r.springs || []).some(s => s.y + s.h === ty
 function freeSpot(r, wide) {
   // case de sol (plateforme ou sol) libre, loin de l'entrée. Jamais sur une corniche ni sur un mur flottant :
   // sur un bloc plein, seulement à la surface du sol (sinon un troll peut se percher hors d'atteinte dans un coin).
+  const R = r.spawnRange;
   for (let tries = 0; tries < 200; tries++) {
-    const tx = randi(12, RC - 5), ty = randi(2, ROWS - 1);
+    const tx = R ? randi(Math.max(R.x0 + 1, 3), Math.min(R.x1 - 1, RC - 5)) : randi(12, RC - 5), ty = randi(2, ROWS - 1);
     const t = r.grid[ty][tx];
     if (t === 1 && r.gh && (ty !== ROWS - r.gh[tx] || r.gh[tx - 1] !== r.gh[tx] || r.gh[tx + 1] !== r.gh[tx] || (wide && r.gh[tx + 2] !== r.gh[tx]))) continue; // pas sur une pente
     if (r.nestTx !== undefined && Math.abs(tx - r.nestTx) < 3) continue;
@@ -1485,7 +1683,7 @@ function spawnEnemy(r, type, x, y) {
   if (x !== undefined) { e.x = x; e.y = y; }
   else if (d.fly) {
     for (let t = 0; t < 12; t++) { // une case libre dans le ciel (pas dans un mur flottant ni dans le plafond)
-      const tx = randi(14, RC - 4), gtop = ROWS - Math.max(1, r.gh ? r.gh[tx] : 1), ty = randi(Math.max(4, gtop - 7), Math.max(5, gtop - 3));
+      const tx = r.spawnRange ? randi(r.spawnRange.x0 + 1, r.spawnRange.x1 - 1) : randi(14, RC - 4), gtop = ROWS - Math.max(1, r.gh ? r.gh[tx] : 1), ty = randi(Math.max(4, gtop - 7), Math.max(5, gtop - 3));
       e.x = tx * TILE; e.y = ty * TILE;
       if (!r.grid[ty][tx] && !r.grid[Math.min(ROWS - 1, ty + 1)][tx]) break;
     }
@@ -1788,6 +1986,9 @@ function drawLou(l) {
 }
 
 // ---------- fond ----------
+// Salle du Temps : un vide blanc infini, un sol carrelé blanc, un petit pavillon blanc à l'entrée
+const TEMPS_F = { key: 'temps', bg: ['#ffffff', '#e6ebf1'], tile: '#f7f9fb', top: '#ffffff', plat: '#ffffff' };
+const tilePal = () => (room && room.type === 'temps' ? TEMPS_F : LV());
 function renderBg(F, type, width) {
   const c = document.createElement('canvas'); c.width = width; c.height = H;
   const b = c.getContext('2d');
@@ -1801,6 +2002,21 @@ function bgSign(b, text, x, y, glow, col, size = 26) {
   b.shadowColor = glow; b.shadowBlur = 18; b.fillStyle = col; b.fillText(text, x, y); b.shadowBlur = 0;
 }
 function bgChunk(b, F, type, ox) {
+  if (F.key === 'temps') {
+    const hz = b.createLinearGradient(0, H - 200, 0, H - 30); hz.addColorStop(0, 'rgba(210,220,232,0)'); hz.addColorStop(1, 'rgba(200,212,226,.55)');
+    b.fillStyle = hz; b.fillRect(0, H - 200, W, 170); // brume au ras du sol : l'horizon se perd
+    b.strokeStyle = 'rgba(190,200,215,.5)'; b.lineWidth = 1; b.beginPath(); b.moveTo(0, H - 62); b.lineTo(W, H - 62); b.stroke();
+    if (ox === 0) { // le pavillon de l'entrée : blanc, à colonnes, posé dans le vide
+      const x = 70, y = H - 210;
+      b.fillStyle = '#ffffff'; b.strokeStyle = '#cfd6df'; b.lineWidth = 2;
+      b.fillRect(x - 10, y + 150, 260, 22); b.strokeRect(x - 10, y + 150, 260, 22); // socle
+      for (let k = 0; k < 5; k++) { b.fillRect(x + k * 58, y + 40, 16, 110); b.strokeRect(x + k * 58, y + 40, 16, 110); }
+      b.beginPath(); b.moveTo(x - 20, y + 40); b.lineTo(x + 120, y - 10); b.lineTo(x + 260, y + 40); b.closePath(); b.fill(); b.stroke(); // fronton
+      b.fillRect(x - 20, y + 36, 280, 10); b.strokeRect(x - 20, y + 36, 280, 10);
+      b.fillStyle = '#e9edf2'; b.fillRect(x + 92, y + 70, 56, 80); b.strokeRect(x + 92, y + 70, 56, 80); // la porte
+    }
+    return;
+  }
   const first = (ox / W) % 2 === 0 && type !== 'boss' && type !== 'naroue';
   if (F.key === 'station') {
     // station spatiale décrépite : cloisons, conduits d'aération, écrans verts, néons qui grésillent
@@ -1922,13 +2138,23 @@ function bgChunk(b, F, type, ox) {
 function tileAt(tx, ty) { if (ty >= ROWS) return 0; if (tx < 0 || tx >= RC) return 1; if (ty < 0) return room.grid[0][tx]; return room.grid[ty][tx]; } // au-dessus de l'écran : comme le plafond (ouvert à l'emplacement de la trappe du haut)
 function solid(tx, ty) { const t = tileAt(tx, ty); return t === 1 || ((t === 3 || t === 4) && !room.open); }
 
-// pentes : un corps qui marche monte ou descend tout seul une marche d'une case (dessinée en rampe)
+// pentes : chaque marche d'une case du sol est une vraie rampe à 45° ; le sol suit la rampe sous les pieds
+function slopeKind(x) { // 'up' : monte vers la droite, 'dn' : monte vers la gauche, 'v' : creux d'une case, null : plat
+  const gh = room.gh; if (!gh || x < 1 || x >= room.cols - 1) return null;
+  const free = !room.grid[ROWS - gh[x] - 1][x], up = gh[x + 1] === gh[x] + 1 && free, dn = gh[x - 1] === gh[x] + 1 && free;
+  return up && dn ? 'v' : up ? 'up' : dn ? 'dn' : null;
+}
+function floorAt(px) { // hauteur du sol (en pixels) sous un point, rampes comprises
+  const x = clamp(Math.floor(px / TILE), 0, room.cols - 1), y0 = (ROWS - room.gh[x]) * TILE, f = clamp((px - x * TILE) / TILE, 0, 1), k = slopeKind(x);
+  return k === 'up' ? y0 - f * TILE : k === 'dn' ? y0 - (1 - f) * TILE : k === 'v' ? y0 - 4 - (TILE - 4) * Math.abs(f - 0.5) * 2 : y0;
+}
+// une marche d'une case sans rampe (rare) : on la monte quand même tout seul
 function tryStep(b, tx, top, bot) {
   if (!b.canStep || !b.onGround || b.vy < 0 || !solid(tx, bot)) return false;
   for (let ty = top; ty < bot; ty++) if (solid(tx, ty)) return false;
   const ny = bot * TILE - b.h, t2 = Math.floor(ny / TILE);
   for (let x2 = Math.floor(Math.min(b.x, tx * TILE) / TILE); x2 <= Math.floor(Math.max(b.x + b.w - 1, tx * TILE) / TILE); x2++) if (solid(x2, t2)) return false;
-  b.stepVis = (b.stepVis || 0) + (b.y - ny); b.y = ny; return true;
+  const lift = b.y - ny; if (lift > 6) b.stepVis = (b.stepVis || 0) + lift; b.y = ny; return true;
 }
 function moveBody(b, dt, grav, maxFall = 900) {
   if (b.stepVis) b.stepVis = Math.sign(b.stepVis) * Math.max(0, Math.abs(b.stepVis) - 240 * dt); // lissage visuel des marches
@@ -1960,7 +2186,13 @@ function moveBody(b, dt, grav, maxFall = 900) {
     const ty = Math.floor(b.y / TILE);
     for (let tx = l; tx <= r; tx++) if (solid(tx, ty)) { b.y = (ty + 1) * TILE; b.vy = 0; break; }
   }
-  if (b.canStep && wasGround && !b.onGround && b.vy >= 0 && b.vy < 400) { // on descend la pente au lieu de tomber
+  if (b.canStep && room.gh && b.vy >= 0) { // sur une rampe : les pieds suivent la pente (en montée comme en descente), sans à-coups
+    const S = Math.min(floorAt(b.x + 1), floorAt(b.x + b.w - 1)), feet = b.y + b.h;
+    if (feet <= S + TILE * 0.75 && feet >= S - (wasGround ? TILE * 0.75 : 0.5) && (slopeKind(Math.floor((b.x + 1) / TILE)) || slopeKind(Math.floor((b.x + b.w - 1) / TILE)))) {
+      b.y = S - b.h; b.vy = 0; b.onGround = true; b.stepVis = 0;
+    }
+  }
+  if (b.canStep && wasGround && !b.onGround && b.vy >= 0 && b.vy < 400) { // on descend une marche au lieu de tomber
     const ty = Math.floor((b.y + b.h) / TILE) + 1;
     if (ty * TILE - (b.y + b.h) <= TILE + 1) for (let tx = l; tx <= r; tx++) if (solid(tx, ty)) { const ny = ty * TILE - b.h; b.stepVis = (b.stepVis || 0) - (ny - b.y); b.y = ny; b.vy = 0; b.onGround = true; break; }
   }
@@ -2333,6 +2565,10 @@ function fireShots(x, y, dx, dy) {
 // ---------- ennemis ----------
 function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (e.intangible) return;
+  if (e.elite && e.elite.key === 'blinde') dmg *= 0.5;
+  if (!e.elite && fromPlayer && room.enemies.some(o => o.elite && o.elite.key === 'modo' && !o.dead && dist(cx(o), cy(o), cx(e), cy(e)) < 170)) { // protégé par le modo
+    dmg *= 0.25; if (Math.random() < 0.25) floatText(cx(e), e.y - 14, 'protégé par le modo', '#4d96ff', 11);
+  }
   if (e.shield && bulletHit && !e.dead) { // bouclier devant : les tirs de face sont bloqués ; de dos ou d'en haut, ça passe
     const b = bulletHit, front = Math.sign(b.vx) === -(e.dir || 1) && Math.abs(b.vy) < Math.abs(b.vx) * 0.9;
     if (front) { dmg *= 0.15; if (Math.random() < 0.4) floatText(cx(e), e.y - 14, pick(['BLOQUÉ', 'TING', 'par derrière !']), '#b2bec3', 11); burst(cx(e) + (e.dir || 1) * e.w / 2, cy(e), '#dfe6e9', 4, 120, 2); }
@@ -2348,6 +2584,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   }
   if (P.freezeShots && fromPlayer && !e.boss && Math.random() < 0.25) { e.frozen = 1; floatText(cx(e), e.y - 14, '-8000', '#74b9ff', 12); }
   e.lastHurt = time;
+  if (e.elite && e.elite.key === 'dedouble' && e.hp > 0) eliteSplit(e);
   if (e.hp <= 0 && !e.dead) killEnemy(e);
 }
 let bulletHit = null; // le tir en cours de collision (pour le bouclier : on ne bloque que les tirs, pas les explosions)
@@ -2361,6 +2598,7 @@ function killEnemy(e) {
     return;
   }
   e.dead = true; kills++;
+  if (e.elite) eliteDown(e);
   burst(cx(e), cy(e), e.boss ? '#ffd93d' : '#c77dff', e.boss ? 60 : 14, e.boss ? 400 : 220, e.boss ? 7 : 4);
   const d = EDEF[e.type];
   const n = d.coin + (d.coin ? P.coinBonus : 0) + (e.stolen || 0); // l'arnaqueur rend ce qu'il a volé
@@ -2541,6 +2779,7 @@ function updateEnemy(e, dt) {
   if (d.say && !e.boss) { e.sayT -= dt; if (e.sayT <= 0) { e.say = pick(d.say); e.sayLife = 1.6; e.sayT = rand(4, 9); } }
   e.sayLife -= dt;
   if (e.boss) bossExtra(e); // attaques en plus en Normal et en Lolaptite énervée
+  if (e.elite) eliteTick(e, dt);
   if (e.diver && !e.diving) { // volant qui pique : de temps en temps, il fond sur Naru depuis le haut
     e.diveCd = (e.diveCd === undefined ? rand(2, 4) : e.diveCd) - dt;
     if (e.diveCd <= 0 && Math.abs(px - ex) < 300 && ey < py - 50) { e.diving = 'warn'; e.diveT = 0.55; }
@@ -3392,7 +3631,7 @@ function update(dt) {
   time += dt;
   if (state !== 'play') return;
   const F = LV();
-  retard += dt * P.retardMul; runTime += dt;
+  retard += dt * P.retardMul * (room.type === 'temps' && !room.timeDone ? 0 : 1); runTime += dt; // Salle du Temps : le retard est figé
   if (retard >= retardEvent) {
     retardEvent += 90;
     showBanner('Retard : ' + fmtRetard(retard), 'Le chat s\'impatiente…', '#ff9f43', 3, true);
@@ -3669,6 +3908,7 @@ function update(dt) {
   updateLou(dt);
   updateWheel(dt, interact);
   updateDefi(dt);
+  updateTimeRoom(dt);
 
   // ouverture de la porte
   if (!room.open && room.enemies.length === 0 && room.cages.length && !room.hinted) {
@@ -4613,11 +4853,14 @@ function drawBubble(x, y, text, bg = '#fff', tag = null) {
 }
 
 function drawTiles() {
-  const F = LV();
+  const F = tilePal(), void_ = F.key === 'temps';
   const x0 = Math.max(0, Math.floor(camX / TILE) - 1), x1 = Math.min(RC - 1, Math.ceil((camX + W) / TILE) + 1);
   for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) {
     const t = room.grid[y][x], px = x * TILE, py = y * TILE;
-    if (t === 1) {
+    if (t === 1 && void_) { // Salle du Temps : pas de plafond ni de murs visibles, un sol en carrelage blanc
+      if (y === 0 || x === 0 || x === RC - 1) continue;
+      ctx.fillStyle = F.tile; ctx.fillRect(px, py, TILE, TILE); ctx.strokeStyle = 'rgba(165,177,192,.45)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
+    } else if (t === 1) {
       ctx.fillStyle = F.tile; ctx.fillRect(px, py, TILE, TILE);
       if (y > 0 && room.grid[y - 1][x] !== 1) { ctx.fillStyle = F.top; ctx.fillRect(px, py, TILE, 6); }
       ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(px, py + TILE - 2, TILE, 2); ctx.fillRect(px + TILE - 2, py, 2, TILE);
@@ -5175,6 +5418,9 @@ function drawFamiliars() {
 }
 
 function drawHUD() {
+  if (room && room.type === 'temps') { // fond blanc : on pose l'interface sur des panneaux sombres pour qu'elle reste lisible
+    ctx.fillStyle = 'rgba(20,18,36,.55)'; ctx.beginPath(); ctx.roundRect(6, 4, 236, 112, 8); ctx.fill(); ctx.beginPath(); ctx.roundRect(W - 268, 4, 262, 46, 8); ctx.fill();
+  }
   // cœurs
   for (let i = 0; i < P.maxHp / 2; i++) { const v = clamp((P.hp - i * 2) / 2, 0, 1); drawHeart(14 + i * 22, 12, 18, v); }
   for (let i = 0; i < Math.ceil(P.shield / 2); i++) drawCalin(14 + (P.maxHp / 2 + i) * 22, 12, 18, clamp((P.shield - i * 2) / 2, 0, 1)); // les câlins, à droite des cœurs
@@ -5257,7 +5503,7 @@ function drawHUD() {
   if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60); }
 }
 
-const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', defi: '⚑', prems: '♥', boss: '☠' };
+const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', defi: '⚑', elite: '✪', temps: '⌛', prems: '♥', boss: '☠' };
 function drawMinimap() {
   const cs = Object.values(fmap.cells).filter(c => c.seen); if (!cs.length) return;
   const cw = 26, ch = 16, gap = 5, minX = Math.min(...cs.map(c => c.x)), maxX = Math.max(...cs.map(c => c.x)), minY = Math.min(...cs.map(c => c.y)), maxY = Math.max(...cs.map(c => c.y));
@@ -5315,13 +5561,14 @@ function render() {
   if (room.wheel) drawWheel(room.wheel); // la roue est au fond : les plateformes passent devant
   drawTiles();
   drawSlopes();
+  if (room.type === 'temps') { const fg = ctx.createLinearGradient(camX, 0, camX + W, 0); fg.addColorStop(0, 'rgba(255,255,255,.55)'); fg.addColorStop(0.18, 'rgba(255,255,255,0)'); fg.addColorStop(0.82, 'rgba(255,255,255,0)'); fg.addColorStop(1, 'rgba(255,255,255,.55)'); ctx.fillStyle = fg; ctx.fillRect(camX, 0, W, H - TILE); }
   drawSprings();
   drawProps();
   drawCampWarn();
   drawRoomStuff();
   drawPuddles();
   drawHazards();
-  for (const e of room.enemies) { ctx.save(); if (e.stepVis) ctx.translate(0, e.stepVis); drawEnemy(e); drawTraits(e); ctx.restore(); }
+  for (const e of room.enemies) { ctx.save(); if (e.stepVis) ctx.translate(0, e.stepVis); ctx.save(); if (e.elite) { const fx = cx(e), fy = e.y + e.h; ctx.translate(fx, fy); ctx.scale(1.35, 1.35); ctx.translate(-fx, -fy); } drawEnemy(e); ctx.restore(); drawTraits(e); ctx.restore(); }
   if (room.blackout > 0) {
     const g2 = ctx.createRadialGradient(cx(P), cy(P), 50, cx(P), cy(P), 150);
     g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.95)');
@@ -5345,6 +5592,7 @@ function render() {
   ctx.globalAlpha = 1;
   ctx.restore();
   drawHUD();
+  drawTimeHUD();
   drawBanner();
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') drawBuild();
