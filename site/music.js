@@ -298,6 +298,27 @@ const Music = (() => {
     },
   };
 
+  // ---------- égalisation du volume ----------
+  // Correction en dB pour chaque partie [A, B, A'] de chaque morceau, mesurée hors-ligne
+  // (outils/mesure-musique.html) pour que toutes les parties de tous les morceaux sonnent
+  // au même volume perçu. À recalculer après toute modification d'un morceau.
+  const LEVEL = { // cible : −17 dB (pondération K), écart restant < 0,1 dB
+    title:       [-1.5, -0.6, 1],
+    floor0:      [2, 2.5, -0.8],
+    floor1:      [-2.4, -1.2, -1.1],
+    floor2:      [1.2, 1.5, -1.7],
+    ferme:       [2.8, 1, -1.8],
+    station:     [2.7, 2, 0.2],
+    outer:       [-1.9, -1.2, 2.1],
+    supermarche: [0.2, 0.6, 1.4],
+    clair:       [-1.9, -1.2, -0.6],
+    horde:       [2.4, 3, -2.1],
+    zims:        [-1.7, 0.5, 2.9],
+    tombeau:     [-2.2, -0.1, 3.9],
+    ark:         [0.7, 3.7, -1.2],
+    boss:        [-2.7, 0.6, -4.4],
+  };
+
   // jingles (joués une fois)
   const JINGLES = {
     // trombone triste : « wah wah wah waaaah »
@@ -467,9 +488,10 @@ const Music = (() => {
     const drumsB = { k: D.k, s: hasSnare ? '........x.......' : D.s, h: hasHat ? '..x...x...x...x.' : D.h };
     const drumsA2 = { k: D.k, s: D.s, h: hasHat && T.bpm < 130 ? D.h.split('').map((ch, i) => ch === 'x' || i % 2 === 0 ? 'x' : '.').join('') : D.h };
     const steps = S * 3, at = Array.from({ length: steps }, () => []);
+    const secGain = (LEVEL[name] || [0, 0, 0]).map(db => Math.pow(10, db / 20));
     [base, partB, partA2].forEach((parts, sec) => parts.forEach(([inst, p, vol]) =>
-      p.ev.forEach(e => at[sec * S + (e.step % S)].push({ inst, f: hz(e.m), len: e.len, vol }))));
-    return { T, at, steps, secLen: S, secDrums: [D, drumsB, drumsA2] };
+      p.ev.forEach(e => at[sec * S + (e.step % S)].push({ inst, f: hz(e.m), len: e.len, vol: vol * secGain[sec] }))));
+    return { T, at, steps, secLen: S, secDrums: [D, drumsB, drumsA2], secGain };
   }
   function makeBus(T, t) {
     const out = ac.createGain(); out.gain.setValueAtTime(0.0001, t); out.gain.linearRampToValueAtTime(T.vol || 1, t + 0.4);
@@ -518,7 +540,7 @@ const Music = (() => {
       for (const k of ['k', 's', 'h']) {
         let ch = D[k][b16];
         if (lastBar && k === 's' && b16 >= 12 && T.bpm > 100) ch = 'x'; // petit roulement en fin de boucle
-        if (ch === 'x') drum(k, t, T.drumVol, cur.bus);
+        if (ch === 'x') drum(k, t, T.drumVol * cur.secGain[sec], cur.bus);
       }
       (T.meow || []).forEach(([mb, ms]) => { if (sec !== 1 && bar === mb && b16 === ms) meow(t, cur.bus.out, 0.18); });
       if (T.bubbles && Math.random() < 0.06) bubble(t + Math.random() * sd, cur.bus.out);

@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>Mesure du volume des musiques</title><pre id="o">…</pre>
+<script>
+// Ouvrir via le serveur de dev (racine du dépôt) : http://localhost:8137/outils/mesure-musique.html
+// Rend chaque morceau hors-ligne (OfflineAudioContext) et mesure le volume perçu
+// (pondération K approximative) par mesure, et par partie A / B / A'.
+async function loadMusic(src) {
+  src = src.replace('ac = new AC();', 'ac = window.__mkAC();')
+    .replace('timer = setInterval(tick, 25);', '')
+    .replace('master.connect(ac.destination);', 'master.connect(window.__sink(ac));')
+    .replace(/ac\.currentTime \+ 0\.15\) \{/, 'window.__now + 0.15) {')
+    .replace('if (cur.next < ac.currentTime - 0.2) cur.next = ac.currentTime + 0.05;', '')
+    .replace('return {\n    play,', 'return {\n    _tick: () => tick(), _cur: () => cur, _tracks: TRACKS, _init: init, play,');
+  return new Function(src + '\nreturn Music;')();
+}
+const SR = 22050;
+async function measure(src, name, extraSecs = 0) {
+  const M0 = await loadMusic(src);
+  const T = M0._tracks[name];
+  // longueur d'une boucle complète (3 parties)
+  const tmp = T.parts(T.chords), S = Math.max(...tmp.map(p => p[1].steps));
+  const sd = 60 / T.bpm / 4, loop = S * 3 * sd, secs = loop + 1;
+  let ctx;
+  window.__mkAC = () => (ctx = new OfflineAudioContext(1, Math.ceil(SR * secs), SR));
+  window.__sink = a => { // pondération K : passe-haut ~60 Hz + plateau aigu +4 dB
+    const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 60; hp.Q.value = 0.5;
+    const sh = a.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 1500; sh.gain.value = 4;
+    hp.connect(sh); sh.connect(a.destination); return hp;
+  };
+  window.__now = 0;
+  localStorage.setItem('nns-vol', '10'); localStorage.setItem('nns-mute', '0');
+  const M = await loadMusic(src);
+  M._init(); M.play(name);
+  const c = M._cur(); c.next = 0.08; c.bus.out.gain.cancelScheduledValues(0); c.bus.out.gain.setValueAtTime(T.vol || 1, 0);
+  for (window.__now = 0; window.__now < secs - 0.3; window.__now += 0.05) M._tick();
+  const buf = await ctx.startRendering(), d = buf.getChannelData(0);
+  const t0 = 0.08, barLen = 16 * sd, bars = Math.round(loop / barLen), out = [];
+  for (let b = 0; b < bars; b++) {
+    const i0 = Math.floor((t0 + b * barLen) * SR), i1 = Math.floor((t0 + (b + 1) * barLen) * SR);
+    let s = 0; for (let i = i0; i < i1; i++) s += d[i] * d[i];
+    out.push(10 * Math.log10(s / (i1 - i0) + 1e-12));
+  }
+  const secBars = S / 16, sec = [0, 1, 2].map(k => { const a = out.slice(k * secBars, (k + 1) * secBars); return 10 * Math.log10(a.reduce((x, y) => x + 10 ** (y / 10), 0) / a.length); });
+  const all = 10 * Math.log10(out.reduce((x, y) => x + 10 ** (y / 10), 0) / out.length);
+  return { name, all, sec, bars: out };
+}
+(async () => {
+  const src = await (await fetch('../site/music.js?' + Date.now())).text();
+  const names = Object.keys((await loadMusic(src))._tracks);
+  const res = [];
+  for (const n of names) res.push(await measure(src, n));
+  window.__res = res;
+  document.getElementById('o').textContent = res.map(r => `${r.name.padEnd(12)} total ${r.all.toFixed(1)} dB | A ${r.sec[0].toFixed(1)}  B ${r.sec[1].toFixed(1)}  A' ${r.sec[2].toFixed(1)} | mesures min ${Math.min(...r.bars).toFixed(1)} max ${Math.max(...r.bars).toFixed(1)}`).join('\n');
+})().catch(e => document.getElementById('o').textContent = e.stack);
+</script>
