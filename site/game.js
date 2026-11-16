@@ -1168,19 +1168,24 @@ function updateBombs(dt) {
     else b.y = ny;
     const touch = room.enemies.some(e => !e.dead && !e.intangible && b.x + b.r > e.x && b.x - b.r < e.x + e.w && b.y + b.r > e.y && b.y - b.r < e.y + e.h);
     if (b.fuse <= 0 || touch || b.y > H + 40) { if (b.y < H + 40) bibiteBoom(b); b.dead = true; }
-    else if (Math.random() < 0.5) particles.push({ x: b.x + Math.cos(b.rot) * 6, y: b.y - 9, vx: rand(-30, 30), vy: rand(-80, -30), life: 0.25, max: 0.25, col: pick(['#ffd93d', '#ff9f43']), size: 2.5 }); // la mèche
+    else if (Math.random() < 0.5) particles.push({ x: b.x, y: b.y - 13, vx: rand(-30, 30), vy: rand(-80, -30), life: 0.25, max: 0.25, col: pick(['#ffd93d', '#ff9f43']), size: 2.5 }); // la mèche
   }
   bombs = bombs.filter(b => !b.dead);
 }
-function drawBibite(x, y, s = 1, lit = true, rot = 0) { // la bibiffle : une petite fiole ronde rose, un « B », une mèche
+function drawBibite(x, y, s = 1, lit = true, rot = 0) { // la bibiffle : une peluche toute blanche en forme de zizi, avec des yeux et un sourire
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(rot);
-  ctx.fillStyle = '#ff6bcb'; ctx.beginPath(); ctx.arc(0, 2, 7, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = '#ffd1ef'; ctx.beginPath(); ctx.arc(-2.5, -0.5, 2, 0, 7); ctx.fill();
-  ctx.fillStyle = '#8e44ad'; ctx.fillRect(-2.5, -8, 5, 4);
-  ctx.strokeStyle = '#7f8c8d'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -8); ctx.quadraticCurveTo(3, -12, 5, -11); ctx.stroke();
-  if (lit) { ctx.fillStyle = Math.sin(time * 40) > 0 ? '#ffd93d' : '#ff9f43'; ctx.beginPath(); ctx.arc(5, -11, 2, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('B', 0.5, 2.5); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#c3c9d1'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(-4.2, 6, 4.6, 0, 7); ctx.fill(); ctx.stroke(); // les deux boules du bas
+  ctx.beginPath(); ctx.arc(4.2, 6, 4.6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-4.2, -7, 8.4, 14, 4); ctx.fill(); ctx.stroke(); // le corps
+  ctx.beginPath(); ctx.ellipse(0, -8, 5.4, 4.2, 0, 0, 7); ctx.fill(); ctx.stroke(); // le bout
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(-3.4, -6, 6.8, 4); // on efface la jointure : c'est une peluche, tout est doux
+  ctx.strokeStyle = '#d5dae0'; ctx.beginPath(); ctx.arc(0, -5.6, 4.6, 0.25, Math.PI - 0.25); ctx.stroke(); // la petite couture
+  ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.arc(-1.7, -0.8, 0.95, 0, 7); ctx.arc(1.7, -0.8, 0.95, 0, 7); ctx.fill(); // les yeux
+  ctx.fillStyle = '#fff'; ctx.fillRect(-1.5, -1.3, 0.6, 0.6); ctx.fillRect(1.9, -1.3, 0.6, 0.6);
+  ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(0, 1, 1.8, 0.25, Math.PI - 0.25); ctx.stroke(); // le sourire
+  ctx.fillStyle = 'rgba(255,107,203,.55)'; ctx.beginPath(); ctx.arc(-3, 1.4, 1, 0, 7); ctx.arc(3, 1.4, 1, 0, 7); ctx.fill(); // les joues
+  if (lit) { ctx.fillStyle = Math.sin(time * 40) > 0 ? '#ffd93d' : '#ff9f43'; ctx.beginPath(); ctx.arc(0, -13.5, 1.8, 0, 7); ctx.fill(); } // ça va péter
   ctx.restore();
 }
 
@@ -5387,7 +5392,7 @@ function itemInfo(k) {
   if (k === 'gaspacho') return { name: 'Gaspacho d\'Acres', icon: '🍅', col: '#ff6b6b', kind: 'Soin' };
   if (k === 'bague') return { name: 'Bague de fiançailles', icon: '💍', col: '#ff9ff3', kind: 'Bague' };
   if (k === 'cle') return { name: 'Clé de coffre', icon: '🗝️', col: '#f9ca24', kind: 'Clé' };
-  if (k === 'bibite') return { name: 'Bibiffle de Bibite', icon: '🧪', col: '#ffd1ef', kind: 'Grenade' };
+  if (k === 'bibite') return { name: 'Bibiffle de Bibite', icon: '🧸', col: '#ff9fd8', kind: 'Grenade' };
   if (COMPANIONS[k]) return Object.assign({ kind: 'Compagnon' }, COMPANIONS[k]);
   return Object.assign({ kind: 'Arme' }, WEAPONS[k]);
 }
