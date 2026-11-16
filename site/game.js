@@ -926,7 +926,7 @@ const WATER = () => !!LV().water;
 // ---------- relief des salles de combat et de défi ----------
 // sol à étages reliés par des escaliers (plus de trous), plafond qui descend par endroits, corniches aux murs,
 // murs flottants (dans le style du niveau), quelques plateformes et des tremplins.
-function buildTerrain(r, g, RC, doors, nearDoor, plat, opts = {}) {
+function buildTerrain(r, g, RC, doors, nearDoor, plat) {
   const gh = Array(RC).fill(1), ch = Array(RC).fill(1); // hauteur du sol / épaisseur du plafond (en cases)
   const edge = x => x < 6 || x >= RC - 6 || nearDoor(x);
   // 1) la salle est découpée en mini-salles (2 à 4) sans chargement : chacune a son propre relief,
@@ -947,7 +947,7 @@ function buildTerrain(r, g, RC, doors, nearDoor, plat, opts = {}) {
       else if (a.kind === 'plateau') h = randi(0, 0) + Math.min(2, H - 2);
       else if (a.kind === 'escalier') h = Math.min(H, Math.max(0, (dir > 0 ? x - a.x0 : a.x1 - x) - 3));
       else if (a.kind === 'bosses') h = Math.max(0, 2 - Math.min(Math.abs(x - (a.x0 + (a.x1 - a.x0) * 0.3)), Math.abs(x - (a.x0 + (a.x1 - a.x0) * 0.7))) + 1);
-      gh[x] = edge(x) || opts.flat ? 1 : 1 + Math.round(h); // 'tours' : sol plat, tout se passe en hauteur
+      gh[x] = edge(x) ? 1 : 1 + Math.round(h); // 'tours' : sol plat, tout se passe en hauteur
     }
   });
   for (let i = 0; i + 1 < N; i++) { const xd = areas[i].x1 + 1; gh[xd] = Math.min(gh[xd - 1], gh[xd + 1]); }
@@ -957,14 +957,14 @@ function buildTerrain(r, g, RC, doors, nearDoor, plat, opts = {}) {
   for (let x2 = 1; x2 < RC - 1; x2++) for (let k = 0; k < gh[x2]; k++) g[ROWS - 1 - k][x2] = 1;
   const yMain = ROWS - Math.max(...gh.slice(2, RC - 2)) - 3; // passerelle principale : 3 cases au-dessus du sommet de la colline
   // 2) plafond : il descend par endroits (jamais au-dessus des portes ni de l'ouverture du plafond)
-  for (let x2 = opts.flat ? RC : randi(4, 9); x2 < RC - 4; ) {
+  for (let x2 = randi(4, 9); x2 < RC - 4; ) {
     const len = randi(3, 9), depth = randi(2, 4);
     if (Math.random() < 0.55) for (let k = 0; k < len && x2 + k < RC - 3; k++) { if (!nearDoor(x2 + k) && !areas.some((a, i) => i + 1 < N && Math.abs(a.x1 + 1 - (x2 + k)) < 2)) { ch[x2 + k] = depth - (k === 0 || k === len - 1 ? 1 : 0); for (let y = 1; y < ch[x2 + k]; y++) g[y][x2 + k] = 1; } }
     x2 += len + randi(2, 8);
   }
   // 2 bis) entre deux mini-salles : une cloison percée (ouverture au sol + passage de la passerelle) ou un muret à sauter
   r.areas = areas; r.dividers = [];
-  for (let i = 0; i + 1 < N && !opts.flat; i++) {
+  for (let i = 0; i + 1 < N; i++) {
     const xd = areas[i].x1 + 1, G = ROWS - gh[xd];
     if (nearDoor(xd) || nearDoor(xd - 1) || nearDoor(xd + 1)) continue;
     if (Math.random() < 0.55 && G - 4 > yMain + 1) { // cloison : plafond → sol, sauf le passage du sol (3 cases) et celui de la passerelle
@@ -978,13 +978,13 @@ function buildTerrain(r, g, RC, doors, nearDoor, plat, opts = {}) {
   }
   const nearDiv = (x, d) => r.dividers.some(o => Math.abs(o.x - x) < d);
   // 3) corniches qui sortent des murs, à mi-hauteur (la salle n'est plus un rectangle)
-  for (const side of [1, RC - 2]) if (!opts.flat && Math.random() < 0.6) {
+  for (const side of [1, RC - 2]) if (Math.random() < 0.6) {
     const y0 = randi(4, 7), hh = randi(2, 4), w = randi(1, 3);
     for (let y = y0; y < y0 + hh; y++) for (let k = 0; k < w; k++) g[y][side === 1 ? 1 + k : RC - 2 - k] = 1;
   }
   // 4) murs immobiles qui lévitent
   const walls = [];
-  for (let t = 0, n = opts.flat ? 0 : randi(1, N); t < 40 && walls.length < n; t++) {
+  for (let t = 0, n = randi(1, N); t < 40 && walls.length < n; t++) {
     const w = randi(1, 3), hh = w === 1 ? randi(3, 4) : randi(1, 3), wx = randi(12, RC - 14);
     let lo = ROWS; for (let k = -1; k <= w; k++) lo = Math.min(lo, ROWS - gh[wx + k]);
     const bottom = lo - randi(4, 6), top = bottom - hh + 1;
@@ -1004,10 +1004,6 @@ function buildTerrain(r, g, RC, doors, nearDoor, plat, opts = {}) {
   const free = (x0, y, len) => { for (let k = 0; k < len; k++) { const xx = x0 + k; if (xx < 1 || xx >= RC - 1 || g[y][xx] || g[y - 1][xx] || g[y - 2][xx] || y - 2 < ch[xx] || y > ROWS - gh[xx] - 3) return false; } return true; }; // jamais à moins de 3 cases du sol (ni dans une pente)
   const upCols = (x0, len) => r.up !== null && r.up !== undefined && x0 + len > r.up - 3 && x0 < r.up + 7; // l'escalier du plafond a déjà les siennes
   const main = [];
-  if (opts.flat) { // le vide blanc : quelques dalles flottantes, rien d'autre
-    for (let x = randi(5, 8); x < RC - 6; x += randi(6, 9)) { const y = pick([13, 13, 10]), len = randi(3, 4); if (free(x, y, len) && !upCols(x, len)) plat(x, y, len); }
-    r.springs = []; r.gh = gh; r.ch = ch; return;
-  }
   for (let x = randi(2, 3); x < RC - 4; ) {
     let len = Math.min(randi(4, 7), RC - 2 - x);
     while (len >= 3 && !(free(x, yMain, len) && !upCols(x, len))) len--;
@@ -1263,7 +1259,7 @@ function drawCampWarn() {
 // Pentes : chaque marche d'une case du sol est dessinée en rampe
 function drawSlopes() {
   if (!room.gh) return;
-  const F = tilePal(), gh = room.gh, x0 = Math.max(1, Math.floor(camX / TILE) - 1), x1 = Math.min(room.cols - 2, Math.ceil((camX + W) / TILE) + 1);
+  const F = LV(), gh = room.gh, x0 = Math.max(1, Math.floor(camX / TILE) - 1), x1 = Math.min(room.cols - 2, Math.ceil((camX + W) / TILE) + 1);
   for (let x = x0; x <= x1; x++) {
     const y0 = (ROWS - gh[x]) * TILE, X = x * TILE;
     const k = slopeKind(x), up = k === 'up' || k === 'v', dn = k === 'dn' || k === 'v';
@@ -1583,13 +1579,13 @@ function genRoom(type, F, c) {
     r.spawnRange = null;
     placeProps(r, F, nearDoor);
   } else if (type === 'temps') { // Salle du Temps : beaucoup de trolls, un chrono ; il faut tous les éliminer à temps
-    buildTerrain(r, g, RC, doors, nearDoor, plat, { flat: true });
+    buildTerrain(r, g, RC, doors, nearDoor, plat);
     r.locked = true;
     const n = clamp(Math.round((7 + floorIdx * 2) * D().count), 6, 14), order = shuffle(r.areas.map((a, i) => i));
     for (let i = 0; i < n; i++) { r.spawnRange = r.areas[order[i % order.length]]; giveTrait(spawnEnemy(r, pick(F.enemies))); }
     r.spawnRange = null;
     r.timeMax = Math.round(n * 4.5 + 10); // ~4,5 s par troll, +10 s pour souffler
-    r.props = []; r.zones = []; // le vide blanc : pas de décor
+    placeProps(r, F, nearDoor);
   } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
     buildTerrain(r, g, RC, doors, nearDoor, plat);
     r.locked = true; r.waves = makeWaves(F);
@@ -1634,7 +1630,7 @@ function genRoom(type, F, c) {
   });
   if (up !== null) for (let k = 0; k < 3; k++) g[0][up + k] = 3;
   if (down !== null) for (let k = 0; k < 4; k++) g[ROWS - 1][down + k] = 4;
-  r.bg = renderBg(type === 'temps' ? TEMPS_F : F, type, RW);
+  r.bg = renderBg(F, type, RW);
   return r;
 }
 
@@ -1847,19 +1843,20 @@ const LOU = {
     ['C\'est un oui ?', 'C\'EST UN OUI !', 'Julien, tu me dois 50 Narouuuz. Et des excuses. Surtout des excuses.'],
     ['N:Oui. Mais je serai sûrement en retard au mariage.', 'Je sais.', 'J\'ai mis la cérémonie 45 minutes plus tôt sur ton invitation.'],
   ],
-  no: [
+  // refus : jamais de séparation ni d'« ex », pas de mièvrerie non plus : des vannes positives (c'est un vrai couple)
+  no: [ // les poubelles : la tâche ménagère attitrée de Naru (il doit quitter la salle de toute façon)
     ['Ah. D\'accord.', 'N\'oublie pas de sortir les poubelles en partant.'],
-    ['C\'est un non ?', '…', 'Tu sortiras les poubelles en partant. Et le recyclage aussi.'],
-    ['Pas grave. Je garde la bague.', 'Elle ira très bien à Biscuit.'],
-    ['Je vois.', 'Premier râteau en live. Je le note quand même dans le carnet des prems.', 'La porte, c\'est par là. Les poubelles aussi.'],
-    ['N:Je préfère qu\'on reste en duo sur les jeux.', 'Nalou, mais pas plus. Compris.', 'Tu porteras les sacs en partant. Et les poubelles.'],
-    ['Très bien.', 'Mais ce soir, c\'est toi qui fais la vaisselle.', 'Et demain. Et après-demain.'],
-    ['Non ?', 'Je ne l\'avais pas vu venir, celui-là.', 'Si, en fait. Tu as hésité 45 minutes. Comme pour tout.'],
-    ['N:C\'est pas toi, c\'est moi.', 'Je sais que c\'est toi.', 'C\'est toujours toi. Le retard, les plantes, et maintenant ça.'],
-    ['Ah bon.', 'Le traiteur est remboursé ?', '…Zato dit non. Tu manges des petits fours pendant un mois.'],
-    ['Non ?!', 'Lolaptite, tu as entendu ?', '…Elle sort le marteau BAN. Je dis ça, je dis rien.'],
-    ['C\'est noté.', 'Première demande, premier refus. Le carnet des prems est cruel.', 'Page suivante : « premier ex qui sort les poubelles ». À toi.'],
-    ['Très bien. Je respecte.', 'Mais je change le mot de passe du Wi-Fi.', 'Bonne chance avec ta connexion. Elle était déjà pourrie.'],
+    ['Pas aujourd\'hui ? D\'accord.', 'Par contre, en sortant de la salle, tu prends les poubelles.', 'C\'est ta tâche attitrée. Bague ou pas bague.'],
+    ['Pas aujourd\'hui ?', 'Normal, t\'es déjà en retard sur tout le reste.', 'On le mettra dans le planning. Entre deux plantes.'],
+    ['Ok !', 'Le chat avait parié sur « oui ». Julien vient de gagner 200 points de chaîne.', 'Il va être insupportable. Merci beaucoup.'],
+    ['N:Je finis le live d\'abord.', 'Évidemment. Nindô n°6 : on ne rush pas.', 'Même les demandes en mariage.'],
+    ['Bon.', 'J\'avais la bague, le discours et une robe spéciale donjon.', 'Je garde tout pour une autre run.'],
+    ['Pas maintenant ? Logique.', 'Tu te balades encore avec le shuriken de base.', 'On en reparle quand tu auras une arme légendaire.'],
+    ['N:On en parle à la maison ?', 'Ça marche, je le note.', 'Juste après « sortir les poubelles » et « retrouver le chargeur ».'],
+    ['D\'accord.', 'Carnet des prems : « première demande refusée par un ninja en retard ».', 'Ça fera une super anecdote au BFO.'],
+    ['Pas grave.', 'J\'avais surtout envie de voir ta tête.', 'Elle valait le coup. Le chat l\'a déjà clippée.'],
+    ['Ok, ok.', 'La bague retourne dans ma poche.', 'Zato me reprend la boîte pour 2 Narouuuz. Ça rembourse le papier cadeau.'],
+    ['N:Tu m\'as pris de court, là.', 'C\'était le but.', 'Première fois que je vois Naru sans réponse. Je l\'encadre.'],
   ],
   afterYes: [
     'On fera le vin d\'honneur au BFO.',
@@ -1878,20 +1875,20 @@ const LOU = {
     'J\'ai prévenu ta mère. Elle a demandé si tu serais à l\'heure. J\'ai ri.',
   ],
   afterNo: [
-    'Les poubelles. N\'oublie pas.',
-    'Premier râteau. Il fallait bien une première fois.',
-    'Je ne pleure pas, c\'est le lag.',
-    'Tu as raté le meilleur parti du Discord. Et de loin.',
-    'Je vais en parler à Lolaptite. Elle est déjà énervée.',
-    'Kyubi est de mon côté, au fait.',
+    'Les poubelles. En partant. N\'oublie pas.',
     'Le recyclage, c\'est le mardi. Note-le.',
-    'Je vais écrire une chanson triste. ChesterZedog fera la musique.',
-    'Biscuit porte la bague, maintenant. Elle lui va mieux qu\'à toi.',
-    'Zato m\'a proposé 3 Narouuuz pour la bague. J\'ai accepté. Par vengeance.',
-    'Non, non, ça va. Je regarde juste le mur. Il est très beau, ce mur.',
-    'Je mets un « !honteux » dans le chat. Julien m\'a montré comment.',
-    'Le prochain qui me demande en mariage, je dis oui direct. Même si c\'est un troll.',
-    'J\'ai déjà ouvert une nouvelle page du carnet des prems : « premier Naru bloqué ».',
+    'Julien fait le tour du chat avec ses 200 points de chaîne. Il est infernal.',
+    'Biscuit avait répété son rôle de garçon d\'honneur. Enfin, il a dormi dessus.',
+    'Le chat a lancé un « !câlin » collectif. Personne ne sait pourquoi, tout le monde suit.',
+    'Je garde la bague. Elle ira très bien avec la tenue Narudjette. Celle que TU portes.',
+    'Va finir ton live. Et pas d\'arrêt devant les plantes, on a assez perdu de temps.',
+    'Kyubi a miaulé. Je crois que c\'était « !honteux ».',
+    'Prochain Nalou : c\'est moi qui choisis le jeu. Et il y aura des falaises.',
+    'Zato m\'a proposé un « pack consolation » à 50 Narouuuz. C\'est une chocolatine.',
+    'Acres avait préparé le gaspacho du vin d\'honneur. On le mange quand même ce soir.',
+    'Lolaptite voulait bannir quelqu\'un. Elle ne savait pas qui. Elle a banni VinsGecko, par principe.',
+    'Le chat réclame un replay de la demande. Moi aussi, pour ta tête.',
+    'Carnet des prems mis à jour. Tu y es douze fois. Onze pour des retards.',
   ],
   // en attendant ta réponse, selon le niveau en cours
   level: {
@@ -1926,9 +1923,9 @@ function louChoice(pd, yes) {
     louSay(pick(LOU.yes));
     chat('FÉLICITATIONS', 'Lolaptite'); chat(pick(['vive les mariés', 'je pleure', 'qui est le témoin ?', 'c\'est de toute beauté']), 'VinsGecko'); chat('je vous fais un prix pour la noce', 'Zato');
   } else {
-    showBanner('Bague laissée', 'Lou Prems encaisse… plus ou moins.', '#b2bec3', 4);
+    showBanner('Pas aujourd\'hui', 'Lou Prems range la bague. Julien, lui, vient de gagner son pari.', '#ff9ff3', 5);
     louSay(pick(LOU.no));
-    chat(pick(['OUCH', 'F', 'le râteau en direct', '!honteux']), 'Julien'); chat('les poubelles KEKW', 'Tonewa2020');
+    chat(pick(['200 points de chaîne pour moi', 'J\'AI GAGNÉ LE PARI', 'je l\'avais dit', 'merci Naru, gros payout']), 'Julien'); chat(pick(['câlin collectif pour les deux', 'n\'oublie pas les poubelles KEKW']), 'Tonewa2020');
   }
   floatText(cx(P), P.y - 40, 'Portes ouvertes', '#7bed9f', 14);
 }
@@ -1945,7 +1942,7 @@ function updateLou(dt) {
   }
 }
 function drawLou(l) {
-  const x = l.x, by = l.y, sad = l.choice === 'no', happy = !sad, skin = '#f3c9a8';
+  const x = l.x, by = l.y, sad = false, happy = true, skin = '#f3c9a8'; // même après un « pas aujourd'hui », Lou sourit
   const bob = l.choice === 'yes' ? Math.abs(Math.sin(time * 6)) * 4 : Math.sin(time * 2) * 1;
   const hy = by - 56 - bob; // centre de la tête
   ctx.save();
@@ -1986,9 +1983,6 @@ function drawLou(l) {
 }
 
 // ---------- fond ----------
-// Salle du Temps : un vide blanc infini, un sol carrelé blanc, un petit pavillon blanc à l'entrée
-const TEMPS_F = { key: 'temps', bg: ['#ffffff', '#e6ebf1'], tile: '#f7f9fb', top: '#ffffff', plat: '#ffffff' };
-const tilePal = () => (room && room.type === 'temps' ? TEMPS_F : LV());
 function renderBg(F, type, width) {
   const c = document.createElement('canvas'); c.width = width; c.height = H;
   const b = c.getContext('2d');
@@ -2002,21 +1996,6 @@ function bgSign(b, text, x, y, glow, col, size = 26) {
   b.shadowColor = glow; b.shadowBlur = 18; b.fillStyle = col; b.fillText(text, x, y); b.shadowBlur = 0;
 }
 function bgChunk(b, F, type, ox) {
-  if (F.key === 'temps') {
-    const hz = b.createLinearGradient(0, H - 200, 0, H - 30); hz.addColorStop(0, 'rgba(210,220,232,0)'); hz.addColorStop(1, 'rgba(200,212,226,.55)');
-    b.fillStyle = hz; b.fillRect(0, H - 200, W, 170); // brume au ras du sol : l'horizon se perd
-    b.strokeStyle = 'rgba(190,200,215,.5)'; b.lineWidth = 1; b.beginPath(); b.moveTo(0, H - 62); b.lineTo(W, H - 62); b.stroke();
-    if (ox === 0) { // le pavillon de l'entrée : blanc, à colonnes, posé dans le vide
-      const x = 70, y = H - 210;
-      b.fillStyle = '#ffffff'; b.strokeStyle = '#cfd6df'; b.lineWidth = 2;
-      b.fillRect(x - 10, y + 150, 260, 22); b.strokeRect(x - 10, y + 150, 260, 22); // socle
-      for (let k = 0; k < 5; k++) { b.fillRect(x + k * 58, y + 40, 16, 110); b.strokeRect(x + k * 58, y + 40, 16, 110); }
-      b.beginPath(); b.moveTo(x - 20, y + 40); b.lineTo(x + 120, y - 10); b.lineTo(x + 260, y + 40); b.closePath(); b.fill(); b.stroke(); // fronton
-      b.fillRect(x - 20, y + 36, 280, 10); b.strokeRect(x - 20, y + 36, 280, 10);
-      b.fillStyle = '#e9edf2'; b.fillRect(x + 92, y + 70, 56, 80); b.strokeRect(x + 92, y + 70, 56, 80); // la porte
-    }
-    return;
-  }
   const first = (ox / W) % 2 === 0 && type !== 'boss' && type !== 'naroue';
   if (F.key === 'station') {
     // station spatiale décrépite : cloisons, conduits d'aération, écrans verts, néons qui grésillent
@@ -4853,14 +4832,11 @@ function drawBubble(x, y, text, bg = '#fff', tag = null) {
 }
 
 function drawTiles() {
-  const F = tilePal(), void_ = F.key === 'temps';
+  const F = LV();
   const x0 = Math.max(0, Math.floor(camX / TILE) - 1), x1 = Math.min(RC - 1, Math.ceil((camX + W) / TILE) + 1);
   for (let y = 0; y < ROWS; y++) for (let x = x0; x <= x1; x++) {
     const t = room.grid[y][x], px = x * TILE, py = y * TILE;
-    if (t === 1 && void_) { // Salle du Temps : pas de plafond ni de murs visibles, un sol en carrelage blanc
-      if (y === 0 || x === 0 || x === RC - 1) continue;
-      ctx.fillStyle = F.tile; ctx.fillRect(px, py, TILE, TILE); ctx.strokeStyle = 'rgba(165,177,192,.45)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
-    } else if (t === 1) {
+    if (t === 1) {
       ctx.fillStyle = F.tile; ctx.fillRect(px, py, TILE, TILE);
       if (y > 0 && room.grid[y - 1][x] !== 1) { ctx.fillStyle = F.top; ctx.fillRect(px, py, TILE, 6); }
       ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(px, py + TILE - 2, TILE, 2); ctx.fillRect(px + TILE - 2, py, 2, TILE);
@@ -5418,9 +5394,6 @@ function drawFamiliars() {
 }
 
 function drawHUD() {
-  if (room && room.type === 'temps') { // fond blanc : on pose l'interface sur des panneaux sombres pour qu'elle reste lisible
-    ctx.fillStyle = 'rgba(20,18,36,.55)'; ctx.beginPath(); ctx.roundRect(6, 4, 236, 112, 8); ctx.fill(); ctx.beginPath(); ctx.roundRect(W - 268, 4, 262, 46, 8); ctx.fill();
-  }
   // cœurs
   for (let i = 0; i < P.maxHp / 2; i++) { const v = clamp((P.hp - i * 2) / 2, 0, 1); drawHeart(14 + i * 22, 12, 18, v); }
   for (let i = 0; i < Math.ceil(P.shield / 2); i++) drawCalin(14 + (P.maxHp / 2 + i) * 22, 12, 18, clamp((P.shield - i * 2) / 2, 0, 1)); // les câlins, à droite des cœurs
@@ -5561,7 +5534,6 @@ function render() {
   if (room.wheel) drawWheel(room.wheel); // la roue est au fond : les plateformes passent devant
   drawTiles();
   drawSlopes();
-  if (room.type === 'temps') { const fg = ctx.createLinearGradient(camX, 0, camX + W, 0); fg.addColorStop(0, 'rgba(255,255,255,.55)'); fg.addColorStop(0.18, 'rgba(255,255,255,0)'); fg.addColorStop(0.82, 'rgba(255,255,255,0)'); fg.addColorStop(1, 'rgba(255,255,255,.55)'); ctx.fillStyle = fg; ctx.fillRect(camX, 0, W, H - TILE); }
   drawSprings();
   drawProps();
   drawCampWarn();
