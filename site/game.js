@@ -4171,6 +4171,10 @@ function update(dt) {
   }
   unstickEnemies();
   bossRef = room.enemies.find(e => e.boss && !e.dead) || null;
+  if (room.type === 'elite' && !room.eliteDone) { // l'élite a disparu sans passer par killEnemy (tombé dans la trappe, explosé…) : on ouvre quand même
+    const el = room.enemies.find(o => o.elite);
+    if (el && el.dead) { if (el.y > H - 2 * TILE || inWall(el)) { el.x = P.x; el.y = P.y + P.h - el.h; } eliteDown(el); }
+  }
   room.enemies = room.enemies.filter(e => !e.dead);
   updateBall(dt);
 
