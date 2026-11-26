@@ -5918,24 +5918,22 @@ function drawHUD() {
   // cœurs
   for (let i = 0; i < P.maxHp / 2; i++) { const v = clamp((P.hp - i * 2) / 2, 0, 1); drawHeart(14 + i * 22, 12, 18, v); }
   for (let i = 0; i < Math.ceil(P.shield / 2); i++) drawCalin(14 + (P.maxHp / 2 + i) * 22, 12, 18, clamp((P.shield - i * 2) / 2, 0, 1)); // les câlins, à droite des cœurs
-  { // charges de dash : pastilles bleues, la prochaine se remplit
-    const x0 = 14 + (P.maxHp / 2 + Math.ceil(P.shield / 2)) * 22 + 8;
-    for (let i = 0; i < P.maxDashes; i++) {
-      const x = x0 + i * 14, full = i < P.dashes, part = i === P.dashes ? clamp((P.dashRegen || 0) / dashRecharge(), 0, 1) : 0;
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(x + 5, 21, 6, 0, 7); ctx.fill();
-      ctx.fillStyle = full ? '#74b9ff' : 'rgba(116,185,255,.35)';
-      if (full) { ctx.beginPath(); ctx.arc(x + 5, 21, 5, 0, 7); ctx.fill(); }
-      else if (part > 0) { ctx.beginPath(); ctx.moveTo(x + 5, 21); ctx.arc(x + 5, 21, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); ctx.fill(); }
-    }
-  }
   ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"';
   ctx.fillStyle = '#ffd93d'; ctx.fillText('¤ ' + P.coins + ' Narouuuz', 14, 50);
   let bx0 = 24 + ctx.measureText('¤ ' + P.coins + ' Narouuuz').width;
   if (P.keys) { const kx = bx0; drawKey(kx + 8, 45, 0.9); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#f9ca24'; ctx.fillText('×' + P.keys, kx + 20, 50); bx0 = kx + 20 + ctx.measureText('×' + P.keys).width + 8; }
   if (P.bibites) { drawBibite(bx0 + 7, 44, 0.9, false); ctx.textAlign = 'left'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = '#ff6bcb'; ctx.fillText('×' + P.bibites, bx0 + 17, 50); }
   ctx.fillStyle = '#ffeaa7'; ctx.fillText('🐱 ' + rescued + (rescued > 1 ? ' potichats sauvés' : ' potichat sauvé'), 14, 68);
-  // dashs
-  for (let i = 0; i < P.maxDashes; i++) { ctx.fillStyle = i < P.dashes ? '#ff9f1c' : '#444'; ctx.fillRect(14 + i * 14, 76, 10, 5); }
+  { // charges de dash : pastilles bleues sous les potichats, la prochaine se remplit
+    const x0 = 14;
+    for (let i = 0; i < P.maxDashes; i++) {
+      const x = x0 + i * 14, full = i < P.dashes, part = i === P.dashes ? clamp((P.dashRegen || 0) / dashRecharge(), 0, 1) : 0;
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(x + 5, 80, 6, 0, 7); ctx.fill();
+      ctx.fillStyle = full ? '#74b9ff' : 'rgba(116,185,255,.35)';
+      if (full) { ctx.beginPath(); ctx.arc(x + 5, 80, 5, 0, 7); ctx.fill(); }
+      else if (part > 0) { ctx.beginPath(); ctx.moveTo(x + 5, 80); ctx.arc(x + 5, 80, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * part); ctx.fill(); }
+    }
+  }
   // retard
   ctx.textAlign = 'right'; ctx.font = 'bold 16px "Trebuchet MS"';
   ctx.fillStyle = retard > 120 ? '#ff6b6b' : '#fff';
