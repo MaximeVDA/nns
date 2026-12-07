@@ -1,2 +1,0 @@
-# Le jeu lit les scores via api/scores.php : pas d'accès direct à ce dossier (Apache).
-Require all denied

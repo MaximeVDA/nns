@@ -7,17 +7,16 @@ Roguelike plateforme 2D parodique dans l'univers de Narudjo et des Potichats. Le
 Depuis ce dossier :
 
 ```bash
-python3 dev_server.py
+python3 -m http.server 8137 -d docs
 ```
 
-puis ouvrir http://127.0.0.1:8137 (ce serveur gère aussi le classement en local).
+puis ouvrir http://127.0.0.1:8137.
 
-En ligne : https://nns.maxvda4.synology.me — mis à jour à la main depuis GitHub (bouton « Exécuter » de la tâche DSM), voir [DEPLOIEMENT.md](DEPLOIEMENT.md).
+En ligne : https://maximevda.github.io/nns/ — publié automatiquement par GitHub Pages (dossier `docs/`) à chaque push sur `main`, voir [DEPLOIEMENT.md](DEPLOIEMENT.md).
 
-## Difficulté et classement
+## Difficulté
 
 - 3 modes, choisis sur l'écran titre avec ◀ ▶ : **Facile**, **Normal** (trolls ×1,3, PV ×1,4, plus nerveux, tirs plus rapides), **Lolaptite énervée** (×1,6 trolls, PV ×1,8, dégâts ×1,5 : un coup sur deux coûte un cœur entier, l'autre ½ cœur). Ce qui ne dépend pas de l'arme suit la résistance des trolls du mode : la Bibiffle et le décor interactif frappent plus fort, le chrono de la Salle du Temps laisse ~4,5 / 5,3 / 6 s par troll, et le troll d'élite a ×7 / ×6 / ×5 PV (soit ~7 / 8,4 / 9 fois un troll normal). Les boss gagnent **une attaque en plus en Normal, deux en Lolaptite énervée** (par exemple « TIMEOUT » et pluie de marteaux pour Lolaptite, pluie de météores et baudroie pour le Soleil, tempête de sable et momies pour le Pharaon).
-- Classement en ligne par difficulté : à la fin d'une partie gagnée, on entre son pseudo ; on est classé par retard à l'arrivée (le moins possible). Si le serveur ne répond pas, le jeu réessaie 3 fois (le NAS peut mettre quelques secondes à se réveiller) et affiche la raison (« délai dépassé », « pas de PHP sur ce serveur »…). En local, il faut lancer `dev_server.py` : un simple serveur de fichiers n'exécute pas le PHP du classement.
 
 ## Commandes
 
@@ -34,7 +33,7 @@ En ligne : https://nns.maxvda4.synology.me — mis à jour à la main depuis Git
 | Couper la musique | M | Back | Share |
 | Menus : difficulté / volume / valider | ◀ ▶ / ↑ ↓ / Entrée | Croix / A | Croix / ✕ |
 
-La manette est détectée dès qu'on appuie sur un de ses boutons (Chrome, Edge, Firefox ; Safari gère mal les manettes). Les bulles d'aide affichent alors ses boutons, et le clavier reste utilisable en même temps. Elle vibre quand Naru est touché et à la mort d'un boss (Chrome et Edge). Pseudo du classement à la manette : ↑↓ change la lettre, → en ajoute une, ← efface, A/✕ envoie, B/○ n'enregistre pas.
+La manette est détectée dès qu'on appuie sur un de ses boutons (Chrome, Edge, Firefox ; Safari gère mal les manettes). Les bulles d'aide affichent alors ses boutons, et le clavier reste utilisable en même temps. Elle vibre quand Naru est touché et à la mort d'un boss (Chrome et Edge).
 
 ## Logique des power-ups
 

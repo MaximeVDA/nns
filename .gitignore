@@ -4,6 +4,3 @@ dist/
 .claude/
 .DS_Store
 
-# Classement : vit uniquement sur le serveur
-site/api/data/*
-!site/api/data/.htaccess

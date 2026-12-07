@@ -78,19 +78,6 @@ function rumble(ms, strong, weak = strong) { // vibrations (Chrome / Edge)
   const g = activePad(), v = g && g.vibrationActuator;
   if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {});
 }
-const PAD_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
-function padEntry(edge, dir) { // saisie du pseudo du classement à la manette
-  if (entry.sending) return;
-  const n = entry.name;
-  if (dir('U') || dir('D')) {
-    const base = n.length ? n : 'A', last = base.slice(-1).toUpperCase(), i = PAD_CHARS.indexOf(last);
-    entry.name = base.slice(0, -1) + PAD_CHARS[((i < 0 ? 0 : i) + (dir('U') ? 1 : PAD_CHARS.length - 1)) % PAD_CHARS.length];
-  }
-  if (dir('R') && n.length < 16) entry.name += 'A';
-  if (dir('L')) entry.name = n.slice(0, -1);
-  if (edge(0) || edge(9)) submitScore();
-  if (edge(1)) entry.active = false;
-}
 function pollGamepad() {
   const g = activePad();
   if (!g) { for (const c of padHeld) keys[c] = false; padHeld.clear(); padAim = null; padMove = null; return; }
@@ -99,8 +86,7 @@ function pollGamepad() {
   const dirs = { L: b(14) || lx < -0.45, R: b(15) || lx > 0.45, U: b(12) || ly < -0.6, D: b(13) || ly > 0.6 };
   const dir = k => dirs[k] && !padDirPrev[k];
   const now = new Set();
-  if (state === 'win' && entry && entry.active) padEntry(edge, dir);
-  else if (state !== 'play') { // menus : croix / stick = flèches, A = valider
+  if (state !== 'play') { // menus : croix / stick = flèches, A = valider
     if (dirs.L) now.add('ArrowLeft'); if (dirs.R) now.add('ArrowRight'); if (dirs.U) now.add('ArrowUp'); if (dirs.D) now.add('ArrowDown');
     if (b(0)) now.add('Enter'); if (b(9)) now.add(state === 'pause' ? 'KeyP' : 'Enter'); if (b(1) && state === 'pause') now.add('Escape');
   } else {
@@ -737,49 +723,9 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
 const D = () => DIFFS[diffIdx];
 
-// ---------- classement en ligne (api/scores.php sur le serveur) ----------
-const API = 'api/scores.php';
-const boards = {};           // clé de difficulté -> { status: 'loading' | 'ok' | 'off', list: [] }
-let online = null;           // null = inconnu, true/false après le premier appel
-let entry = null;            // saisie du pseudo en fin de partie
-// Le NAS peut mettre quelques secondes à se réveiller (disques en veille) : délai large et nouvelles tentatives.
-function fetchBoard(key, attempt = 1) {
-  boards[key] = { status: 'loading', list: (boards[key] && boards[key].list) || [] };
-  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = ctl && setTimeout(() => ctl.abort(), 15000);
-  fetch(API + '?difficulty=' + encodeURIComponent(key), { cache: 'no-store', signal: ctl && ctl.signal })
-    .then(r => r.ok ? r.json() : Promise.reject('HTTP ' + r.status))
-    .then(j => { if (!Array.isArray(j.scores)) throw 'réponse invalide'; boards[key] = { status: 'ok', list: j.scores }; online = true; })
-    .catch(err => {
-      if (attempt < 3) { setTimeout(() => fetchBoard(key, attempt + 1), 2500 * attempt); return; }
-      boards[key] = { status: 'off', list: [], why: typeof err === 'string' ? err : err && err.name === 'AbortError' ? 'délai dépassé' : err instanceof SyntaxError ? 'pas de PHP sur ce serveur' : 'serveur injoignable' }; if (!online) online = false;
-    })
-    .finally(() => timer && clearTimeout(timer));
-}
-function submitScore() {
-  const name = entry.name.trim();
-  if (name.length < 2) { entry.err = 'Au moins 2 caractères'; return; }
-  store.set('nns-pseudo', name);
-  entry.sending = true; entry.err = null;
-  fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pseudo: name, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued }) })
-    .then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || 'Erreur ' + r.status))))
-    .then(j => { entry.active = false; entry.sending = false; entry.result = j; boards[D().key] = { status: 'ok', list: j.scores }; })
-    .catch(err => { entry.sending = false; entry.err = (typeof err === 'string' ? err : 'Serveur injoignable') + ' — Entrée pour réessayer'; });
-}
-// saisie clavier du pseudo (écran de victoire)
-addEventListener('keydown', e => {
-  if (state !== 'win' || !entry || !entry.active || entry.sending) return;
-  if (e.key === 'Enter') { submitScore(); delete pressed.Enter; e.preventDefault(); }
-  else if (e.key === 'Escape') { entry.active = false; delete pressed.Escape; }
-  else if (e.key === 'Backspace') { entry.name = entry.name.slice(0, -1); e.preventDefault(); }
-  else if (e.key.length === 1 && /^[\p{L}\p{N} _\-.]$/u.test(e.key) && entry.name.length < 16) { entry.name += e.key; e.preventDefault(); }
-});
-
 // ---------- musique : M couper, + / - volume ----------
 let volFlash = 0;
 addEventListener('keydown', e => {
-  if (state === 'win' && entry && entry.active) return; // on tape son pseudo
   if (e.code === 'KeyM') { Music.toggleMute(); volFlash = 1.6; }
   else if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { Music.changeVolume(1); volFlash = 1.6; }
   else if (e.key === '-' || e.code === 'NumpadSubtract') { Music.changeVolume(-1); volFlash = 1.6; }
@@ -893,7 +839,7 @@ function startGame() {
   levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
-  runTime = 0; entry = null;
+  runTime = 0;
   chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
@@ -968,7 +914,7 @@ function goRoom(dir) {
   cell = n; enterRoom(DIRS[dir][2]);
 }
 function nextFloor() {
-  if (floorIdx === levels.length - 1) { state = 'win'; banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; fetchBoard(D().key); return; }
+  if (floorIdx === levels.length - 1) { state = 'win'; banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); return; }
   floorIdx++; startFloor();
 }
 
@@ -6103,7 +6049,7 @@ function render() {
   drawBanner();
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') drawBuild();
-  if (state === 'dead') overlay('LE STREAM A COUPÉ', ['Batterie à 1%… puis 0%.', '', `Retard final : +${fmtRetard(retard)}  ·  ${rescued} potichats sauvés  ·  ${kills} trolls bannis`, `Étage atteint : ${LV().name}  ·  Mode ${D().name}`, '', 'Seules les parties terminées entrent au classement.', '', K('ok') + ' : retour au menu']);
+  if (state === 'dead') overlay('LE STREAM A COUPÉ', ['Batterie à 1%… puis 0%.', '', `Retard final : +${fmtRetard(retard)}  ·  ${rescued} potichats sauvés  ·  ${kills} trolls bannis`, `Étage atteint : ${LV().name}  ·  Mode ${D().name}`, '', K('ok') + ' : retour au menu']);
   if (state === 'win') drawWin();
 }
 
@@ -6172,26 +6118,6 @@ function drawBuild() {
   drawVolumeWidget(W / 2 - 125, H - 84);
 }
 
-function drawBoard(x, y, w, diff, n, highlight) {
-  const b = boards[diff.key] || { status: 'loading', list: [] };
-  const rows = Math.max(1, Math.min(n, b.list.length));
-  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 46 + rows * 18);
-  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d';
-  ctx.fillText('🏆 Meilleurs temps — ' + diff.name, x + 10, y + 20);
-  ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText('(le moins de retard à l\'arrivée)', x + 10, y + 34);
-  ctx.font = '12px "Trebuchet MS"';
-  if (b.status === 'off') { ctx.fillStyle = '#aaa'; ctx.fillText('Classement injoignable (' + (b.why || 'hors ligne') + ')', x + 10, y + 54); return; }
-  if (!b.list.length) { ctx.fillStyle = '#aaa'; ctx.fillText(b.status === 'loading' ? 'Chargement…' : 'Aucun temps. Sois le premier !', x + 10, y + 54); return; }
-  b.list.slice(0, n).forEach((s, i) => {
-    const yy = y + 54 + i * 18, me = highlight && s.id === highlight;
-    if (me) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.fillRect(x + 4, yy - 13, w - 8, 17); }
-    ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left';
-    ctx.fillText((i + 1) + '. ' + s.pseudo, x + 10, yy);
-    ctx.textAlign = 'right'; ctx.fillText('+' + fmtRetard(s.retard) + '  🐱' + s.rescued, x + w - 10, yy);
-  });
-  ctx.textAlign = 'left';
-}
-
 function drawWin() {
   ctx.fillStyle = 'rgba(8,6,16,.94)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.font = 'bold 42px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d';
@@ -6202,25 +6128,8 @@ function drawWin() {
   ctx.fillText(`Mode ${D().name}  ·  Retard : +${fmtRetard(retard)}  ·  ${Math.floor(runTime / 60)} min ${String(Math.floor(runTime % 60)).padStart(2, '0')} s de jeu`, W / 2, 138);
   ctx.font = '14px "Trebuchet MS"'; ctx.fillStyle = '#ccc';
   ctx.fillText(`${rescued} potichats sauvés · ${kills} trolls bannis · ${stats.plants} plantes admirées`, W / 2, 162);
-  const lx = W / 2 - 320;
-  if (entry && entry.active) {
-    ctx.textAlign = 'left'; ctx.font = 'bold 16px "Trebuchet MS"'; ctx.fillStyle = '#fff';
-    ctx.fillText('Entre ton pseudo pour le classement :', lx, 214);
-    ctx.fillStyle = '#1e1a2e'; ctx.fillRect(lx, 226, 300, 40); ctx.strokeStyle = D().col; ctx.lineWidth = 2; ctx.strokeRect(lx, 226, 300, 40);
-    ctx.font = 'bold 20px "Trebuchet MS"'; ctx.fillStyle = '#fff';
-    ctx.fillText(entry.name + (Math.sin(time * 8) > 0 && !entry.sending ? '|' : ''), lx + 12, 254);
-    ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#aaa';
-    ctx.fillText(entry.sending ? 'Envoi…' : inputMode === 'kb' ? 'Entrée : envoyer    Échap : ne pas enregistrer' : `↑↓ : lettre   → : ajouter   ← : effacer   ${K('ok')} : envoyer   ${K('back')} : ne pas enregistrer`, lx, 288);
-    if (entry.err) { ctx.fillStyle = '#ff6b6b'; ctx.fillText(entry.err, lx, 308); }
-  } else {
-    ctx.textAlign = 'left'; ctx.font = 'bold 16px "Trebuchet MS"';
-    if (entry && entry.result) { ctx.fillStyle = '#7bed9f'; ctx.fillText(`Enregistré ! Tu es ${entry.result.rank}${entry.result.rank === 1 ? 'er' : 'e'} sur ${entry.result.total}.`, lx, 214); }
-    else if (online === false) { ctx.fillStyle = '#aaa'; ctx.fillText('Classement indisponible : le jeu tourne hors ligne.', lx, 214); }
-    else { ctx.fillStyle = '#aaa'; ctx.fillText('Temps non enregistré.', lx, 214); }
-    ctx.font = 'bold 18px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
-    ctx.fillText(K('ok') + ' : retour au menu', lx, 250);
-  }
-  drawBoard(W / 2 + 40, 196, 290, D(), 10, entry && entry.result && entry.result.id);
+  ctx.font = 'bold 18px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
+  ctx.fillText(K('ok') + ' : retour au menu', W / 2, 230);
 }
 
 function overlay(title, lines) {
@@ -6240,7 +6149,7 @@ function drawTitle() {
   const t = 'NARUDJO NINJA STORM';
   ctx.strokeText(t, W / 2, 110); ctx.fillStyle = '#ff9f1c'; ctx.fillText(t, W / 2, 110);
   ctx.font = 'italic 18px "Trebuchet MS"'; ctx.fillStyle = '#ffd1f0'; ctx.fillText('Les 7 Nindôs du retard — un roguelike de Potichats', W / 2, 142);
-  ctx.font = '14px "Trebuchet MS"'; ctx.fillStyle = '#eee'; // l'objectif, entre le sous-titre et Naru (sur 2 lignes : le classement occupe la droite)
+  ctx.font = '14px "Trebuchet MS"'; ctx.fillStyle = '#eee'; // l'objectif, entre le sous-titre et Naru (sur 2 lignes)
   ['Libère les potichats, bannis les trolls,', 'et arrive au BFO avec le moins de retard possible.'].forEach((l, i) => ctx.fillText(l, W / 2, 166 + i * 18));
   // Naru géant
   const saveP = { ...P };
@@ -6270,13 +6179,11 @@ function drawTitle() {
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
-  drawBoard(W - 262, 160, 250, D(), 5);
   drawVolumeWidget(14, 14);
 }
 
 // ---------- boucle ----------
 P = newPlayer(); time = 0;
-fetchBoard(D().key); // classement de l'écran d'accueil, chargé une fois (puis à chaque changement de difficulté / retour au menu)
 let last = performance.now(), acc = 0;
 const STEP = 1 / 60;
 function loop(now) {
@@ -6285,10 +6192,9 @@ function loop(now) {
     pollGamepad();
     if (state === 'title' && (hit('ArrowLeft', 'KeyA', 'KeyQ') || hit('ArrowRight', 'KeyD'))) { // les flèches, ou les touches de déplacement du jeu
       diffIdx = (diffIdx + (hit('ArrowRight', 'KeyD') ? 1 : DIFFS.length - 1)) % DIFFS.length; store.set('nns-diff', diffIdx);
-      if (!boards[D().key] || boards[D().key].status !== 'loading') fetchBoard(D().key);
     }
     if (state === 'title' && hit('Enter', 'Space')) startGame();
-    else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; shake = 0; fetchBoard(D().key); }
+    else if ((state === 'dead' || state === 'win') && hit('Enter')) { state = 'title'; shake = 0; }
     else if (state === 'play' && hit('KeyP', 'Escape')) state = 'pause';
     else if (state === 'pause' && hit('KeyP', 'Escape')) state = 'play';
     if (volMenu() && hit('ArrowUp')) Music.changeVolume(1);

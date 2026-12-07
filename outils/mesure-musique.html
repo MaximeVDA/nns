@@ -44,7 +44,7 @@ async function measure(src, name, extraSecs = 0) {
   return { name, all, sec, bars: out };
 }
 (async () => {
-  const src = await (await fetch('../site/music.js?' + Date.now())).text();
+  const src = await (await fetch('../docs/music.js?' + Date.now())).text();
   const names = Object.keys((await loadMusic(src))._tracks);
   const res = [];
   for (const n of names) res.push(await measure(src, n));
