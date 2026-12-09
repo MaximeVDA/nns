@@ -303,6 +303,7 @@ function applyMastery() {
 }
 function gainXp(n) {
   if (!P || state !== 'play') return;
+  n *= famN('gamer') >= 3 ? 2 : famN('gamer') >= 2 ? 1.5 : 1; // famille Gamer
   const before = wpLevel(P.wpXp); P.wpXp = (P.wpXp || 0) + n; const after = wpLevel(P.wpXp);
   if (after <= before) return;
   applyMastery();
@@ -657,12 +658,15 @@ const FAMILIES = {
   temps: { name: 'Temps', icon: '⏳', col: '#a29bfe', b2: 'les trolls sont 10 % plus lents, tout le temps' },
   chat:  { name: 'Chat', icon: '📢', col: '#ff6b9a', b2: 'BAN 1 fois sur 7, et moutons pendant 3 s' },
   givre: { name: 'Givre', icon: '❄️', col: '#74b9ff' },
+  gamer: { name: 'Gamer', icon: '🎮', col: '#e84393', b2: 'l\'XP des armes monte ×1,5', b3: 'l\'XP des armes monte ×2' },
 };
 const DUOS = [
   { a: 'VinsGecko', b: 'Valentin', name: 'Tag BÈÈH', desc: 'les moutons explosent en laine quand on les élimine' },
   { a: 'Julien', b: 'Lolaptite', name: 'Ban en 1v1', desc: 'une démolition au dash bannit à coup sûr (sauf boss et élites)' },
   { a: 'Foxyes', b: 'tchernobyl_7', name: 'Choc thermique', desc: 'les flaques radioactives gèlent les trolls au lieu de les brûler' },
   { a: 'cocoline99', b: 'Tonewa2020', name: 'Banque du chat', desc: 'chaque coffre donne aussi 10 Narouuuz' },
+  { a: 'Tango', b: 'ChesterZedog', name: 'Bal du samedi soir', desc: 'les trolls dansent 5 s au lieu de 3, et ton double danse 4 s' },
+  { a: 'Manonolita', b: 'cocoline99', name: 'Téléthon', desc: 'chaque coffre ouvert met aussi 10 € dans la cagnotte' },
   { a: 'Honoré', b: 'CrazyGroot', name: 'Chèvre des cimes', desc: 'rebondir sur un troll recharge ton double saut' },
 ];
 const famN = f => (P && P.perks ? P.perks.filter(pc => pc.fam === f).length : 0);
@@ -700,6 +704,8 @@ const POTICHATS = [ // chacun change une mécanique ; fam = famille (2 ou 3 de l
   { name: 'CrazyGroot', col: '#a3cb38', fam: 'mob', perk: 'CrazyGoat', desc: 'Il gambade comme une chèvre de montagne : +40 de vitesse, et tu rebondis sur la tête des trolls (ça les blesse et te relance en l\'air).', apply: p => { p.speed += 40; p.stomp = true; } },
   { name: 'tchernobyl_7', col: '#c4e538', fam: 'chaos', perk: 'Réacteur n°7', desc: 'Le compteur Geiger fait « tic tic tic » : chaque troll éliminé laisse une flaque radioactive qui brûle les autres trolls pendant 3 s.', apply: p => { p.nuke = true; } },
   { name: 'ctarwen', col: '#dff9fb', fam: 'calin', perk: 'Immortalité prêtée', desc: 'Arwen a renoncé à l\'immortalité, mais elle te la prête : une fois par étage, au lieu de tomber à 0, tu reviens à 2 cœurs.', apply: p => { p.revive = true; } },
+  { name: 'Tango', col: '#e84393', fam: 'gamer', perk: 'Pas de deux', desc: 'Il faut être deux pour danser le tango : un dash sur deux laisse un double de toi qui danse 2 s. Les trolls le visent à ta place.', apply: p => { p.tango = true; } },
+  { name: 'Manonolita', col: '#fd9644', fam: 'gamer', perk: 'Collecte BFO', desc: 'Chaque troll éliminé met 1 € dans la cagnotte pour les petits nanimaux. À 30 € : un cœur soigné (ou +0,5 Attaque si tu es au max).', apply: p => { p.collecte = 0; } },
   { name: 'EdwigeRiyuk', col: '#ff7f50', fam: 'chaos', perk: 'L\'aura de Naru', desc: 'Elle a clippé « L\'aura de Naru » : les trolls tout près de toi brûlent dans ton aura, même sans tirer.', apply: p => { p.aura = true; } },
 ];
 
@@ -1053,7 +1059,7 @@ function startGame() {
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
   runTime = 0; entry = null; runSent = false;
-  chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
+  decoy = null; chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
   state = 'play';
@@ -1147,6 +1153,7 @@ function startFloor() {
 
 // from : côté par lequel on entre dans la salle ('L', 'R', 'U' = par le plafond, 'D' = par la trappe du sol)
 function enterRoom(from) {
+  decoy = null;
   if (!cell.room) cell.room = genRoom(cell.type, LV(), cell);
   room = cell.room; RC = room.cols; RW = RC * TILE;
   const firstVisit = !cell.visited; revealAround(cell);
@@ -2105,8 +2112,16 @@ const BOOSTS = [ // coffres et récompenses : que des effets qu'on sent
   { label: '!câlin', col: '#ff9ff3', fx: () => { P.shield += 2; chat('!calin', pick(USERS)); return 'Un câlin : il encaisse le prochain coup à la place d\'un cœur. Il ne revient pas.'; } },
 ];
 
+function addCollecte(n) { // Manonolita : la cagnotte pour les petits nanimaux
+  P.collecte += n; if (P.collecte < 30) return;
+  P.collecte -= 30;
+  if (P.hp < P.maxHp) { P.hp = Math.min(P.maxHp, P.hp + 2); showBanner('🐾 COLLECTE BFO : 30 € !', 'Merci pour les petits nanimaux : un cœur soigné', '#fd9644', 2.5, true, true); }
+  else { P.dmg += 0.5; showBanner('🐾 COLLECTE BFO : 30 € !', 'Cagnotte pleine et cœurs au max : +0,5 Attaque', '#fd9644', 2.5, true, true); }
+  chat(pick(['MERCI POUR LES NANIMAUX', 'la cagnotte explose', 'Manonolita régale <3']), 'Manonolita');
+}
 function openChest(ch) {
   P.keys--; ch.opened = true; shake = 5; rumble(150, 0.5);
+  if (P.collecte !== undefined && hasDuo('Téléthon')) addCollecte(10);
   const x = ch.x + ch.w / 2, y = ch.y;
   burst(x, y + 6, '#f9ca24', 26, 260);
   chestReward(ch, x, y, 0);
@@ -2794,6 +2809,7 @@ function updatePlayer(dt) {
     if (!dx && !dy) dx = P.facing;
     if (Math.abs(dx) > 0.2) P.facing = Math.sign(dx);
     P.dashDir = { x: dx, y: dy };
+    if (P.tango && (P.tangoN = (P.tangoN || 0) + 1) % 2 === 0) { decoy = { x: cx(P), y: cy(P), t: hasDuo('Bal du samedi soir') ? 4 : 2, facing: P.facing }; floatText(cx(P), P.y - 20, 'PAS DE DEUX !', '#e84393', 13); } // Tango
     P.dashT = 0.16; P.dashCd = 0.25; P.dashes--; P.vx = dx * DASH_SPEED; P.vy = dy * DASH_SPEED; shake = 3; P.dashHit = new Set();
     if (WEAPONS[P.weapon].dashSlash) { // katana : traînée de lame + images rémanentes
       slashFx.push({ kind: 'trail', x0: cx(P), y0: cy(P) - 4, x1: cx(P), y1: cy(P) - 4, life: 0.45, max: 0.45, live: true });
@@ -3153,6 +3169,7 @@ function killEnemy(e) {
   }
   e.dead = true; kills++;
   gainXp(e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1); // XP de l'arme tenue
+  if (P.collecte !== undefined) addCollecte(1);
   if (e.lastFromPlayer && !e.boss && !EDEF[e.type].nest) { // passifs d'arme à l'élimination
     if (hasPerk('cupide')) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
     if (hasPerk('vampire') && ++P.vampK % 15 === 0 && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Vampirique)', '#ff4757', 13); }
@@ -3330,6 +3347,7 @@ function bossExtra(e) {
   if (Math.random() < [0, 0.25, 0.4][diffIdx]) pick(list.slice(0, diffIdx))(e); // part des attaques remplacées par une attaque bonus
 }
 
+let decoy = null; // Tango : double de Naru qui attire les trolls
 function updateEnemy(e, dt) {
   if (e.burnT > 0) { // brûlure : dégâts par paliers de 0,5 s
     e.burnT -= dt; e.burnAcc = (e.burnAcc || 0) + dt;
@@ -3347,7 +3365,7 @@ function updateEnemy(e, dt) {
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
   dt *= sm * foeK();
   e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth('aggr') * (e.buffT > 0 ? 1.6 : 1); e.anim += dt;
-  const px = cx(P), py = cy(P), ex = cx(e), ey = cy(e);
+  const dk = decoy && !e.boss, px = dk ? decoy.x : cx(P), py = dk ? decoy.y : cy(P), ex = cx(e), ey = cy(e); // dk : les trolls visent le double de Tango
   const d = EDEF[e.type];
   if (d.say && !e.boss) { e.sayT -= dt; if (e.sayT <= 0) { e.say = pick(d.say); e.sayLife = 1.6; e.sayT = rand(4, 9); } }
   e.sayLife -= dt;
@@ -4225,7 +4243,7 @@ function update(dt) {
   updateBombs(dt);
   if (P.concert && room.enemies.length) { // ChesterZedog : le concert, toutes les 20 s
     P.concertT = (P.concertT || 0) + dt;
-    if (P.concertT >= 20) { P.concertT = 0; let k = 0; for (const e of room.enemies) if (!e.dead && !e.boss && !EDEF[e.type].nest && cx(e) > camX - 20 && cx(e) < camX + W + 20) { e.danceT = 3; k++; } if (k) { floatText(cx(P), P.y - 50, '♪ LE CHESTERSONG ♪', '#a29bfe', 16); chat('♪♪♪', 'ChesterZedog'); } }
+    if (P.concertT >= 20) { P.concertT = 0; let k = 0; for (const e of room.enemies) if (!e.dead && !e.boss && !EDEF[e.type].nest && cx(e) > camX - 20 && cx(e) < camX + W + 20) { e.danceT = hasDuo('Bal du samedi soir') ? 5 : 3; k++; } if (k) { floatText(cx(P), P.y - 50, '♪ LE CHESTERSONG ♪', '#a29bfe', 16); chat('♪♪♪', 'ChesterZedog'); } }
   }
   updateCamping(dt);
 
@@ -4413,6 +4431,7 @@ function update(dt) {
 
   updateFigs(dt, F);
   updateWeaponFx(dt); updateTalk(dt);
+  if (decoy && (decoy.t -= dt) <= 0) decoy = null;
   if (P.badJokes && state === 'play') { // Zato : ses blagues ratées le figent ½ s, de temps en temps
     P.jokeT = (P.jokeT ?? rand(18, 30)) - dt;
     if (P.jokeT <= 0) { P.jokeT = rand(20, 32); P.freeze = Math.max(P.freeze, 0.5); floatText(cx(P), P.y - 40, pick(BAD_JOKES), '#ffd93d', 12); chat(pick(['…', 'KEKW', 'blague ratée', 'remboursez', '😐', 'il attend qu\'on rie là ?'])); }
@@ -6085,6 +6104,12 @@ function drawFigs() {
 }
 
 function drawFamiliars() {
+  if (decoy) { // le double de Tango, qui danse (dessiné avec le perso, en transparent)
+    const sv = { x: P.x, y: P.y, facing: P.facing, anim: P.anim, inv: P.inv, dashT: P.dashT, vx: P.vx, onGround: P.onGround };
+    P.x = decoy.x - P.w / 2; P.y = decoy.y - P.h / 2; P.facing = Math.sin(time * 6) > 0 ? 1 : -1; P.anim = time * 2; P.inv = 0; P.dashT = 0; P.vx = 120; P.onGround = true;
+    ctx.save(); ctx.globalAlpha = 0.55; drawNaru(); ctx.restore(); Object.assign(P, sv);
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e84393'; ctx.fillText('💃', decoy.x, decoy.y - 40 + Math.sin(time * 8) * 3);
+  }
   drawFigs();
   familiars.forEach((f, fi) => {
     drawCatHead(f.x + 10, f.y + 10, 9, f.type === 'kyubi' ? '#f7a541' : '#b08968', { sleep: f.type === 'biscuit' && Math.sin(f.anim) > 0.6 });
