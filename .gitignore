@@ -4,3 +4,7 @@ dist/
 .claude/
 .DS_Store
 
+
+# Worker du classement
+worker/node_modules/
+worker/.wrangler/

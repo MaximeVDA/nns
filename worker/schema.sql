@@ -1,0 +1,17 @@
+-- Classement : une ligne par temps enregistré
+CREATE TABLE IF NOT EXISTS scores (
+  id         TEXT PRIMARY KEY,
+  pseudo     TEXT NOT NULL,
+  difficulty TEXT NOT NULL,
+  retard     INTEGER NOT NULL,
+  time       INTEGER NOT NULL,
+  rescued    INTEGER NOT NULL,
+  date       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS scores_rank ON scores (difficulty, retard, time, date);
+
+-- Anti-spam : dernier envoi par IP (hachée, jamais stockée en clair)
+CREATE TABLE IF NOT EXISTS cooldown (
+  ip   TEXT PRIMARY KEY,
+  last INTEGER NOT NULL
+);

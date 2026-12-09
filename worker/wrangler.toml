@@ -1,0 +1,9 @@
+# Classement de Narudjo Ninja Storm — Cloudflare Worker + base D1
+name = "nns-scores"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nns-scores"
+database_id = "21eba261-6a90-448d-bde6-b44052f6cdda"

@@ -6,8 +6,9 @@
 | Hébergeur | GitHub Pages (gratuit, HTTPS automatique) |
 | Contenu publié | le dossier `docs/` uniquement (fichiers statiques : HTML, JavaScript) |
 | Publication | automatique à chaque push sur `main` (réglage du dépôt : Pages → branche `main`, dossier `/docs`) |
+| Classement en ligne | https://nns-scores.nns-scores.workers.dev/scores — Cloudflare Worker `nns-scores` + base D1 `nns-scores` (code dans `worker/`) |
 
-Le jeu est entièrement statique : il n'y a plus de PHP ni de classement en ligne (retirés le 07/12/2026, GitHub Pages n'exécute pas de code serveur). La difficulté choisie, le volume et les réglages restent mémorisés dans le navigateur (`localStorage`).
+Le jeu est statique (GitHub Pages n'exécute pas de code serveur). Le classement est donc servi à part par un **Cloudflare Worker** (offre gratuite), qui reprend les règles de l'ancien `scores.php` : pseudo de 2 à 16 caractères, top 10 renvoyé, 100 temps gardés par difficulté, 20 s minimum entre deux envois d'une même IP. Le Worker n'accepte que les appels venant de `maximevda.github.io` (et de `localhost` pour les tests). La difficulté choisie, le volume et le dernier pseudo restent mémorisés dans le navigateur (`localStorage`).
 
 Historique : jusqu'en décembre 2026, le jeu était servi par le NAS Synology (`nns.maxvda4.synology.me`, Web Station + PHP 8.4) avec un classement en ligne en PHP.
 
@@ -15,8 +16,38 @@ Historique : jusqu'en décembre 2026, le jeu était servi par le NAS Synology (`
 1. Committer sur `main` et pousser.
 2. GitHub Pages republie le dossier `docs/` en une minute environ (suivi dans l'onglet **Actions**, « pages build and deployment »).
 
+## Classement (Cloudflare Worker)
+
+Organisation : `worker/src/index.js` (l'API), `worker/schema.sql` (tables), `worker/wrangler.toml` (nom du Worker et identifiant de la base). L'adresse du Worker est écrite dans `docs/game.js` (constante `API`).
+
+Première mise en place (une seule fois), depuis le dossier `worker/` :
+```bash
+npm install
+npx wrangler login                      # ouvre le navigateur : autoriser Wrangler sur le compte Cloudflare
+npx wrangler d1 create nns-scores       # recopier le database_id affiché dans wrangler.toml
+npx wrangler d1 execute nns-scores --remote --file=schema.sql
+npx wrangler deploy                     # affiche l'adresse https://nns-scores.<compte>.workers.dev
+```
+
+Modifier l'API : éditer `worker/src/index.js`, puis `npx wrangler deploy` (un push sur GitHub ne suffit pas : GitHub ne fait que garder le code).
+
+Voir les scores : tableau de bord Cloudflare → Storage & Databases → D1 → `nns-scores` → Console, ou
+```bash
+npx wrangler d1 execute nns-scores --remote --command "SELECT * FROM scores ORDER BY difficulty, retard"
+```
+
+Remettre le classement à zéro :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "DELETE FROM scores"
+```
+
 ## Tester en local
+Dans un terminal, le classement (base de test locale, sans compte Cloudflare) :
+```bash
+cd worker && npx wrangler d1 execute nns-scores --local --file=schema.sql && npx wrangler dev
+```
+Dans un autre, le jeu :
 ```bash
 python3 -m http.server 8137 -d docs
 ```
-puis ouvrir http://127.0.0.1:8137
+puis ouvrir http://127.0.0.1:8137 (en local, le jeu utilise automatiquement le Worker sur le port 8787)
