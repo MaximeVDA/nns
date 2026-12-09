@@ -123,7 +123,7 @@ Choix sur l'écran d'accueil (C ou clic sur un portrait ; LB / RB à la manette 
 
 | Perso | Arme fétiche | Point fort | Point faible | Affinité |
 |---|---|---|---|---|
-| 🥷 Naru | Shuriken | polyvalent | — | cadence +10 % |
+| 🥷 Naru | Shuriken (et Katana du Hokage) | polyvalent | — | shuriken : cadence +10 % ; katana : lame +25 % de portée, dash qui tranche ×4 |
 | 🚗 Julien | Ballon de la Croquette League | dash « boost » qui démolit (×4) | −1 cœur | ballon +30 % de taille, +25 % de dégâts |
 | 🔨 Lola | Marteau BAN | dégâts ×1,25, 1 troll sur 8 banni | courte portée, pas de dash en l'air | marteaux +50 % de largeur, +15 % de dégâts, 1 sur 5 banni |
 | 🦎 VinsGecko | La Collection | s'accroche aux murs et y grimpe (tenir haut) | vitesse −10 % | une figurine de plus |

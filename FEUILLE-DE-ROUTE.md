@@ -69,6 +69,8 @@ Les seuils restent réglables côté serveur si le rythme réel est très diffé
 
 **Changé le 09/12/2026** : l'arme de départ n'est plus fixe. Le **Potichapon** (salle de départ) tire au hasard une arme débloquée, commune et niveau 1, et la donne directement au perso. Chaque perso garde son affinité avec son « arme fétiche » (celle du tableau), s'il tombe dessus. Au banc, avec une arme au hasard : Naru, Julien, VinsGecko et Lou ~13,3 s par salle, Zato 14,6 s (compensé par ses Narouuuz), Lola 11,4 s (le robot du banc ne souffre pas de sa courte portée). Les armes les plus lentes au banc (thé, téléphone, Comté, marteau, Pal-sphère, ballon) ont été remontées de 10 à 25 %, pour qu'un mauvais tirage ne gâche pas le départ.
 
+**Boss rallongés le 09/12/2026** : ils tombaient en ~12 s en Facile. Points de vie des boss ×1,6 en Facile et ×1,5 en Normal (Lolaptite énervée inchangé). Au banc, shuriken de base : Facile ~19 s au 1er étage et ~35 s au 3e, Normal ~21 s et ~46 s. Naru gagne une 2e affinité : **Katana du Hokage** (lame +25 % de portée, dash qui tranche ×4).
+
 Débloqués en premier : **Julien, Lola (Lolaptite), VinsGecko**. Plus tard : **Lou, Zato**.
 
 - Chaque perso a une **arme de départ** (commune, niveau 1). Ces armes sont **aussi trouvables en partie**, shuriken compris.

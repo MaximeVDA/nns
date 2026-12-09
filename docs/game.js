@@ -319,7 +319,7 @@ function applyMastery() {
   for (const k in WEAPONS) { const w = WEAPONS[k], b = WPN_BASE[k] || (WPN_BASE[k] = { ...w }); for (const f in w) if (!(f in b)) delete w[f]; Object.assign(w, b); }
   if (!P) return;
   const w = WEAPONS[P.weapon]; if (!w) return;
-  if (affinity()) { const a = CH().aff; Object.assign(w, a.set || {}); for (const f in a.mul || {}) w[f] = (w[f] || 0) * a.mul[f]; } // affinité du perso
+  const a = affOf(); if (a) { Object.assign(w, a.set || {}); for (const f in a.mul || {}) w[f] = (w[f] || 0) * a.mul[f]; } // affinité du perso
   const lv = wpLevel(P.wpXp), m = MASTERY[P.weapon]; if (!m) return;
   m.forEach((t, i) => { if (lv < (i ? 5 : 3)) return; Object.assign(w, t.set || {}); for (const f in t.mul || {}) w[f] = (w[f] || 0) * t.mul[f]; });
 }
@@ -826,8 +826,8 @@ const EDEF = {
 const DIFFS = [
   // déc. 2026 (banc d'essai outils/banc-equilibrage.html) : Facile vraiment pépouze, Normal ≈ l'ancien Facile,
   // Lolaptite exigeant même avec une bonne arme. depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
-  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 0.8, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75 },
-  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.05, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, price: 1.2, depth: 1 },
+  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 0.8, bossK: 1.6, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75 },
+  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.05, bossK: 1.5, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, price: 1.2, depth: 1 },
   { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.4, dmg: 1.5, aggr: 1.25, bspd: 1.2, count: 1.3, price: 1.4, depth: 1 },
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -874,7 +874,8 @@ function submitScore() {
 // Si le perso joué est aussi un boss, un PNJ ou un potichat, Naru prend sa place (voir SWAP).
 const CHARS = {
   naru:   { name: 'Naru', icon: '🥷', weapon: 'shuriken', body: '#ff8c1a', hair: '#3b2a20', band: '#25408f', letter: 'N',
-            plus: 'Polyvalent : la référence', minus: 'Aucun (c\'est le patron)', aff: { name: 'Ninja du dimanche', desc: 'shuriken : cadence +10 %', mul: { delay: 0.9 } }, apply: () => {} },
+            plus: 'Polyvalent : la référence', minus: 'Aucun (c\'est le patron)', aff: { name: 'Ninja du dimanche', desc: 'shuriken : cadence +10 %', mul: { delay: 0.9 } },
+            aff2: { weapon: 'katana', name: 'Le vrai Hokage', desc: 'katana : lame +25 % de portée, et le dash tranche ×4 au lieu de ×3', mul: { range: 1.25 }, set: { dashSlash: 4 } }, apply: () => {} },
   julien: { name: 'Julien', icon: '🚗', weapon: 'ballon', body: '#e17055', hair: '#2d3436', band: '#ff8c1a', letter: 'J',
             plus: 'Dash « boost » qui DÉMOLIT (×4)', minus: '−1 cœur', aff: { name: '1v1 quand tu veux', desc: 'ballon : 30 % plus gros, +25 % de dégâts', mul: { size: 1.3, dmg: 1.25 } },
             apply: p => { p.demoDash = true; p.maxHp -= 2; p.hp -= 2; } },
@@ -895,7 +896,8 @@ const CHAR_KEYS = Object.keys(CHARS);
 let charKey = store.get('nns-char') || 'naru'; if (!CHARS[charKey]) charKey = 'naru';
 const CH = () => CHARS[(P && P.char) || charKey] || CHARS.naru;
 const charOk = k => k === 'naru' || unlocked('char', k);
-const affinity = () => !!P && P.weapon === CH().weapon; // tient-il son arme de départ ?
+const affOf = () => !P ? null : P.weapon === CH().weapon ? CH().aff : CH().aff2 && P.weapon === CH().aff2.weapon ? CH().aff2 : null; // affinité de l'arme tenue (arme fétiche, ou 2e arme fétiche de Naru)
+const affinity = () => !!affOf();
 // Naru remplace le perso joué quand celui-ci est aussi un boss, un PNJ ou un potichat. who : qui est remplacé.
 // lines : l'échange de blagues dans le chat, [texte, auteur] ; title/sub : bandeau du boss.
 const SWAP = {
@@ -2093,7 +2095,7 @@ function packX(r, e) {
 }
 function spawnEnemy(r, type, x, y) {
   const d = EDEF[type];
-  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * depth(d.boss ? 'bossHp' : 'hp') * D().ehp, maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
+  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * depth(d.boss ? 'bossHp' : 'hp') * D().ehp * (d.boss ? D().bossK || 1 : 1), // bossK : les boss duraient ~10 s en Facile maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
     t: rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp; e.canStep = !d.fly && !d.boss && !d.nest;
   if (x !== undefined) { e.x = x; e.y = y; }
@@ -6540,7 +6542,7 @@ function drawCharPick() {
 }
 function drawCharCard(x, y, w) {
   const c = CHARS[charKey], wp = WEAPONS[c.weapon];
-  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme fétiche : ${wp.icon} ${wp.name} (l'arme de départ est tirée au hasard)`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`]];
+  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme fétiche : ${wp.icon} ${wp.name} (l'arme de départ est tirée au hasard)`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
   ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name, x + 10, y + 18);
@@ -6708,7 +6710,7 @@ function gachaGive(g) {
   g.st = 'done'; P.unarmed = false;
   P.weapon = g.k; P.rarity = 0; P.wpPerks = []; P.wpXp = 0; applyMastery();
   const wp = WEAPONS[g.k], fav = affinity();
-  showBanner(`${wp.icon} ${wp.name}`, fav ? `Potichapon : AFFINITÉ ! « ${CH().aff.name} » : ${CH().aff.desc}` : `Potichapon : commune, niveau 1 — ${detailsHint()}`, fav ? '#ffd93d' : '#dfe6e9', 2.8, false, true);
+  showBanner(`${wp.icon} ${wp.name}`, fav ? `Potichapon : AFFINITÉ ! « ${affOf().name} » : ${affOf().desc}` : `Potichapon : commune, niveau 1 — ${detailsHint()}`, fav ? '#ffd93d' : '#dfe6e9', 2.8, false, true);
   burst(cx(P), cy(P), wp.col || '#fff', 22, 240, 4);
   if (fav) chat(pick(['SON ARME FÉTICHE !!', 'le Potichapon est truqué', 'la chance du débutant', 'c\'était écrit']));
   else if (Math.random() < 0.5) chat(pick(['on fait avec', 'ça va le faire', 'GL avec ça', 'le hasard a parlé']));
