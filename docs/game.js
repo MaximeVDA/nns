@@ -6517,6 +6517,7 @@ function unlockInfo([kind, key]) {
 // choix du personnage : flèches de part et d'autre du perso géant, fiche (forces / faiblesses / affinité) en dessous
 const charRects = [];
 function drawCharPick() {
+  if (!charOk(charKey)) charKey = 'naru'; // un perso verrouillé n'est jamais sélectionné
   const c = CHARS[charKey];
   charRects.length = 0;
   CHAR_KEYS.forEach((k, j) => { // les six portraits, verrouillés ou non
@@ -6528,22 +6529,26 @@ function drawCharPick() {
     charRects.push({ k, x: xx, y: 292 });
   });
   ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.textAlign = 'center';
-  ctx.fillText(c.name + (charOk(charKey) ? '' : ' 🔒'), W / 2 - 150, 326);
+  if (lockedTip && (lockedTip.t -= STEP) > 0) { ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillText(`🔒 ??? — palier ${tierOf('char', lockedTip.k) + 1} de l'objectif commun`, W / 2 - 150, 326); } // à la place du nom, le temps de lire
+  else ctx.fillText(c.name, W / 2 - 150, 326);
   ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText(inputMode === 'kb' ? 'C / clic : changer de perso' : 'LB / RB : changer de perso', W / 2 + 150, 326);
   // fiche, à gauche sous l'objectif commun
-  if (!charOk(charKey)) { const t = tierOf('char', charKey); ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; ctx.fillText(`Se débloque au palier ${t + 1} de l'objectif commun`, W / 2, 228); return; }
 }
 function drawCharCard(x, y, w) {
   const c = CHARS[charKey], wp = WEAPONS[c.weapon];
   const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`]];
   ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
-  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name + (charOk(charKey) ? '' : ' 🔒'), x + 10, y + 18);
+  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name, x + 10, y + 18);
   let yy = y + 32; ctx.font = '10px "Trebuchet MS"';
   for (const [col, l] of wr) { ctx.fillStyle = col; for (const t of l) { ctx.fillText(t, x + 10, yy); yy += 12; } }
 }
-function cycleChar(d) { const i = CHAR_KEYS.indexOf(charKey); charKey = CHAR_KEYS[(i + d + CHAR_KEYS.length) % CHAR_KEYS.length]; store.set('nns-char', charKey); }
-cv.addEventListener('pointerdown', e => { if (state !== 'title') return; const r = charRects.find(q => dist(mouse.x, mouse.y, q.x, q.y) < 17); if (r) { charKey = r.k; store.set('nns-char', charKey); } });
+function cycleChar(d) { // ne passe que par les persos débloqués : les autres restent un mystère
+  const ok = CHAR_KEYS.filter(charOk), i = Math.max(0, ok.indexOf(charKey));
+  charKey = ok[(i + d + ok.length) % ok.length]; store.set('nns-char', charKey);
+}
+let lockedTip = null; // clic sur un perso verrouillé : « palier N », sans rien dévoiler
+cv.addEventListener('pointerdown', e => { if (state !== 'title') return; const r = charRects.find(q => dist(mouse.x, mouse.y, q.x, q.y) < 17); if (!r) return; if (charOk(r.k)) { charKey = r.k; store.set('nns-char', charKey); lockedTip = null; } else lockedTip = { k: r.k, t: 2.5 }; });
 
 function drawCommunity(x, y, w) {
   const done = tiersDone(), next = comm.tiers[done], prev = done ? comm.tiers[done - 1] : 0;
