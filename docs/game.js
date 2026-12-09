@@ -4854,7 +4854,7 @@ function drawNaru() {
   const moving = p.onGround && Math.abs(p.vx) > 20;
   const bob = moving ? Math.abs(Math.sin(p.anim * 14)) * -2 : 0;
   const leg = moving ? Math.sin(p.anim * 14) * 5 : 0;
-  const nd = p.skin === 'narudjette', ch = CHARS[p.char || charKey] || CHARS.naru, band = unlocked('gold', 'bandeau') ? '#f9ca24' : ch.band; // perso joué : couleurs, initiale du bandeau
+  const nd = p.skin === 'narudjette', ch = CHARS[p.char || charKey] || CHARS.naru, band = ch.band, plate = unlocked('gold', 'bandeau') ? '#f9ca24' : '#cfd6dd'; // perso joué : couleurs, initiale du bandeau ; le bandeau garde sa couleur (bleu pour Naru), seule la plaque passe en or
   // jambes
   ctx.fillStyle = '#2d3436';
   ctx.fillRect(-6 + leg * 0.5, -9, 5, 9); ctx.fillRect(2 - leg * 0.5, -9, 5, 9);
@@ -4879,7 +4879,7 @@ function drawNaru() {
   if (nd || ch.buns) { ctx.beginPath(); ctx.arc(-15, hy + 2, 6, 0, 7); ctx.arc(15, hy + 2, 6, 0, 7); ctx.fill(); }
   // bandeau ninja
   ctx.fillStyle = band; ctx.fillRect(-15, hy - 9, 30, 6);
-  ctx.fillStyle = '#cfd6dd'; ctx.fillRect(-6, hy - 10, 12, 8);
+  ctx.fillStyle = plate; ctx.fillRect(-6, hy - 10, 12, 8);
   ctx.fillStyle = band; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ch.letter, 0, hy - 3);
   // nœud du bandeau
   ctx.strokeStyle = band; ctx.lineWidth = 3;
@@ -6516,7 +6516,7 @@ function unlockInfo([kind, key]) {
   if (kind === 'weapon' && WEAPONS[key]) return { icon: WEAPONS[key].icon, name: WEAPONS[key].name, desc: WEAPONS[key].desc, what: 'Arme' };
   if (kind === 'level') { const l = LEVELS.find(q => q.key === key); if (l) return { icon: l.icon || '🗺️', name: l.name, desc: l.desc || 'Un nouveau niveau, avec son boss.', what: 'Niveau' }; }
   if (kind === 'poti') { const pc = POTICHATS.find(q => q.name === key); if (pc) return { icon: '🐱', name: pc.name, desc: pc.perk + ' : ' + pc.desc, what: 'Potichat' }; }
-  if (kind === 'gold') return { icon: '👑', name: 'Bandeau doré', desc: 'Tous les persos portent un bandeau en or. Merci la commu !', what: 'Cosmétique' };
+  if (kind === 'gold') return { icon: '👑', name: 'Bandeau doré', desc: 'La plaque du bandeau de tous les persos passe en or. Merci la commu !', what: 'Cosmétique' };
   if (kind === 'char' && typeof CHARS !== 'undefined' && CHARS[key]) { const c = CHARS[key]; return { icon: c.icon, name: c.name, desc: `+ ${c.plus}  ·  − ${c.minus}`, what: 'Personnage' }; }
   return null;
 }
