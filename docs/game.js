@@ -4320,8 +4320,8 @@ function update(dt) {
   const interact = hit('KeyE');
   for (const pl of room.plants) {
     if (!pl.used && overlap(P, pl) && interact) {
-      pl.used = true; P.hp = Math.min(P.maxHp, P.hp + 2); retard += 15; stats.plants++;
-      floatText(cx(pl), pl.y - 20, 'Oh… une jolie plante. (+15 min)', '#7bed9f', 13);
+      pl.used = true; retard += 15; stats.plants++;
+      const healed = P.hp < P.maxHp; floatText(cx(pl), pl.y - 20, healed ? 'Oh… une jolie plante. +1 ♥, +15 min de retard' : 'Oh… une jolie plante. +15 min de retard', '#7bed9f', 13); P.hp = Math.min(P.maxHp, P.hp + 2);
       chat(pick(['il s\'arrête ENCORE pour une plante', 'Nindô n°6 respecté', 'sip', 'la plante > le boss']));
     }
   }
@@ -5585,7 +5585,7 @@ function drawRoomStuff() {
     ctx.fillStyle = pl.used ? '#6b8e23' : '#2ecc71';
     for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x + (i - 2) * 5, y - 18 - Math.abs(i - 2) * -2, 4, 10, (i - 2) * 0.4, 0, 7); ctx.fill(); }
     if (!pl.used) { ctx.fillStyle = '#ff6b9a'; ctx.beginPath(); ctx.arc(x, y - 28, 4, 0, 7); ctx.fill(); }
-    if (!pl.used && overlap(P, pl)) drawBubble(x, pl.y - 12, `[${K('act')}] Admirer la plante`, '#d4ffd9');
+    if (!pl.used && overlap(P, pl)) drawBubble(x, pl.y - 12, `[${K('act')}] Admirer la plante : ${P.hp < P.maxHp ? '+1 ♥' : 'vie déjà pleine'}, mais +15 min de retard`, '#d4ffd9');
   }
   // cages
   for (const c of room.cages) {
