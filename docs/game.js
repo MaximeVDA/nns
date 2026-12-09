@@ -6353,7 +6353,7 @@ function unlockInfo([kind, key]) {
   if (kind === 'level') { const l = LEVELS.find(q => q.key === key); if (l) return { icon: l.icon || '🗺️', name: l.name, desc: l.desc || 'Un nouveau niveau, avec son boss.', what: 'Niveau' }; }
   if (kind === 'poti') { const pc = POTICHATS.find(q => q.name === key); if (pc) return { icon: '🐱', name: pc.name, desc: pc.perk + ' : ' + pc.desc, what: 'Potichat' }; }
   if (kind === 'gold') return { icon: '👑', name: 'Bandeau doré', desc: 'La plaque du bandeau de tous les persos passe en or. Merci la commu !', what: 'Cosmétique' };
-  if (kind === 'char' && typeof CHARS !== 'undefined' && CHARS[key]) { const c = CHARS[key]; return { icon: c.icon, name: c.name, desc: `+ ${c.plus}  ·  − ${c.minus}`, what: 'Personnage' }; }
+  if (kind === 'char' && typeof CHARS !== 'undefined' && CHARS[key]) { const c = CHARS[key]; return { icon: c.icon, char: key, name: c.name, desc: `+ ${c.plus}  ·  − ${c.minus}`, what: 'Personnage' }; }
   return null;
 }
 // choix du personnage : flèches de part et d'autre du perso géant, fiche (forces / faiblesses / affinité) en dessous
@@ -6381,7 +6381,7 @@ function drawCharCard(x, y, w) {
   const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', c.aff2 ? `Armes fétiches : ${wp.icon} ${wp.name} et ${WEAPONS[c.aff2.weapon].icon} ${WEAPONS[c.aff2.weapon].name}` : `Arme fétiche : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
   ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
-  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name, x + 10, y + 18);
+  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; drawCharMini(charKey, x + 19, y + 13, 18); ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.name, x + 33, y + 18); // tête miniature, puis le nom
   let yy = y + 32; ctx.font = '10px "Trebuchet MS"';
   for (const [col, l] of wr) { ctx.fillStyle = col; for (const t of l) { ctx.fillText(t, x + 10, yy); yy += 12; } }
 }
@@ -6422,7 +6422,7 @@ function drawAchievements(x, y, w) {
     ctx.font = 'bold 9px "Trebuchet MS"'; ctx.fillStyle = '#888'; ctx.textAlign = 'left'; ctx.fillText(t + 1, gx, gy + 4);
     TIERS[t].items.map(unlockInfo).filter(Boolean).forEach((it, i) => {
       const ix = gx + (t >= 9 ? 22 : 18) + i * 16, iy = gy; // numéros à deux chiffres : un peu plus de place
-      ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5);
+      if (it.char) drawCharMini(it.char, ix, iy, 14); else { ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5); } // un perso débloqué : sa tête
       all.push({ it, ix, iy }); if (dist(mouse.x, mouse.y, ix, iy) < 10) hover = { it, ix, iy };
     });
   }
