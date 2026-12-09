@@ -1170,7 +1170,7 @@ function startGame() {
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
 // Portes à gauche/droite (au sol), trappes dans le sol (on descend avec S) et ouvertures au plafond
 // (on y monte par un escalier de plateformes). Plusieurs chemins mènent au boss ; on peut revenir en arrière.
-const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 1, CHESTS_PER_FLOOR = 3; // + une cage en salle au trésor (40 %) ou dans un coffre (15 %)
+const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CAGES_PER_FLOOR = 1, CHESTS_PER_FLOOR = 3; // + une cage en salle au trésor (10 %) ou dans un coffre (4 %) ; visé : 5 à 6 potichats par partie (déc. 2026)
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
 const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, elite: { txt: '✪ MINI-BOSS', col: '#ff7f50' }, temps: { txt: '🎯 STAND DE TIR', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
@@ -1529,7 +1529,7 @@ function riskPrize(x, lo = 3) {
   const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.xp = P.wpXp || 0; room.pedestals.push(pd);
   let txt = `une arme ${RAR(rar).name} déjà niveau ${wpLevel(pd.xp)}`;
   if (capped) {
-    const tc = flatTx(x, lo, tx), cg = makeCage(tc * TILE, (ROWS - room.gh[tc]) * TILE - 30);
+    const tc = flatTx(x, lo, tx), cg = Math.random() < 1 / 3 && makeCage(tc * TILE, (ROWS - room.gh[tc]) * TILE - 30);
     if (cg) { room.cages.push(cg); txt += ' et un potichat en cage'; chat(pick(['un potichat en bonus !', 'libère-le !!', 'le loot de fou'])); }
     else { const b = pick(BOOSTS), sub = b.fx(); txt += ` et ${b.label} (${sub})`; }
   }
@@ -2089,7 +2089,7 @@ function genRoom(type, F, c) {
       const o = weaponOffer(), pd = makePedestal(W / 2 - 15, (ROWS - 1) * TILE, o.k, 0, o.rar); pd.up = o.up; r.pedestals.push(pd);
       if (pd.rar === 3) chat(pick(['je vois du doré là', 'LÉGENDAIRE ?!', 'le loot brille']));
       if (Math.random() < 0.35) r.pedestals.push(makePedestal(W / 2 + 105, (ROWS - 1) * TILE, 'bibite', 0)); // et parfois une Bibiffle
-      if (Math.random() < 0.4) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois un potichat, dans sa cage, sur un piédestal
+      if (Math.random() < 0.1) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois un potichat, dans sa cage, sur un piédestal
       if (Math.random() < 0.5) r.plants.push({ x: 8 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
@@ -2234,13 +2234,13 @@ function openChest(ch) {
 }
 function chestReward(ch, x, y, slot) { // slot 1 : seconde récompense, posée à côté
   const r = Math.random(), px = x - 15 + slot * 38;
-  if (r < 0.15 && potiQueue.length) { // un potichat, dans sa cage, sort du coffre
+  if (r < 0.04 && potiQueue.length) { // un potichat, dans sa cage, sort du coffre
     const cg = makeCage(px, ch.y - 30); if (cg) { room.cages.push(cg); floatText(x, y - 30, 'Un potichat était enfermé dedans !', cg.col, 14, 3); chat(pick(['UNE CAGE DANS LE COFFRE', 'libère-le !!', 'qui l\'a mis là-dedans ?'])); }
-  } else if (r < 0.35) { // deux Bibiffles de Bibite, posées sur le coffre (les potichats, eux, ne sortent que de leur cage)
+  } else if (r < 0.24) { // deux Bibiffles de Bibite, posées sur le coffre (les potichats, eux, ne sortent que de leur cage)
     const pd = makePedestal(px, ch.y + 6, 'bibite', 0); pd.qty = 2; pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, '2 Bibiffles de Bibite !', '#ff6bcb', 15, 1.1 + PICKUP_EXTRA);
     chat(pick(['DES BIBIFFLES', 'Bibite a planqué son stock', 'ça va péter']));
-  } else if (r < 0.55) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
+  } else if (r < 0.44) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
     const o = weaponOffer([], 1), pd = makePedestal(px, ch.y + 6, o.k, 0, o.up ? o.rar : Math.max(o.rar, 1)); // au moins rare : on a payé une clé
     pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, 'Une arme ' + RAR(pd.rar).name + ' !', RAR(pd.rar).col, 15, 1.1 + PICKUP_EXTRA);
