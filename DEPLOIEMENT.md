@@ -41,6 +41,22 @@ Remettre le classement à zéro :
 npx wrangler d1 execute nns-scores --remote --command "DELETE FROM scores"
 ```
 
+## Objectif commun (même Worker)
+
+Le Worker tient aussi le compteur de potichats sauvés par tous les joueurs (table `community`, une seule ligne). Les **seuils des paliers** sont dans `worker/src/index.js` (`TIERS`) : on peut les ajuster puis `npx wrangler deploy`, sans republier le jeu. Le **contenu** de chaque palier est dans `docs/game.js` (`TIERS`). Une partie compte au plus 12 potichats, et une même IP ne peut envoyer qu'une partie toutes les 30 s.
+
+Voir le compteur :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "SELECT * FROM community"
+```
+
+Le corriger (par exemple pour débloquer un palier à la main) :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "UPDATE community SET rescued = 500 WHERE id = 1"
+```
+
+Sur une base créée avant décembre 2026, la colonne du perso joué a été ajoutée avec `ALTER TABLE scores ADD COLUMN char TEXT NOT NULL DEFAULT 'naru'` (déjà fait sur la base en ligne).
+
 ## Tester en local
 Dans un terminal, le classement (base de test locale, sans compte Cloudflare) :
 ```bash

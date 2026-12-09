@@ -36,6 +36,8 @@ Ce qui a été décidé avec Maxime le 09/12/2026, avant l'arrivée des premiers
 
 ## Phase 3 — Paliers communautaires
 
+**Faite le 09/12/2026** : compteur côté Worker (`/community`, `/run`), 12 paliers, écran d'accueil ; contenu des paliers dans `TIERS` (`docs/game.js`).
+
 - Compteur commun : **potichats sauvés** par tous les joueurs, parties perdues comprises. Tenu par le Worker Cloudflare (même serveur que le classement ; limite par partie et délai entre deux envois).
 - Écran d'accueil : « Objectif commun : 1 234 / 2 000 potichats sauvés — prochain déblocage : ❓ *indice* ».
 - L'écran d'accueil montre aussi le **dernier contenu débloqué** ; son effet s'affiche au survol de la souris (et à la sélection à la manette).
@@ -63,6 +65,8 @@ Les seuils restent réglables côté serveur si le rythme réel est très diffé
 
 ## Personnages jouables
 
+**Faits le 09/12/2026** (avec les échanges de répliques quand Naru remplace un perso ; équilibrés au banc : 10 à 15 s par salle au 1er étage).
+
 Débloqués en premier : **Julien, Lola (Lolaptite), VinsGecko**. Plus tard : **Lou, Zato**.
 
 - Chaque perso a une **arme de départ** (commune, niveau 1). Ces armes sont **aussi trouvables en partie**, shuriken compris.
@@ -84,6 +88,8 @@ Débloqués en premier : **Julien, Lola (Lolaptite), VinsGecko**. Plus tard : **
 
 ## Nouveaux potichats et famille 🎮 Gamer
 
+**Faits le 09/12/2026.**
+
 - **Tango** (🎮 Gamer) — **Pas de deux** (« il faut être deux pour danser le tango ») : un dash sur deux laisse un double de Naru qui danse 2 s ; les trolls le visent à ta place.
 - **Manonolita** (🎮 Gamer) — **Collecte BFO** : chaque troll éliminé remplit une cagnotte pour les petits nanimaux ; à 30, +1 cœur ou un boost de stat.
 - **Famille 🎮 Gamer** (2 / 3 membres) : l'XP des armes monte ×1,5 / ×2.
@@ -91,6 +97,8 @@ Débloqués en premier : **Julien, Lola (Lolaptite), VinsGecko**. Plus tard : **
 - Duos à prévoir : *Bal du samedi soir* (Tango + ChesterZedog : les trolls dansent plus longtemps, le double de Naru aussi), *Téléthon* (Manonolita + cocoline99 : chaque coffre remplit aussi la cagnotte).
 
 ## Phase 4 — Nouveaux niveaux (un par palier)
+
+**Faite le 09/12/2026** : les 9 niveaux passent par un kit commun (`KIT`, `KIT_BOSS`, `KIT_LEVELS`). Pas encore fait : les mécaniques les plus lourdes (jauge de vol d'Armored Croquette, admirer les fleurs de Tiny Glade, « miaou » pour distraire dans Stray, plateforme temporaire du Pinceau).
 
 Parodies avec noms déformés et dessins faits maison.
 
@@ -107,6 +115,8 @@ Parodies avec noms déformés et dessins faits maison.
 | No Naru's Sky | Planète différente à chaque partie, gravité aléatoire | La Créature procédurale | Multi-outil |
 
 ## Nouvelles armes (toutes font de vrais dégâts)
+
+**Faites le 09/12/2026** (réglées au banc). Écarts avec le tableau : le Bouton d'urgence déclenche la réunion tous les 10 tirs (pas de bouton maintenu) ; le Lance-croquettes tire une salve guidée sans verrouillage.
 
 | Arme | Dégâts | Ce qui la rend unique |
 |---|---|---|
