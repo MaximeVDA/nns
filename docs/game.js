@@ -876,16 +876,16 @@ const CHARS = {
   naru:   { name: 'Naru', icon: '🥷', weapon: 'shuriken', body: '#ff8c1a', hair: '#3b2a20', band: '#25408f', letter: 'N',
             plus: 'Polyvalent : la référence', minus: 'Aucun (c\'est le patron)', aff: { name: 'Ninja du dimanche', desc: 'shuriken : cadence +10 %', mul: { delay: 0.9 } },
             aff2: { weapon: 'katana', name: 'Le vrai Hokage', desc: 'katana : lame +25 % de portée, et le dash tranche ×4 au lieu de ×3', mul: { range: 1.25 }, set: { dashSlash: 4 } }, apply: () => {} },
-  julien: { name: 'Julien', icon: '🚗', weapon: 'ballon', body: '#e17055', hair: '#1e1e1e', band: '#ff8c1a', letter: 'J', // façon giga-chad : cheveux plaqués, mâchoire carrée, barbe de 3 jours, épaules larges
-            skin: '#e8c4a4', chad: true, eyes: 'chad', mouth: 'smirk', noBelt: true,
+  julien: { name: 'Julien', icon: '🚗', weapon: 'ballon', body: '#e17055', hair: '#1e1e1e', band: '#ff8c1a', letter: 'J', // Mr Muscle avec la tête du giga-chad : débardeur blanc, biceps gonflés, cheveux plaqués en banane, mâchoire carrée et barbe courte
+            skin: '#d9a47e', chad: true, eyes: 'chad', mouth: 'smirk', noBelt: true, body: '#f5f6fa',
             plus: 'Dash « boost » qui DÉMOLIT (×4)', minus: '−1 cœur', aff: { name: '1v1 quand tu veux', desc: 'ballon : 30 % plus gros, +25 % de dégâts', mul: { size: 1.3, dmg: 1.25 } },
             apply: p => { p.demoDash = true; p.maxHp -= 2; p.hp -= 2; } },
-  lola:   { name: 'Lola', icon: '🔨', weapon: 'banHammer', body: '#6c5ce7', hair: '#5b3a29', band: '#6d214f', letter: 'L', // comme le boss Lolaptite : cheveux bruns longs, t-shirt MODO, sourcils froncés
-            skin: '#f5cba7', longHair: ['#5b3a29', '#5b3a29'], bodyText: 'MODO', eyes: 'angry', mouth: 'frown', noBelt: true,
+  lola:   { name: 'Lola', icon: '🔨', weapon: 'banHammer', body: '#6c5ce7', hair: '#5b3a29', band: '#6d214f', letter: 'L', // comme Lolaptite : cheveux bruns longs, t-shirt MODO
+            skin: '#f5cba7', longHair: ['#5b3a29', '#5b3a29'], bodyText: 'MODO', eyes: 'kind', noBelt: true, // jouable : Lola de bonne humeur (le boss, lui, reste énervé)
             plus: 'Dégâts ×1,25 ; 1 troll touché sur 8 est BANNI', minus: 'Courte portée, pas de dash en l\'air', aff: { name: 'Modo depuis 2019', desc: 'Marteau BAN : marteaux 50 % plus larges, +15 % de dégâts, 1 troll sur 5 banni', mul: { size: 1.5, dmg: 1.15 } },
             apply: p => { p.dmg *= 1.25; p.ban = true; p.banK = 1 / 8; p.shortRange = true; p.noAirDash = true; } },
-  vins:   { name: 'VinsGecko', icon: '🦎', weapon: 'figurines', body: '#00b894', hair: '#111418', band: '#55efc4', letter: 'V', // grand et mince, cheveux noirs raides à frange, fan de cosplay (ici en gecko : cape et queue)
-            skin: '#efc9a4', tall: 6, slim: true, fringe: true, eyes: 'dots', cape: '#00876a', noBelt: true,
+  vins:   { name: 'VinsGecko', icon: '🦎', weapon: 'figurines', body: '#00b894', hair: '#111418', band: '#55efc4', letter: 'V', // fan de cosplay et de mèmes : combinaison de gecko (capuche à gros yeux, queue rayée), frange noire, badge BÈÈH (tag avec Valentin)
+            skin: '#efc9a4', fringe: true, eyes: 'dots', geckoSuit: true, bodyText: 'BÈÈH', noBelt: true,
             plus: 'Gecko : s\'accroche aux murs et y grimpe', minus: 'Vitesse −10 %', aff: { name: 'La Collection', desc: 'figurines : une de plus en même temps (4)', set: {} },
             apply: p => { p.wallJump = true; p.gecko = true; p.speed *= 0.9; } },
   lou:    { name: 'Lou', icon: '🎮', weapon: 'manette', body: '#a8307a', hair: '#7a4b2a', band: '#ff6b9a', letter: 'L', // comme Lou Prems : longs cheveux châtain → blond, débardeur magenta, jean, grand sourire
@@ -4878,7 +4878,11 @@ function drawNaru() {
   ctx.fillStyle = nd ? '#ff8ad8' : ch.body;
   if (nd) { ctx.beginPath(); ctx.moveTo(-9, -8); ctx.lineTo(9, -8); ctx.lineTo(5, -21 + bob); ctx.lineTo(-5, -21 + bob); ctx.fill(); }
   else {
-    if (ch.chad) { ctx.beginPath(); ctx.moveTo(-13, -21 + bob); ctx.lineTo(13, -21 + bob); ctx.lineTo(7, -8); ctx.lineTo(-7, -8); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -20 + bob); ctx.lineTo(0, -13 + bob); ctx.moveTo(-8, -15 + bob); ctx.quadraticCurveTo(-4, -13 + bob, 0, -15 + bob); ctx.quadraticCurveTo(4, -13 + bob, 8, -15 + bob); ctx.stroke(); } // épaules en V et pectoraux
+    if (ch.chad) { // torse en V : épaules nues, débardeur blanc, pectoraux
+      ctx.fillStyle = skin; ctx.beginPath(); ctx.moveTo(-15, -21 + bob); ctx.lineTo(15, -21 + bob); ctx.lineTo(8, -8); ctx.lineTo(-8, -8); ctx.fill();
+      ctx.fillStyle = ch.body; ctx.beginPath(); ctx.moveTo(-9, -21 + bob); ctx.lineTo(-5, -21 + bob); ctx.quadraticCurveTo(0, -16 + bob, 5, -21 + bob); ctx.lineTo(9, -21 + bob); ctx.lineTo(8, -8); ctx.lineTo(-8, -8); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-7, -14 + bob); ctx.quadraticCurveTo(-3.5, -12 + bob, 0, -14 + bob); ctx.quadraticCurveTo(3.5, -12 + bob, 7, -14 + bob); ctx.moveTo(-3, -11 + bob); ctx.lineTo(3, -11 + bob); ctx.stroke();
+    }
     else if (ch.slim) ctx.fillRect(-6, -21 + bob, 12, 13); else ctx.fillRect(-8, -21 + bob, 16, 13); if (!ch.noBelt) { ctx.fillStyle = '#2b2b52'; ctx.fillRect(-8, -12 + bob, 16, 3); }
     if (ch.bodyText) { ctx.fillStyle = ch.bodyText === '¤' ? '#ffd93d' : '#fff'; ctx.font = `bold ${ch.bodyText.length > 1 ? 5 : 9}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(ch.bodyText, 0, -12 + bob); }
   }
@@ -4888,20 +4892,32 @@ function drawNaru() {
   if (p.dashT > 0 && WEAPONS[p.weapon].dashSlash) { ctx.moveTo(4, -18); ctx.lineTo(14, -16); ctx.stroke(); ctx.strokeStyle = '#e8ecf5'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, -16); ctx.lineTo(40, -22); ctx.stroke(); ctx.strokeStyle = '#2d3436'; ctx.beginPath(); ctx.moveTo(14, -12); ctx.lineTo(14, -20); }
   else if (p.dashT > 0) { ctx.moveTo(-4, -18); ctx.lineTo(-17, -14); }
   else if (p.fireCd > p.fireDelay - 0.1) { ctx.moveTo(4, -17 + bob); ctx.lineTo(15, -17 + bob); }
+  else if (!nd && ch.chad) { // au repos : il fait les biceps, des deux bras
+    ctx.lineWidth = 6; ctx.stroke(); ctx.beginPath();
+    for (const sd of [-1, 1]) { ctx.moveTo(sd * 13, -19 + bob); ctx.lineTo(sd * 24, -22 + bob); ctx.lineTo(sd * 23, -35 + bob); }
+    ctx.stroke(); ctx.fillStyle = skin; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 19, -24 + bob, 5.5, 4.5, sd * -0.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(sd * 23, -36 + bob, 3.6, 0, 7); ctx.fill(); } // biceps gonflés et poings levés
+  }
   else { ctx.moveTo(6, -18 + bob); ctx.lineTo(9, -11 + bob); }
+  if (!nd && ch.chad) ctx.lineWidth = 6;
   ctx.stroke();
   // tête (grosse, façon Isaac)
   const hy = -33 + bob;
   ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, hy, 15, 0, Math.PI * 2); ctx.fill();
   if (!nd && ch.chad) { // mâchoire carrée, menton fendu, barbe de 3 jours
     ctx.beginPath(); ctx.moveTo(-14, hy + 2); ctx.lineTo(-12, hy + 13); ctx.lineTo(-4, hy + 17); ctx.lineTo(4, hy + 17); ctx.lineTo(12, hy + 13); ctx.lineTo(14, hy + 2); ctx.fill();
-    ctx.fillStyle = 'rgba(40,30,25,.13)'; ctx.beginPath(); ctx.moveTo(-13, hy + 7); ctx.lineTo(-12, hy + 13); ctx.lineTo(-4, hy + 17); ctx.lineTo(4, hy + 17); ctx.lineTo(12, hy + 13); ctx.lineTo(13, hy + 7); ctx.lineTo(7, hy + 13); ctx.lineTo(-7, hy + 13); ctx.fill();
+    ctx.fillStyle = 'rgba(30,22,18,.42)'; ctx.beginPath(); ctx.moveTo(-13, hy + 7); ctx.lineTo(-12, hy + 13); ctx.lineTo(-4, hy + 17); ctx.lineTo(4, hy + 17); ctx.lineTo(12, hy + 13); ctx.lineTo(13, hy + 7); ctx.lineTo(7, hy + 13); ctx.lineTo(-7, hy + 13); ctx.fill();
   }
   // cheveux
   ctx.fillStyle = nd ? '#ff4fa3' : ch.hair || skin; // Narudjette : cheveux roses (plus vifs que la robe) ; Zato n'en a pas
-  if (!nd && ch.chad) { ctx.beginPath(); ctx.moveTo(-15, hy - 2); ctx.quadraticCurveTo(-16, hy - 19, 2, hy - 19); ctx.quadraticCurveTo(14, hy - 19, 16, hy - 6); ctx.quadraticCurveTo(10, hy - 13, -2, hy - 12); ctx.quadraticCurveTo(-10, hy - 11, -15, hy - 2); ctx.fill(); } // cheveux plaqués en arrière, avec du volume
+  if (!nd && ch.chad) { ctx.beginPath(); ctx.moveTo(-15, hy - 2); ctx.quadraticCurveTo(-17, hy - 20, -2, hy - 24); ctx.quadraticCurveTo(12, hy - 27, 17, hy - 12); ctx.quadraticCurveTo(15, hy - 8, 15, hy - 4); ctx.quadraticCurveTo(8, hy - 13, -2, hy - 12); ctx.quadraticCurveTo(-10, hy - 11, -15, hy - 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-8, hy - 18); ctx.quadraticCurveTo(2, hy - 24, 12, hy - 18); ctx.stroke(); } // banane plaquée en arrière, avec reflet // cheveux plaqués en arrière, avec du volume
   else if (nd || ch.hair) { ctx.beginPath(); ctx.arc(0, hy - 3, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); }
-  if (!nd && ch.fringe) { ctx.beginPath(); ctx.moveTo(-15, hy - 3); ctx.lineTo(-15, hy + 4); ctx.lineTo(-11, hy - 1); ctx.lineTo(-7, hy + 1); ctx.lineTo(-3, hy - 2); ctx.lineTo(1, hy + 1); ctx.lineTo(5, hy - 2); ctx.lineTo(9, hy + 1); ctx.lineTo(13, hy - 1); ctx.lineTo(15, hy + 3); ctx.lineTo(15, hy - 3); ctx.fill(); } // frange droite sous le bandeau
+  if (!nd && ch.geckoSuit) { // capuche de la combinaison, avec ses gros yeux de gecko
+    ctx.fillStyle = '#00b894'; ctx.beginPath(); ctx.arc(0, hy - 3, 17.5, Math.PI, 0); ctx.closePath(); ctx.fill(); // le dôme couvre les cheveux
+    ctx.fillRect(-17.5, hy - 4, 5, 15); ctx.fillRect(12.5, hy - 4, 5, 15); // les pans de la capuche
+    for (const sd of [-1, 1]) { ctx.fillStyle = '#00b894'; ctx.beginPath(); ctx.arc(sd * 9, hy - 17, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(sd * 9, hy - 17, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(sd * 9 - 0.8, hy - 20.5, 1.6, 7); }
+    ctx.fillStyle = '#55efc4'; for (const [dx, dy] of [[-12, hy - 6], [12, hy - 7], [-4, hy - 18]]) { ctx.beginPath(); ctx.arc(dx, dy, 1.6, 0, 7); ctx.fill(); } // taches
+  }
+  if (!nd && ch.fringe) { ctx.fillStyle = ch.hair; ctx.beginPath(); ctx.moveTo(-15, hy - 3); ctx.lineTo(-15, hy + 4); ctx.lineTo(-11, hy - 1); ctx.lineTo(-7, hy + 1); ctx.lineTo(-3, hy - 2); ctx.lineTo(1, hy + 1); ctx.lineTo(5, hy - 2); ctx.lineTo(9, hy + 1); ctx.lineTo(13, hy - 1); ctx.lineTo(15, hy + 3); ctx.lineTo(15, hy - 3); ctx.fill(); } // frange droite sous le bandeau
   if (nd || ch.buns) { ctx.beginPath(); ctx.arc(-15, hy + 2, 6, 0, 7); ctx.arc(15, hy + 2, 6, 0, 7); ctx.fill(); }
   // bandeau ninja
   ctx.fillStyle = band; ctx.fillRect(-15, hy - 9, 30, 6);
@@ -4920,6 +4936,10 @@ function drawNaru() {
     ctx.fillStyle = '#2d3436'; ctx.fillRect(-7, hy + 2, 3, 3); ctx.fillRect(4, hy + 2, 3, 3);
   } else if (eyes === 'chad') { // regard d'acier sous des sourcils épais
     ctx.fillStyle = '#1e1e1e'; ctx.fillRect(-11, hy - 3, 9, 2.5); ctx.fillRect(2, hy - 3, 9, 2.5); ctx.fillRect(-6, hy + 1, 2.5, 2); ctx.fillRect(4, hy + 1, 2.5, 2);
+  } else if (eyes === 'kind') { // Lola jouable : regard doux, cils, joues roses
+    ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.ellipse(-5, hy + 3, 2, 2.6, 0, 0, 7); ctx.ellipse(6, hy + 3, 2, 2.6, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-7, hy); ctx.lineTo(-8.5, hy - 1.5); ctx.moveTo(8, hy); ctx.lineTo(9.5, hy - 1.5); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,120,140,.4)'; ctx.beginPath(); ctx.arc(-9, hy + 7, 2.4, 0, 7); ctx.arc(10, hy + 7, 2.4, 0, 7); ctx.fill();
   } else if (eyes === 'dots') { ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.ellipse(-5, hy + 4, 1.8, 2.2, 0, 0, 7); ctx.ellipse(6, hy + 4, 1.8, 2.2, 0, 0, 7); ctx.fill();
   } else if (eyes === 'bot') { // Zato : grands yeux blancs
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-6, hy - 1, 3, 4, 0, 0, 7); ctx.ellipse(6, hy - 1, 3, 4, 0, 0, 7); ctx.fill();
@@ -4928,11 +4948,15 @@ function drawNaru() {
     ctx.fillRect(-11, hy - 1, 9, 6); ctx.fillRect(2, hy - 1, 9, 6); ctx.fillRect(-2, hy, 4, 2);
     ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-9, hy, 3, 2); ctx.fillRect(4, hy, 3, 2);
   }
-  if (ch.letter === 'V') { ctx.fillStyle = '#00b894'; ctx.beginPath(); ctx.ellipse(-12, -6 + bob, 4, 9, 0.5, 0, 7); ctx.fill(); } // VinsGecko : une queue de gecko
+  if (ch.letter === 'V') { // VinsGecko : la queue de la combinaison, enroulée et rayée
+    const tw = Math.sin(time * 4) * 0.15; ctx.save(); ctx.translate(-7, -10 + bob); ctx.rotate(tw);
+    ctx.strokeStyle = '#00b894'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-14, 4, -16, -6); ctx.quadraticCurveTo(-17, -12, -11, -11); ctx.stroke();
+    ctx.strokeStyle = '#55efc4'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-7, 5); ctx.moveTo(-12, -1); ctx.lineTo(-15, 2); ctx.stroke(); ctx.restore();
+  }
   // bouche
   const mouth = nd ? null : ch.mouth;
   if (mouth === 'open') { ctx.fillStyle = '#7b1e2e'; ctx.beginPath(); ctx.arc(1, hy + 7, 4.5, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-2.5, hy + 7, 7, 1.6); } // grand rire
-  else if (mouth === 'smirk') { ctx.strokeStyle = '#5a3a2a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-3, hy + 11); ctx.quadraticCurveTo(2, hy + 12, 6, hy + 9); ctx.stroke(); } // petit sourire en coin
+  else if (mouth === 'smirk') { ctx.fillStyle = 'rgba(30,22,18,.45)'; ctx.fillRect(-5, hy + 8, 11, 2); ctx.strokeStyle = '#5a3a2a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-3, hy + 11); ctx.quadraticCurveTo(2, hy + 12, 6, hy + 9); ctx.stroke(); } // petit sourire en coin
   else if (mouth === 'frown') { ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(1, hy + 12, 4, Math.PI + 0.4, -0.4); ctx.stroke(); }
   else { ctx.strokeStyle = eyes === 'bot' ? '#111' : '#6b3e26'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(2, hy + 8, 4, 0.2, Math.PI - 0.2); ctx.stroke(); }
   ctx.restore();
