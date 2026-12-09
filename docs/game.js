@@ -1099,7 +1099,9 @@ function startGame() {
   if (P.char !== 'naru') { chat(pick([`aujourd'hui c'est ${CH().name} aux manettes ?!`, `${CH().name} en jeu, Naru en spectateur`, `GL ${CH().name} !`])); }
   if (swapOf() && swapOf().poti && !swapOf().boss) talk(swapOf().lines); // VinsGecko : l'échange dès le début
   if (P.louAlly) allies.push({ name: 'Potichat', col: '#dfe6e9', x: cx(P), y: cy(P), cd: 1 });
-  room.gacha = { x: W / 2 + 150, y: (ROWS - 1) * TILE, t: 0, st: 'spin', k: pick(startPool()) }; // le Potichapon tourne tout seul
+  // le Potichapon tourne tout seul, au milieu de l'écran ; le perso l'attend juste devant, sans pouvoir bouger
+  room.gacha = { x: W / 2 + 40, y: (ROWS - 1) * TILE, t: 0, st: 'spin', k: pick(startPool()), lines: shuffle(GACHA_LINES.slice()).slice(0, 2) };
+  P.x = W / 2 - 60 - P.w / 2; P.facing = 1; P.safe = { x: P.x, y: P.y }; camX = clamp(cx(P) - W * 0.42, 0, RW - W); familiars.forEach(f => { f.x = P.x; f.y = P.y; });
 }
 
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
@@ -2795,6 +2797,9 @@ function updatePlayer(dt) {
   const F = LV();
   P.inv = Math.max(0, P.inv - dt); P.anim += dt; P.dropT = Math.max(0, P.dropT - dt);
   P.fireCd -= dt; P.dashCd -= dt; P.swimCd -= dt; P.silence = Math.max(0, P.silence - dt); P.slowT = Math.max(0, (P.slowT || 0) - dt);
+  if (P.unarmed && room.gacha && room.gacha.st !== 'done') { // début de partie : on attend l'arme devant le Potichapon
+    P.vx = 0; P.facing = Math.sign(room.gacha.x - cx(P)) || 1; moveBody(P, dt, F.grav); return;
+  }
   if (P.freeze > 0) {
     P.freeze -= dt; P.vx = 0; moveBody(P, dt, F.grav);
     if (P.pushT && Math.random() < 0.08) particles.push({ x: cx(P) + P.facing * 14, y: P.y + P.h - 14, vx: rand(-30, 30), vy: rand(-60, -20), life: 0.5, max: 0.5, col: '#74b9ff', size: 3 }); // sueur
@@ -6476,6 +6481,7 @@ function render() {
   drawSlashFx(false);
   if (P.aura) { ctx.strokeStyle = `rgba(255,217,61,${0.25 + 0.12 * Math.sin(time * 5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(P), cy(P), 90 * chaosK(), 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,217,61,.06)'; ctx.fill(); } // l'aura de Naru
   ctx.save(); if (P.stepVis) ctx.translate(0, P.stepVis); drawNaru(); ctx.restore();
+  if (room.gacha) drawGachaTalk(room.gacha);
   if (P.weapon === 'drone') { // Drone B-12 au-dessus de la tête
     const dx = cx(P) - P.facing * 18, dy = P.y - 26 + Math.sin(time * 5) * 3;
     ctx.fillStyle = '#dfe6e9'; ctx.beginPath(); ctx.ellipse(dx, dy, 10, 6, 0, 0, 7); ctx.fill();
@@ -7222,7 +7228,32 @@ function bossCreature(e, dt, F) {
 // tourne toute seule et crache une arme au hasard parmi celles débloquées (commune, niveau 1), qui file droit dans
 // les mains du perso. L'affinité du perso compte toujours… s'il a la chance de tomber sur son arme fétiche.
 const startPool = () => Object.keys(WEAPONS).filter(w => unlocked('weapon', w) && WEAPONS[w].fixedRar === undefined);
-const GACHA_SPIN = 2.3, GACHA_FLY = 0.7; // ~3 s : l'arme arrive quand le nom du niveau s'efface
+const GACHA_SPIN = 3.4, GACHA_FLY = 0.7; // ~4 s : le perso attend devant la machine (bloqué), deux punchlines tombent
+// ce que raconte le Potichapon pendant qu'il tourne (deux au hasard par partie)
+const GACHA_LINES = [
+  'Insérez une pièce… ah non, c\'est offert.',
+  'Ne secouez pas la machine. Elle mord.',
+  'Taux de drop de la Manette : 100 %. Je rigole. Ou pas.',
+  'Chargement de ton destin… 12 %…',
+  'Ce gacha n\'est pas truqué. Il est « équilibré ».',
+  'Ni repris, ni échangé, ni remboursé.',
+  'Je consulte l\'horoscope de ton arme…',
+  'Bouge pas, je cherche au fond. Y a des miettes.',
+  'Cette capsule a été léchée par un potichat. Désolé.',
+  'Tu veux le Katana ? Tout le monde veut le Katana.',
+  'Pas de pity system. Juste de la pitié.',
+  'J\'ai avalé une Meule de Comté, ça coince un peu.',
+  'Ton arme arrive. En retard, comme Naru.',
+  'Rien dans les mains, tout dans le potichat.',
+  'Note-moi 5 étoiles sur l\'App Store, merci.',
+  'Je tourne pour toi depuis 2019, tu sais.',
+  'Bruits de machine : brrrr… clonk… miaou ?',
+  'Le Yaourt à 1000 $ ? Il est périmé, laisse.',
+  'Patience. C\'est le Nindô n°6.',
+  'Interdit aux moins de 3 étages.',
+  'Encore un tour… allez, un dernier… promis.',
+  'Si c\'est nul, c\'est la faute du chat.',
+];
 function updateGacha(g, dt) {
   if (g.st === 'done') return;
   g.t += dt;
@@ -7238,6 +7269,9 @@ function gachaGive(g) {
   burst(cx(P), cy(P), wp.col || '#fff', 22, 240, 4);
   if (fav) chat(pick(['SON ARME FÉTICHE !!', 'le Potichapon est truqué', 'la chance du débutant', 'c\'était écrit']));
   else if (Math.random() < 0.5) chat(pick(['on fait avec', 'ça va le faire', 'GL avec ça', 'le hasard a parlé']));
+}
+function drawGachaTalk(g) { // la machine papote pendant qu'elle tourne (dessiné par-dessus le décor)
+  if (g.st === 'spin' && g.lines && g.t > 0.3) drawBubble(g.x, g.y - 172, g.lines[g.t < GACHA_SPIN / 2 + 0.15 ? 0 : 1], '#fff7d1');
 }
 function drawGacha(g) {
   const x = g.x, by = g.y, spin = g.st === 'spin', sh = spin ? Math.sin(time * 40) * 2 : 0;
