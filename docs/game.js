@@ -102,7 +102,7 @@ function pollGamepad() {
   if (state === 'win' && entry && entry.active) padEntry(edge, dir);
   else if (state !== 'play') { // menus : croix / stick = flèches, A = valider
     if (dirs.L) now.add('ArrowLeft'); if (dirs.R) now.add('ArrowRight'); if (dirs.U) now.add('ArrowUp'); if (dirs.D) now.add('ArrowDown');
-    if (b(0)) now.add('Enter'); if (b(9)) now.add(state === 'pause' ? 'KeyP' : 'Enter'); if (b(1) && state === 'pause') now.add('Escape');
+    if (b(0)) now.add('Enter'); if (b(9)) now.add(state === 'pause' ? 'KeyP' : 'Enter'); if (b(4)) now.add('PageUp'); if (b(5)) now.add('PageDown'); if (b(1) && state === 'pause') now.add('Escape');
   } else {
     if (dirs.L) now.add('KeyA'); if (dirs.R) now.add('KeyD'); if (dirs.D) now.add('KeyS');
     if (b(0)) now.add('Space');                                    // A / ✕ : sauter
@@ -296,7 +296,9 @@ const WPN_BASE = {}; // valeurs d'origine : les maîtrises ne modifient que l'ar
 function applyMastery() {
   for (const k in WEAPONS) { const w = WEAPONS[k], b = WPN_BASE[k] || (WPN_BASE[k] = { ...w }); for (const f in w) if (!(f in b)) delete w[f]; Object.assign(w, b); }
   if (!P) return;
-  const lv = wpLevel(P.wpXp), m = MASTERY[P.weapon], w = WEAPONS[P.weapon]; if (!m || !w) return;
+  const w = WEAPONS[P.weapon]; if (!w) return;
+  if (affinity()) { const a = CH().aff; Object.assign(w, a.set || {}); for (const f in a.mul || {}) w[f] = (w[f] || 0) * a.mul[f]; } // affinité du perso
+  const lv = wpLevel(P.wpXp), m = MASTERY[P.weapon]; if (!m) return;
   m.forEach((t, i) => { if (lv < (i ? 5 : 3)) return; Object.assign(w, t.set || {}); for (const f in t.mul || {}) w[f] = (w[f] || 0) * t.mul[f]; });
 }
 function gainXp(n) {
@@ -558,6 +560,7 @@ function zatoNext() {
 function zatoGreet() {
   const ctxl = zatoContext(), home = LV().boss === 'zato' && !zatoBeaten;
   zatoSay([deal(home ? ZATO.home : zatoLines('greet')), ...(ctxl.length ? [pick(ctxl)] : [])]); room.npc.idleT = 2;
+  if (swapNpc('zato') && !P.zatoTalked) { P.zatoTalked = true; talk(swapNpc('zato').lines); } // Zato joue : Naru tient la boutique
 }
 
 // --- COMPAGNONS : récompense de boss ---
@@ -830,11 +833,60 @@ function submitScore() {
   store.set('nns-pseudo', name);
   entry.sending = true; entry.err = null;
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pseudo: name, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued }) })
+    body: JSON.stringify({ pseudo: name, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued, char: P.char || 'naru' }) })
     .then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || 'Erreur ' + r.status))))
     .then(j => { entry.active = false; entry.sending = false; entry.result = j; boards[D().key] = { status: 'ok', list: j.scores }; })
     .catch(err => { entry.sending = false; entry.err = (typeof err === 'string' ? err : 'Serveur injoignable') + ' — Entrée pour réessayer'; });
 }
+
+
+// ---------- PERSONNAGES JOUABLES (déc. 2026) ----------
+// Pas des skins : chacun a ses stats, son arme de départ (trouvable aussi en partie) et une AFFINITÉ avec elle
+// (bonus quand il la tient, même trouvée plus tard). Rien ne touche au retard : les temps restent comparables.
+// Si le perso joué est aussi un boss, un PNJ ou un potichat, Naru prend sa place (voir SWAP).
+const CHARS = {
+  naru:   { name: 'Naru', icon: '🥷', weapon: 'shuriken', body: '#ff8c1a', hair: '#3b2a20', band: '#25408f', letter: 'N',
+            plus: 'Polyvalent : la référence', minus: 'Aucun (c\'est le patron)', aff: { name: 'Ninja du dimanche', desc: 'shuriken : cadence +10 %', mul: { delay: 0.9 } }, apply: () => {} },
+  julien: { name: 'Julien', icon: '🚗', weapon: 'ballon', body: '#e17055', hair: '#2d3436', band: '#ff8c1a', letter: 'J',
+            plus: 'Dash « boost » qui DÉMOLIT (×4)', minus: '−1 cœur', aff: { name: '1v1 quand tu veux', desc: 'ballon : 30 % plus gros, +25 % de dégâts', mul: { size: 1.3, dmg: 1.25 } },
+            apply: p => { p.demoDash = true; p.maxHp -= 2; p.hp -= 2; } },
+  lola:   { name: 'Lola', icon: '🔨', weapon: 'banHammer', body: '#fd79a8', hair: '#ff4fa3', band: '#6d214f', letter: 'L', buns: true,
+            plus: 'Dégâts ×1,25 ; 1 troll touché sur 8 est BANNI', minus: 'Courte portée, pas de dash en l\'air', aff: { name: 'Modo depuis 2019', desc: 'Marteau BAN : marteaux 50 % plus larges, +15 % de dégâts, 1 troll sur 5 banni', mul: { size: 1.5, dmg: 1.15 } },
+            apply: p => { p.dmg *= 1.25; p.ban = true; p.banK = 1 / 8; p.shortRange = true; p.noAirDash = true; } },
+  vins:   { name: 'VinsGecko', icon: '🦎', weapon: 'figurines', body: '#00b894', hair: '#1e272e', band: '#55efc4', letter: 'V',
+            plus: 'Gecko : s\'accroche aux murs et y grimpe', minus: 'Vitesse −10 %', aff: { name: 'La Collection', desc: 'figurines : une de plus en même temps (4)', set: {} },
+            apply: p => { p.wallJump = true; p.gecko = true; p.speed *= 0.9; } },
+  lou:    { name: 'Lou', icon: '🎮', weapon: 'manette', body: '#ff6b9a', hair: '#f6c177', band: '#ff6b9a', letter: 'L', buns: true,
+            plus: 'Un potichat allié dès le départ', minus: '−1 cœur', aff: { name: 'Manette Nalou', desc: 'manette : un tir sur deux à tête chercheuse (qui tape deux fois moins fort)', set: {} },
+            apply: p => { p.maxHp -= 2; p.hp -= 2; p.louAlly = true; } },
+  zato:   { name: 'Zato', icon: '💳', weapon: 'terminal', body: '#636e72', hair: '#dfe6e9', band: '#ffd93d', letter: 'Z',
+            plus: '30 Narouuuz au départ, un article de plus chez le marchand', minus: 'Dégâts ×0,85 ; ses blagues ratées le figent ½ s', aff: { name: 'Sans contact', desc: 'terminal : +25 % de dégâts', mul: { dmg: 1.25 } },
+            apply: p => { p.coins += 30; p.dmg *= 0.85; p.extraShop = true; p.badJokes = true; } },
+};
+const CHAR_KEYS = Object.keys(CHARS);
+let charKey = store.get('nns-char') || 'naru'; if (!CHARS[charKey]) charKey = 'naru';
+const CH = () => CHARS[(P && P.char) || charKey] || CHARS.naru;
+const charOk = k => k === 'naru' || unlocked('char', k);
+const affinity = () => !!P && P.weapon === CH().weapon; // tient-il son arme de départ ?
+// Naru remplace le perso joué quand celui-ci est aussi un boss, un PNJ ou un potichat. who : qui est remplacé.
+// lines : l'échange de blagues dans le chat, [texte, auteur] ; title/sub : bandeau du boss.
+const SWAP = {
+  julien: { boss: 'julien', poti: 'Julien', title: 'NARU (dans la voiture de Julien)', sub: '« Le 1v1, ça fait 2 mois que tu le réclames, fiston. »',
+    lines: [['Naru ?? Qu\'est-ce que tu fais dans MA voiture ?', 'Julien'], ['Tu voulais un 1v1. Le voilà, ton 1v1.', 'Naru'], ['T\'as même pas le permis !', 'Julien'], ['J\'ai le permis Croquette League. Catégorie B comme Boost.', 'Naru']] },
+  lola: { boss: 'lolap', poti: 'Lolaptite', title: 'NARU (avec la perruque de Lolaptite)', sub: '« Je suis modo aussi, j\'ai le marteau. Enfin, la perruque. »',
+    lines: [['Naru… c\'est MA perruque ?', 'Lola'], ['C\'est un prêt. Comme le marteau.', 'Naru'], ['Rends le marteau.', 'Lola'], ['…BAN.', 'Naru'], ['tu peux pas ban la modo KEKW', 'Julien']] },
+  vins: { poti: 'VinsGecko', lines: [['Où est passé VinsGecko ?', 'Naru'], ['Je suis là. Je joue. C\'est moi le perso.', 'VinsGecko'], ['Ah. Qui va ranger la collection ?', 'Naru'], ['Touche pas aux figurines.', 'VinsGecko']] },
+  lou: { npc: 'lou', title: 'Naru Prems', lines: [['Attends… c\'est MOI qui fais la demande, normalement.', 'Lou'], ['Pas aujourd\'hui. Aujourd\'hui c\'est Naru Prems.', 'Naru'], ['T\'es à genoux depuis 10 minutes, ça va ?', 'Lou'], ['Je suis coincé. Aide-moi à me relever et dis oui.', 'Naru']] },
+  zato: { boss: 'zato', npc: 'zato', title: 'NARU, MARCHAND PAR INTÉRIM', sub: '« Zato joue ? Alors c\'est moi qui tiens la caisse. En retard. »',
+    lines: [['La boutique ouvre à 9 h. Il est 9 h 47.', 'Zato'], ['Nindô n°1 : arriver en retard, même à l\'ouverture.', 'Naru'], ['Et les prix ?', 'Zato'], ['J\'ai tout mis à 31 €. Comme le Comté.', 'Naru'], ['!honteux', 'cocoline99']] },
+};
+const swapOf = () => (P && P.char && P.char !== 'naru' ? SWAP[P.char] : null);
+const swapBoss = type => { const sw = swapOf(); return sw && sw.boss === type ? sw : null; };
+const swapNpc = n => { const sw = swapOf(); return sw && sw.npc === n ? sw : null; };
+let talkQ = []; // échanges de répliques : une toutes les 1,6 s dans le chat
+function talk(lines) { if (!lines) return; let t = 0.3; for (const [txt, who] of lines) { talkQ.push({ t, txt, who }); t += 1.6; } }
+function updateTalk(dt) { for (const q of talkQ) q.t -= dt; while (talkQ.length && talkQ[0].t <= 0) { const q = talkQ.shift(); chat(q.txt, q.who); } }
+const BAD_JOKES = ['Pourquoi les potichats aiment le BFO ? Parce que… non attends.', 'C\'est l\'histoire d\'un troll… il est banni. Fin.', 'Tu connais la blague du Narouuuz ? Elle coûte 3 Narouuuz.', 'Qu\'est-ce qui est jaune et qui attend ? Naru. En retard.', 'Un caddie entre dans un bar…'];
 
 // ---------- OBJECTIF COMMUN (paliers) ----------
 // Les potichats sauvés par TOUS les joueurs (parties perdues comprises) s'additionnent sur le serveur.
@@ -958,7 +1010,7 @@ const vinsHere = () => P.perks.some(pc => pc.name === 'VinsGecko'); // VinsGecko
 function dropFig(x, y) {
   const t = pick(FIGS);
   figs.push({ x: x - 7, y: y - 20, w: 14, h: 20, vx: 0, vy: 0, life: FIG_LIFE + (vinsHere() ? 3 : 0), age: 0, cd: 0.3, t, rar: P.rarity });
-  while (figs.length > FIG_MAX) figs.shift();
+  while (figs.length > FIG_MAX + (P.char === 'vins' && P.weapon === 'figurines' ? 1 : 0)) figs.shift(); // VinsGecko : une de plus
   burst(x, y, t.col, 8, 140, 3);
   if (Math.random() < 0.25) chat(pick(['ATTENTION À MES FIGURINES', 'pas la Bionicle !!', 'elle est en édition limitée celle-là', 'tu la poses DOUCEMENT']), 'VinsGecko');
 }
@@ -993,9 +1045,10 @@ function newPlayer() {
 }
 
 function startGame() {
-  P = newPlayer(); applyMastery(); // remet les armes à leurs valeurs d'origine
+  if (!charOk(charKey)) charKey = 'naru';
+  P = newPlayer(); P.char = charKey; P.weapon = CH().weapon; CH().apply(P); applyMastery(); // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
-  potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name))); zatoBeaten = false; propHinted = new Set();
+  potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name) && !(swapOf() && swapOf().poti === pc.name))); // le perso joué ne se libère pas lui-même zatoBeaten = false; propHinted = new Set();
   levels = shuffle(LEVELS.filter(l => unlocked('level', l.key))).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
@@ -1005,7 +1058,10 @@ function startGame() {
   stats = { items: 0, plants: 0 };
   state = 'play';
   startFloor();
-  chat('ON EST LIVE ! Bienvenue les Potichats <3', 'Naru');
+  chat('ON EST LIVE ! Bienvenue les Potichats <3', 'Naru'); talkQ = [];
+  if (P.char !== 'naru') { chat(pick([`aujourd'hui c'est ${CH().name} aux manettes ?!`, `${CH().name} en jeu, Naru en spectateur`, `GL ${CH().name} !`])); }
+  if (swapOf() && swapOf().poti && !swapOf().boss) talk(swapOf().lines); // VinsGecko : l'échange dès le début
+  if (P.louAlly) allies.push({ name: 'Potichat', col: '#dfe6e9', x: cx(P), y: cy(P), cd: 1 });
 }
 
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
@@ -1141,8 +1197,8 @@ function enterRoom(from) {
     chat(pick(['oh une salle de défi', 'c\'est un piège ??', 'GL Naru, gros loot à la clé']));
   }
   if (room.type === 'boss' && room.enemies.some(e => e.boss)) {
-    const d = EDEF[LV().boss];
-    showBanner(d.title, d.sub, '#ff5c5c');
+    const d = EDEF[LV().boss], sw = swapBoss(LV().boss);
+    showBanner(sw ? sw.title : d.title, sw ? sw.sub : d.sub, '#ff5c5c'); if (sw) talk(sw.lines);
     chat(pick(['BOSS !!', 'oh non', 'on y croit', 'GL Naru', 'je sens le !honteux arriver']));
   } else if (firstVisit && room.type === 'treasure') chat(pick(['oh une salle au trésor', 'LOOT', 'ça brille là-dedans']));
   else if (firstVisit && room.type === 'cles') chat(pick(['une clé !', 'le serrurier est passé', 'va falloir trouver un coffre']));
@@ -1935,6 +1991,7 @@ function genRoom(type, F, c) {
       sale(W / 2 + 60, 'cle', 15 * fm); // une clé de coffre, pour qui a des Narouuuz
       sale(W / 2 + 170, 'gaspacho', 8 * fm);
       sale(W / 2 + 280, 'calin', 18 * fm); // un câlin à emporter : il encaisse le prochain coup
+      if (P.extraShop) { const o2 = weaponOffer([o1.k]); sale(W / 2 + 390, o2.k, 20 * fm, o2.rar, o2.up); } // Zato connaît le fournisseur
     } else if (type === 'prems') {
       r.open = false; r.locked = true; // tout se verrouille : il faut choisir
       r.lou = { x: W / 2 - 160, y: (ROWS - 1) * TILE, queue: [], cur: null, t: 0, idleT: 9, choice: null };
@@ -2279,6 +2336,7 @@ const LOU = {
 function louSay(seq) { const l = room.lou; l.queue = seq.slice(); l.cur = null; l.t = 0; l.idleT = rand(7, 10); }
 function louEnter() {
   showBanner('LOU PREMS', '« Première demande en mariage. En direct. Prems ! »', '#ff6b9a', 4);
+  if (swapNpc('lou')) talk(swapNpc('lou').lines);
   chat('première demande en live : PREMS', 'Lou Prems'); chat(pick(['oh non c\'est pas ce que je pense ?', 'il se passe quoi là', 'LES PORTES SONT FERMÉES']));
   louSay(deal(LOU.intro)); room.lou.t = 1.2;
 }
@@ -2410,7 +2468,7 @@ function drawLou(l) {
   if (happy) { ctx.fillStyle = '#7b1e2e'; ctx.beginPath(); ctx.arc(x, hy + 4, 4.5, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 3.5, hy + 4, 7, 1.6); }
   else { ctx.beginPath(); ctx.arc(x, hy + 8, 3.5, Math.PI + 0.4, -0.4); ctx.stroke(); ctx.fillStyle = '#74b9ff'; ctx.beginPath(); ctx.ellipse(x - 5, hy + 3 + (time * 18) % 10, 1.6, 2.6, 0, 0, 7); ctx.fill(); }
   if (l.choice === 'yes') for (let i = 0; i < 3; i++) { const a = time * 2 + i * 2.1; ctx.fillStyle = '#ff6b9a'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', x + Math.cos(a) * 28, hy - 12 + Math.sin(a) * 10); }
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Lou Prems', x, hy - 30);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(swapNpc('lou') ? 'Naru Prems (à genoux)' : 'Lou Prems', x, hy - 30);
   if (waiting) drawLouWait(l, x, by, hy);
   ctx.restore();
   const up = y0 => (bubbleTop === null ? y0 : Math.min(y0, bubbleTop)); // jamais sur les bulles de la bague
@@ -2725,7 +2783,7 @@ function updatePlayer(dt) {
   if (down('KeyS') && hit('KeyS') && P.onGround) { P.dropT = 0.25; }
 
   // dash
-  if (hit('ShiftLeft', 'ShiftRight', 'KeyK') && P.dashes > 0 && P.dashCd <= 0) {
+  if (hit('ShiftLeft', 'ShiftRight', 'KeyK') && P.dashes > 0 && P.dashCd <= 0 && !(P.noAirDash && !P.onGround && !WATER())) { // Lola : pas de dash en l'air
     // direction : stick gauche (exacte) ; au clavier, A/D + Z/W (haut) ou S (bas) ; sinon devant soi
     let dx = 0, dy = 0;
     if (padMove) { dx = padMove.x; dy = padMove.y; }
@@ -2759,7 +2817,8 @@ function updatePlayer(dt) {
 
   moveBody(P, dt, P.dashT > 0 ? 0 : F.grav, F.water ? 220 : 900);
   if (bodyInSolid(P)) unstick(P); // filet de sécurité : jamais coincé dans le décor
-  if (P.wallJump && !P.onGround && P.hitWall) { P.wallDir = P.hitWall; P.wallT = 0.15; if (P.vy > 140) P.vy = 140; } // contre un mur : on glisse, et on peut rebondir
+  if (P.wallJump && !P.onGround && P.hitWall) { P.wallDir = P.hitWall; P.wallT = 0.15; if (P.vy > 140) P.vy = 140;
+    if (P.gecko) { const up = down('KeyW', 'KeyZ') || (padMove && padMove.y < -0.5); P.vy = up ? -190 : Math.min(P.vy, 20); } } // VinsGecko : collé au mur, il grimpe en tenant haut // contre un mur : on glisse, et on peut rebondir
   else P.wallT = Math.max(0, (P.wallT || 0) - dt);
   P.stillT = P.onGround && Math.abs(P.vx) < 15 && P.dashT <= 0 ? (P.stillT || 0) + dt : 0; // Klorokin : immobile au sol
   if (P.turret && P.stillT >= 1 && P.stillT - dt < 1) floatText(cx(P), P.y - 40, 'mode tourelle 🐢', '#55efc4', 13);
@@ -2827,6 +2886,8 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
   const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
     rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
+  if (P.shortRange) b.life *= 0.7; // Lola : courte portée
+  if (P.char === 'lou' && wkey === 'manette' && !spread) { P.altShot = !P.altShot; if (P.altShot) { b.homing = true; b.dmg *= 0.5; } } // Manette Nalou (le tir guidé tape moins fort)
   if (wp.bounce) { // fleur de feu : lancer en cloche qui passe par le point visé (le curseur, sinon 200 px dans la direction du tir)
     b.bounce = true; b.life = 2.2;
     const g = b.g, T = P.aimPt && !spread ? P.aimPt : { x: x + Math.cos(a) * 200, y: y + Math.sin(a) * 200 };
@@ -3052,7 +3113,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
     if (hasPerk('critique') && !perkBusy && Math.random() < 0.15) { dmg *= 2.5; if (!quiet) floatText(cx(e), e.y - 26, 'CRITIQUE !', '#ffd93d', 13); }
   }
   if (e.sheepT > 0) dmg *= 1.5; // mouton (Valentin)
-  if (P.ban && fromPlayer && !quiet && !e.dead && !EDEF[e.type].nest && Math.random() < (famN('chat') >= 2 ? 1 / 7 : 0.1)) { // Lolaptite : BAN hammer
+  if (P.ban && fromPlayer && !quiet && !e.dead && !EDEF[e.type].nest && Math.random() < (P.weapon === 'banHammer' && P.char === 'lola' ? 1 / 5 : famN('chat') >= 2 ? 1 / 7 : P.banK || 0.1)) { // Lolaptite : BAN hammer
     if (e.boss || e.elite) { dmg *= 3; floatText(cx(e), e.y - 24, 'BAN… trop gros. Gros coup quand même', '#ff4757', 12); }
     else { dmg = Math.max(dmg, e.hp + 1); floatText(cx(e), e.y - 24, 'BANNI !', '#ff4757', 16); burst(cx(e), cy(e), '#ff4757', 16, 240, 4); if (Math.random() < 0.3) chat(pick(['BANNI', 'Lolap a frappé', 'au revoir le troll']), 'Lolaptite'); }
   }
@@ -4351,7 +4412,11 @@ function update(dt) {
   room.hazards = room.hazards.filter(h => !h.dead);
 
   updateFigs(dt, F);
-  updateWeaponFx(dt);
+  updateWeaponFx(dt); updateTalk(dt);
+  if (P.badJokes && state === 'play') { // Zato : ses blagues ratées le figent ½ s, de temps en temps
+    P.jokeT = (P.jokeT ?? rand(18, 30)) - dt;
+    if (P.jokeT <= 0) { P.jokeT = rand(20, 32); P.freeze = Math.max(P.freeze, 0.5); floatText(cx(P), P.y - 40, pick(BAD_JOKES), '#ffd93d', 12); chat(pick(['…', 'KEKW', 'blague ratée', 'remboursez', '😐', 'il attend qu\'on rie là ?'])); }
+  }
 
   // familiers & potichats sauvés
   familiars.forEach((f, i) => {
@@ -4699,12 +4764,12 @@ function drawNaru() {
   const moving = p.onGround && Math.abs(p.vx) > 20;
   const bob = moving ? Math.abs(Math.sin(p.anim * 14)) * -2 : 0;
   const leg = moving ? Math.sin(p.anim * 14) * 5 : 0;
-  const nd = p.skin === 'narudjette';
+  const nd = p.skin === 'narudjette', ch = CHARS[p.char || charKey] || CHARS.naru, band = unlocked('gold', 'bandeau') ? '#f9ca24' : ch.band; // perso joué : couleurs, initiale du bandeau
   // jambes
   ctx.fillStyle = '#2d3436';
   ctx.fillRect(-6 + leg * 0.5, -9, 5, 9); ctx.fillRect(2 - leg * 0.5, -9, 5, 9);
   // corps
-  ctx.fillStyle = nd ? '#ff8ad8' : '#ff8c1a';
+  ctx.fillStyle = nd ? '#ff8ad8' : ch.body;
   if (nd) { ctx.beginPath(); ctx.moveTo(-9, -8); ctx.lineTo(9, -8); ctx.lineTo(5, -21 + bob); ctx.lineTo(-5, -21 + bob); ctx.fill(); }
   else { ctx.fillRect(-8, -21 + bob, 16, 13); ctx.fillStyle = '#2b2b52'; ctx.fillRect(-8, -12 + bob, 16, 3); }
   // bras (naruto run en dash)
@@ -4719,21 +4784,23 @@ function drawNaru() {
   const hy = -33 + bob;
   ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(0, hy, 15, 0, Math.PI * 2); ctx.fill();
   // cheveux
-  ctx.fillStyle = nd ? '#ff4fa3' : '#3b2a20'; // Narudjette : cheveux roses (plus vifs que la robe)
+  ctx.fillStyle = nd ? '#ff4fa3' : ch.hair; // Narudjette : cheveux roses (plus vifs que la robe)
   ctx.beginPath(); ctx.arc(0, hy - 3, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  if (nd) { ctx.beginPath(); ctx.arc(-15, hy + 2, 6, 0, 7); ctx.arc(15, hy + 2, 6, 0, 7); ctx.fill(); }
+  if (nd || ch.buns) { ctx.beginPath(); ctx.arc(-15, hy + 2, 6, 0, 7); ctx.arc(15, hy + 2, 6, 0, 7); ctx.fill(); }
   // bandeau ninja
-  ctx.fillStyle = '#25408f'; ctx.fillRect(-15, hy - 9, 30, 6);
+  ctx.fillStyle = band; ctx.fillRect(-15, hy - 9, 30, 6);
   ctx.fillStyle = '#cfd6dd'; ctx.fillRect(-6, hy - 10, 12, 8);
-  ctx.fillStyle = '#25408f'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', 0, hy - 3);
+  ctx.fillStyle = band; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ch.letter, 0, hy - 3);
   // nœud du bandeau
-  ctx.strokeStyle = '#25408f'; ctx.lineWidth = 3;
+  ctx.strokeStyle = band; ctx.lineWidth = 3;
   const fl = Math.sin(time * 10) * 3;
   ctx.beginPath(); ctx.moveTo(-14, hy - 6); ctx.lineTo(-24, hy - 4 + fl); ctx.moveTo(-14, hy - 6); ctx.lineTo(-22, hy + 2 - fl); ctx.stroke();
   // lunettes de soleil
   ctx.fillStyle = '#111';
   ctx.fillRect(-11, hy - 1, 9, 6); ctx.fillRect(2, hy - 1, 9, 6); ctx.fillRect(-2, hy, 4, 2);
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-9, hy, 3, 2); ctx.fillRect(4, hy, 3, 2);
+  if (ch.letter === 'V') { ctx.fillStyle = '#00b894'; ctx.beginPath(); ctx.ellipse(-12, -6 + bob, 4, 9, 0.5, 0, 7); ctx.fill(); } // VinsGecko : une queue de gecko
+  if (ch.letter === 'Z') { ctx.fillStyle = '#dfe6e9'; ctx.fillRect(-7, hy + 9, 14, 3); } // Zato : moustache de commerçant
   // sourire
   ctx.strokeStyle = '#6b3e26'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(2, hy + 8, 4, 0.2, Math.PI - 0.2); ctx.stroke();
@@ -5389,7 +5456,7 @@ function drawEnemy(e) {
       ctx.restore();
       break;
     }
-    case 'julien': drawCar(e, '#ff8c1a', 'JULIEN'); break;
+    case 'julien': drawCar(e, '#ff8c1a', swapBoss('julien') ? 'NARU' : 'JULIEN'); break;
     case 'pooorc': {
       ctx.save(); ctx.translate(x, y); ctx.scale(e.dir, 1);
       if (e.st === 'tele') ctx.translate(rand(-2, 2), 0);
@@ -5659,7 +5726,7 @@ function drawRoomStuff() {
   if (room.npc) {
     const n = room.npc, x = cx(n), by = n.y + n.h;
     drawZato(x, by, 1, { sad: zatoBeaten });
-    if (bubbleTop === null) { ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(zatoBeaten ? 'Marchand Zato (−50 %)' : 'Marchand Zato', x, by - 56); } // caché derrière les bulles d'un piédestal
+    if (bubbleTop === null) { ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText((swapNpc('zato') ? 'Marchand Naru (intérim)' : 'Marchand Zato') + (zatoBeaten ? ' (−50 %)' : ''), x, by - 56); } // caché derrière les bulles d'un piédestal
     // comptoir
     ctx.fillStyle = '#8d6e63'; ctx.fillRect(x - 60, by - 14, 120, 14);
     const up = y0 => (bubbleTop === null ? y0 : Math.min(y0, bubbleTop)); // jamais sur les bulles d'un piédestal
@@ -6066,7 +6133,7 @@ function drawHUD() {
     const bw = 500;
     ctx.fillStyle = '#000'; ctx.fillRect(W / 2 - bw / 2 - 2, H - 26, bw + 4, 16);
     ctx.fillStyle = '#d63031'; ctx.fillRect(W / 2 - bw / 2, H - 24, bw * bossRef.hp / bossRef.maxHp, 12);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(EDEF[bossRef.type].title, W / 2, H - 14);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText((swapBoss(bossRef.type) || EDEF[bossRef.type]).title, W / 2, H - 14);
   }
   // chat Twitch
   const cw = 250, chx = W - cw - 10, chy = 52;
@@ -6348,6 +6415,37 @@ function unlockInfo([kind, key]) {
   if (kind === 'char' && typeof CHARS !== 'undefined' && CHARS[key]) { const c = CHARS[key]; return { icon: c.icon, name: c.name, desc: `+ ${c.plus}  ·  − ${c.minus}`, what: 'Personnage' }; }
   return null;
 }
+// choix du personnage : flèches de part et d'autre du perso géant, fiche (forces / faiblesses / affinité) en dessous
+const charRects = [];
+function drawCharPick() {
+  const c = CHARS[charKey];
+  charRects.length = 0;
+  CHAR_KEYS.forEach((k, j) => { // les six portraits, verrouillés ou non
+    const ok = charOk(k), sel = k === charKey;
+    const xx = j < 3 ? W / 2 - 205 + j * 36 : W / 2 + 133 + (j - 3) * 36;
+    ctx.fillStyle = sel ? 'rgba(255,217,61,.35)' : 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(xx, 292, 15, 0, 7); ctx.fill();
+    if (sel) { ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.globalAlpha = ok ? 1 : 0.35; ctx.fillText(ok ? CHARS[k].icon : '🔒', xx, 298); ctx.globalAlpha = 1;
+    charRects.push({ k, x: xx, y: 292 });
+  });
+  ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.textAlign = 'center';
+  ctx.fillText(c.name + (charOk(charKey) ? '' : ' 🔒'), W / 2 - 150, 326);
+  ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText(inputMode === 'kb' ? 'C / clic : changer de perso' : 'LB / RB : changer de perso', W / 2 + 150, 326);
+  // fiche, à gauche sous l'objectif commun
+  if (!charOk(charKey)) { const t = tierOf('char', charKey); ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; ctx.fillText(`Se débloque au palier ${t + 1} de l'objectif commun`, W / 2, 228); return; }
+}
+function drawCharCard(x, y, w) {
+  const c = CHARS[charKey], wp = WEAPONS[c.weapon];
+  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`]];
+  ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
+  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
+  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name + (charOk(charKey) ? '' : ' 🔒'), x + 10, y + 18);
+  let yy = y + 32; ctx.font = '10px "Trebuchet MS"';
+  for (const [col, l] of wr) { ctx.fillStyle = col; for (const t of l) { ctx.fillText(t, x + 10, yy); yy += 12; } }
+}
+function cycleChar(d) { const i = CHAR_KEYS.indexOf(charKey); charKey = CHAR_KEYS[(i + d + CHAR_KEYS.length) % CHAR_KEYS.length]; store.set('nns-char', charKey); }
+cv.addEventListener('pointerdown', e => { if (state !== 'title') return; const r = charRects.find(q => dist(mouse.x, mouse.y, q.x, q.y) < 17); if (r) { charKey = r.k; store.set('nns-char', charKey); } });
+
 function drawCommunity(x, y, w) {
   const done = tiersDone(), next = comm.tiers[done], prev = done ? comm.tiers[done - 1] : 0;
   const last = done ? TIERS[done - 1].items.map(unlockInfo).filter(Boolean) : [];
@@ -6371,7 +6469,7 @@ function drawCommunity(x, y, w) {
   last.forEach((it, i) => { // une icône par nouveauté ; son effet s'affiche au survol
     const ix = x + 22 + i * 40, iy = ly + 20;
     ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.arc(ix, iy, 15, 0, 7); ctx.fill();
-    ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(it.icon, ix, iy + 6); ctx.textAlign = 'left';
+    ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 6); ctx.textAlign = 'left';
     if (dist(mouse.x, mouse.y, ix, iy) < 17) hover = { it, ix, iy };
   });
   if (!hover && inputMode !== 'kb') hover = { it: last[Math.floor(time / 3) % last.length], ix: x + 22, iy: ly + 20 }; // à la manette : défile tout seul
@@ -6396,7 +6494,7 @@ function drawBoard(x, y, w, diff, n, highlight) {
     const yy = y + 54 + i * 18, me = highlight && s.id === highlight;
     if (me) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.fillRect(x + 4, yy - 13, w - 8, 17); }
     ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left';
-    ctx.fillText((i + 1) + '. ' + s.pseudo, x + 10, yy);
+    ctx.fillText((i + 1) + '. ' + ((CHARS[s.char] || CHARS.naru).icon) + ' ' + s.pseudo, x + 10, yy);
     ctx.textAlign = 'right'; ctx.fillText('+' + fmtRetard(s.retard) + '  🐱' + s.rescued, x + w - 10, yy);
   });
   ctx.textAlign = 'left';
@@ -6457,8 +6555,7 @@ function drawTitle() {
   P.x = W / 2 - 11; P.y = 230; P.facing = 1; P.anim = time; P.onGround = true; P.vx = 0; P.inv = 0; P.dashT = 0; P.freeze = 0;
   ctx.save(); ctx.translate(W / 2, 315); ctx.scale(2.4, 2.4); ctx.translate(-W / 2, -264); drawNaru(); ctx.restore();
   Object.assign(P, saveP);
-  drawCatHead(W / 2 - 150, 290, 18, '#f7a541'); drawCatHead(W / 2 + 150, 290, 18, '#b08968', { sleep: true });
-  ctx.font = '12px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; ctx.fillText('Kyubi', W / 2 - 150, 324); ctx.fillText('Biscuit', W / 2 + 150, 324);
+  drawCharPick();
   // choix de la difficulté
   ctx.font = 'bold 15px "Trebuchet MS"';
   const pills = DIFFS.map(d => ctx.measureText(d.name).width + 28), tot = pills.reduce((a, b) => a + b, 0) + 16 * (DIFFS.length - 1);
@@ -6482,6 +6579,7 @@ function drawTitle() {
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
   drawBoard(W - 262, 160, 250, D(), 5);
   drawCommunity(12, 160, 250);
+  drawCharCard(W - 262, 304, 250);
   drawVolumeWidget(14, 14);
 }
 
@@ -6498,7 +6596,9 @@ function loop(now) {
       diffIdx = (diffIdx + (hit('ArrowRight', 'KeyD') ? 1 : DIFFS.length - 1)) % DIFFS.length; store.set('nns-diff', diffIdx);
       if (!boards[D().key] || boards[D().key].status !== 'loading') fetchBoard(D().key);
     }
-    if (state === 'title' && hit('Enter', 'Space')) startGame();
+    if (state === 'title' && hit('KeyC', 'PageDown')) cycleChar(1);
+    if (state === 'title' && hit('PageUp')) cycleChar(-1);
+    if (state === 'title' && hit('Enter', 'Space')) { if (charOk(charKey)) startGame(); else chat('perso verrouillé : objectif commun !'); }
     else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; shake = 0; fetchBoard(D().key); fetchCommunity(); }
     else if (state === 'play' && hit('KeyP', 'Escape')) state = 'pause';
     else if (state === 'pause' && hit('KeyP', 'Escape')) state = 'play';

@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS scores (
   retard     INTEGER NOT NULL,
   time       INTEGER NOT NULL,
   rescued    INTEGER NOT NULL,
+  char       TEXT NOT NULL DEFAULT 'naru',
   date       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS scores_rank ON scores (difficulty, retard, time, date);
@@ -22,3 +23,5 @@ CREATE TABLE IF NOT EXISTS community (
   rescued INTEGER NOT NULL DEFAULT 0,
   runs    INTEGER NOT NULL DEFAULT 0
 );
+
+-- personnage joué (ajouté en déc. 2026). Sur une base existante : ALTER TABLE scores ADD COLUMN char TEXT NOT NULL DEFAULT 'naru';
