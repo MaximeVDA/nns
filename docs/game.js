@@ -852,16 +852,24 @@ function fetchBoard(key, attempt = 1) {
     })
     .finally(() => timer && clearTimeout(timer));
 }
-function submitScore() {
+// Un seul temps par joueur et par difficulté (déc. 2026) : le serveur reconnaît le joueur à son IP ou à ce jeton.
+// En fin de partie, le temps part tout seul avec le pseudo connu ; le pseudo n'est demandé que pour un record
+// d'un joueur que le serveur ne connaît pas encore. Un temps moins bon que son record n'est pas enregistré.
+const PID = store.get('nns-pid') || (() => { const id = Array.from({ length: 24 }, () => Math.floor(Math.random() * 36).toString(36)).join(''); store.set('nns-pid', id); return id; })();
+function submitScore(auto) {
   const name = entry.name.trim();
-  if (name.length < 2) { entry.err = 'Au moins 2 caractères'; return; }
-  store.set('nns-pseudo', name);
+  if (!auto && name.length < 2) { entry.err = 'Au moins 2 caractères'; return; }
   entry.sending = true; entry.err = null;
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pseudo: name, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued, char: P.char || 'naru', weapon: P.weapon, rar: P.rarity || 0, lvl: wpLevel(P.wpXp), potis: (P.perks || []).map(pc => pc.name) }) })
+    body: JSON.stringify({ pseudo: name.length >= 2 ? name : '', pid: PID, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued, char: P.char || 'naru', weapon: P.weapon, rar: P.rarity || 0, lvl: wpLevel(P.wpXp), potis: (P.perks || []).map(pc => pc.name) }) })
     .then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || 'Erreur ' + r.status))))
-    .then(j => { entry.active = false; entry.sending = false; entry.result = j; boards[D().key] = { status: 'ok', list: j.scores }; })
-    .catch(err => { entry.sending = false; entry.err = (typeof err === 'string' ? err : 'Serveur injoignable') + ' — Entrée pour réessayer'; });
+    .then(j => {
+      entry.sending = false;
+      if (j.needPseudo) { entry.active = true; entry.err = null; return; } // record d'un nouveau joueur : on demande son pseudo
+      if (j.pseudo) store.set('nns-pseudo', j.pseudo);
+      entry.active = false; entry.result = j; boards[D().key] = { status: 'ok', list: j.scores };
+    })
+    .catch(err => { entry.sending = false; entry.active = true; entry.err = (typeof err === 'string' ? err : 'Serveur injoignable') + ' — Entrée pour réessayer'; });
 }
 
 
@@ -1166,7 +1174,7 @@ function goRoom(dir) {
   cell = n; enterRoom(DIRS[dir][2]);
 }
 function nextFloor() {
-  if (floorIdx === levels.length - 1) { state = 'win'; sendRun(); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; fetchBoard(D().key); return; }
+  if (floorIdx === levels.length - 1) { state = 'win'; sendRun(); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: false, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; submitScore(true); return; }
   floorIdx++; startFloor();
 }
 
@@ -6549,13 +6557,19 @@ function drawWin() {
     if (entry.err) { ctx.fillStyle = '#ff6b6b'; ctx.fillText(entry.err, lx, 308); }
   } else {
     ctx.textAlign = 'left'; ctx.font = 'bold 16px "Trebuchet MS"';
-    if (entry && entry.result) { ctx.fillStyle = '#7bed9f'; ctx.fillText(`Enregistré ! Tu es ${entry.result.rank}${entry.result.rank === 1 ? 'er' : 'e'} sur ${entry.result.total}.`, lx, 214); }
+    const res = entry && entry.result, nth = r => `${r.rank}${r.rank === 1 ? 'er' : 'e'} sur ${r.total}`;
+    if (entry && entry.sending) { ctx.fillStyle = '#aaa'; ctx.fillText('Envoi du temps…', lx, 214); }
+    else if (res && res.improved === false) {
+      ctx.fillStyle = '#ffd93d'; ctx.fillText(`Pas mieux que ton record (+${fmtRetard(res.best.retard)}) :`, lx, 204);
+      ctx.fillText(`il reste au classement, ${nth(res)}.`, lx, 224);
+    }
+    else if (res) { ctx.fillStyle = '#7bed9f'; ctx.fillText(`${res.previous ? 'Nouveau record' : 'Enregistré'}${res.pseudo ? ', ' + res.pseudo : ''} ! Tu es ${nth(res)}.`, lx, 214); }
     else if (online === false) { ctx.fillStyle = '#aaa'; ctx.fillText('Classement indisponible : le jeu tourne hors ligne.', lx, 214); }
     else { ctx.fillStyle = '#aaa'; ctx.fillText('Temps non enregistré.', lx, 214); }
     ctx.font = 'bold 18px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
     ctx.fillText(K('ok') + ' : retour au menu', lx, 250);
   }
-  drawBoard(W / 2 + 40, 196, 290, D(), 10, entry && entry.result && entry.result.id);
+  drawBoard(W / 2 + 40, 196, 290, D(), 10, entry && entry.result && (entry.result.id || (entry.result.best && entry.result.best.id)));
 }
 
 function overlay(title, lines) {

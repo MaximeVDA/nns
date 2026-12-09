@@ -11,9 +11,13 @@ CREATE TABLE IF NOT EXISTS scores (
   rar        INTEGER,         -- sa rareté (0 commune … 3 légendaire)
   lvl        INTEGER,         -- son niveau
   potis      TEXT,            -- potichats secourus (tableau JSON de noms)
-  date       TEXT NOT NULL
+  date       TEXT NOT NULL,
+  who        TEXT,            -- joueur : IP hachée (jamais en clair) — un seul temps par joueur et par difficulté
+  pid        TEXT             -- joueur : jeton aléatoire gardé par son navigateur
 );
 CREATE INDEX IF NOT EXISTS scores_rank ON scores (difficulty, retard, time, date);
+CREATE INDEX IF NOT EXISTS scores_who ON scores (who);
+CREATE INDEX IF NOT EXISTS scores_pid ON scores (pid);
 
 -- Anti-spam : dernier envoi par IP (hachée, jamais stockée en clair)
 CREATE TABLE IF NOT EXISTS cooldown (
@@ -31,3 +35,6 @@ CREATE TABLE IF NOT EXISTS community (
 -- personnage joué (ajouté en déc. 2026). Sur une base existante : ALTER TABLE scores ADD COLUMN char TEXT NOT NULL DEFAULT 'naru';
 -- arme et potichats de la run (ajoutés le 09/12/2026). Sur une base existante :
 --   ALTER TABLE scores ADD COLUMN weapon TEXT; ALTER TABLE scores ADD COLUMN rar INTEGER; ALTER TABLE scores ADD COLUMN lvl INTEGER; ALTER TABLE scores ADD COLUMN potis TEXT;
+-- un seul temps par joueur (ajouté le 09/12/2026). Sur une base existante :
+--   ALTER TABLE scores ADD COLUMN who TEXT; ALTER TABLE scores ADD COLUMN pid TEXT;
+--   CREATE INDEX IF NOT EXISTS scores_who ON scores (who); CREATE INDEX IF NOT EXISTS scores_pid ON scores (pid);

@@ -2,7 +2,10 @@
 //  Narudjo Ninja Storm — classement des meilleurs temps (Cloudflare Worker)
 //  Reprise de l'ancien api/scores.php du NAS, mêmes règles.
 //  GET  /scores?difficulty=facile   -> { scores: [...] }
-//  POST /scores  {pseudo, difficulty, retard, time, rescued, char, weapon, rar, lvl, potis}
+//  POST /scores  {pseudo?, pid, difficulty, retard, time, rescued, char, weapon, rar, lvl, potis}
+//       Un seul temps par joueur et par difficulté (joueur = IP hachée ou jeton pid du navigateur) :
+//       -> { improved: false, best, rank }  pas mieux que son record, rien n'est enregistré
+//       -> { needPseudo: true }             record, mais pseudo inconnu : renvoyer avec pseudo
 //       weapon/rar/lvl : arme de fin de run ; potis : noms des potichats secourus (déc. 2026)
 //       -> { ok, id, rank, total, scores }
 //  GET  /community                -> { total, tiers: [seuils] }
@@ -98,8 +101,9 @@ export default {
     try { input = await req.json(); } catch { input = null; }
     if (!input || typeof input !== 'object') return json(req, { error: 'Requête invalide' }, 400);
 
-    const pseudo = String(input.pseudo ?? '').replace(/\s+/gu, ' ').trim();
-    if (!/^[\p{L}\p{N} _\-.]{2,16}$/u.test(pseudo)) return json(req, { error: 'Pseudo invalide (2 à 16 lettres, chiffres, espace, - _ .)' }, 400);
+    // pseudo facultatif : s'il manque, on reprend celui que le serveur connaît pour ce joueur
+    const pseudoIn = String(input.pseudo ?? '').replace(/\s+/gu, ' ').trim();
+    if (pseudoIn && !/^[\p{L}\p{N} _\-.]{2,16}$/u.test(pseudoIn)) return json(req, { error: 'Pseudo invalide (2 à 16 lettres, chiffres, espace, - _ .)' }, 400);
     const diff = String(input.difficulty ?? '');
     if (!DIFFS.includes(diff)) return json(req, { error: 'Difficulté inconnue' }, 400);
     const retard = int(input.retard, 1, 100000), time = int(input.time, 60, 100000), rescued = int(input.rescued, 0, 30);
@@ -111,32 +115,62 @@ export default {
     const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} '’\-.!]{1,32}$/u.test(n))
       ? JSON.stringify(input.potis) : null;
 
-    // --- anti-spam basique par IP ---
+    // --- qui joue ? IP hachée + jeton aléatoire gardé par le navigateur (déc. 2026) ---
+    // Un seul temps par joueur et par difficulté : on reconnaît le joueur à son IP OU à son jeton
+    // (le jeton suit le joueur si son IP change ; l'IP le suit s'il vide son navigateur).
+    // Les temps d'avant (ni IP ni jeton) sont rattachés au joueur par leur pseudo.
     const now = Math.floor(Date.now() / 1000);
-    const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + 'nns');
+    const salt = env.SALT || 'nns';
+    const ipRaw = req.headers.get('CF-Connecting-IP') || '';
+    const ip = await sha(ipRaw + 'nns');                    // anti-spam (table cooldown, vidée après une heure)
+    const who = ipRaw ? await sha(ipRaw + salt + 'joueur') : null; // identité du joueur, gardée avec ses temps
+    const pid = /^[a-z0-9]{16,40}$/.test(String(input.pid ?? '')) ? String(input.pid) : null;
+    const known = (who || pid) && await db.prepare('SELECT pseudo FROM scores WHERE who = ?1 OR pid = ?2 ORDER BY date DESC LIMIT 1').bind(who, pid).first('pseudo');
+    const pseudo = pseudoIn || known || '';
+    const mine = (await db.prepare(
+      `SELECT id, retard, time, date FROM scores WHERE difficulty = ?1 AND (who = ?2 OR pid = ?3 OR (who IS NULL AND pid IS NULL AND lower(pseudo) = lower(?4))) ${ORDER}`
+    ).bind(diff, who, pid, pseudo).all()).results;
+    const best = mine[0] || null;
+    const rankOf = (r, t, d) => db.prepare(
+      'SELECT COUNT(*) AS n FROM scores WHERE difficulty = ?1 AND (retard < ?2 OR (retard = ?2 AND (time < ?3 OR (time = ?3 AND date < ?4))))'
+    ).bind(diff, r, t, d).first('n');
+    const count = () => db.prepare('SELECT COUNT(*) AS n FROM scores WHERE difficulty = ?').bind(diff).first('n');
+
+    // pas mieux que son record : rien n'est enregistré (on fusionne juste ses anciens doublons)
+    if (best && (best.retard < retard || (best.retard === retard && best.time <= time))) {
+      await db.batch([
+        db.prepare('UPDATE scores SET who = COALESCE(who, ?2), pid = COALESCE(pid, ?3) WHERE id = ?1').bind(best.id, who, pid),
+        ...mine.slice(1).map(r => db.prepare('DELETE FROM scores WHERE id = ?').bind(r.id)),
+      ]);
+      return json(req, { ok: true, improved: false, pseudo: known || pseudo, best: { id: best.id, retard: best.retard, time: best.time },
+        rank: 1 + await rankOf(best.retard, best.time, best.date), total: await count(), scores: await top(db, diff) });
+    }
+    // nouveau record mais pseudo inconnu : le jeu le demande, puis renvoie le temps
+    if (!pseudo) return json(req, { ok: true, needPseudo: true });
+
+    // --- anti-spam basique par IP ---
     const last = await db.prepare('SELECT last FROM cooldown WHERE ip = ?').bind(ip).first('last');
     if (last && now - last < COOLDOWN) return json(req, { error: 'Doucement ! Réessaie dans quelques secondes.' }, 429);
 
-    // --- écriture ---
+    // --- écriture : le nouveau temps remplace les anciens du joueur ---
     const id = await sha(crypto.randomUUID());
     const date = new Date().toISOString();
     await db.batch([
       db.prepare('INSERT INTO cooldown (ip, last) VALUES (?, ?) ON CONFLICT(ip) DO UPDATE SET last = excluded.last').bind(ip, now),
       db.prepare('DELETE FROM cooldown WHERE last < ?').bind(now - 3600),   // ménage
-      db.prepare('INSERT INTO scores (id, pseudo, difficulty, retard, time, rescued, char, weapon, rar, lvl, potis, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, pseudo, diff, retard, time, rescued, char, weapon, rar, lvl, potis, date),
+      ...mine.map(r => db.prepare('DELETE FROM scores WHERE id = ?').bind(r.id)),
+      db.prepare('INSERT INTO scores (id, pseudo, difficulty, retard, time, rescued, char, weapon, rar, lvl, potis, date, who, pid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, pseudo, diff, retard, time, rescued, char, weapon, rar, lvl, potis, date, who, pid),
     ]);
 
     // rang du nouveau temps dans sa difficulté (calculé avant le ménage, comme avant)
-    const rank = 1 + await db.prepare(
-      'SELECT COUNT(*) AS n FROM scores WHERE difficulty = ?1 AND (retard < ?2 OR (retard = ?2 AND (time < ?3 OR (time = ?3 AND date < ?4))))'
-    ).bind(diff, retard, time, date).first('n');
-    const total = await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE difficulty = ?').bind(diff).first('n');
+    const rank = 1 + await rankOf(retard, time, date);
+    const total = await count();
 
     // on ne garde que les meilleurs temps de la difficulté
     await db.prepare(`DELETE FROM scores WHERE difficulty = ?1 AND id NOT IN (SELECT id FROM scores WHERE difficulty = ?1 ${ORDER} LIMIT ?2)`)
       .bind(diff, KEEP_PER_DIFF).run();
 
-    return json(req, { ok: true, id, rank, total, scores: await top(db, diff) });
+    return json(req, { ok: true, improved: true, previous: best && { retard: best.retard, time: best.time }, pseudo, id, rank, total, scores: await top(db, diff) });
   },
 };

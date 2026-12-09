@@ -38,6 +38,17 @@ npx wrangler deploy
 ```
 Les temps enregistrés avant n'ont pas ces informations : pas d'icône d'arme, et l'infobulle des potichats indique « détail non enregistré ».
 
+Un seul temps par joueur (09/12/2026) : chaque joueur n'a qu'une ligne par difficulté. Le joueur est reconnu à son IP (hachée avec le secret `SALT`, jamais en clair, colonne `who`) **ou** à un jeton aléatoire gardé par son navigateur (`nns-pid`, colonne `pid`). En fin de partie, le temps part tout seul avec le pseudo connu. Un temps moins bon que le record du joueur n'est pas enregistré, et un meilleur remplace l'ancien. Le pseudo n'est demandé qu'au premier record d'un joueur inconnu. Les temps d'avant (sans `who` ni `pid`) sont rattachés au joueur par leur pseudo à sa prochaine partie. Mise en ligne, **dans cet ordre** :
+```bash
+npx wrangler secret put SALT            # taper une longue phrase au hasard, à ne plus changer (sinon les joueurs ne sont plus reconnus par leur IP)
+npx wrangler d1 execute nns-scores --remote --command "ALTER TABLE scores ADD COLUMN who TEXT; ALTER TABLE scores ADD COLUMN pid TEXT; CREATE INDEX IF NOT EXISTS scores_who ON scores (who); CREATE INDEX IF NOT EXISTS scores_pid ON scores (pid)"
+npx wrangler deploy
+```
+puis pousser `docs/game.js`. Facultatif, pour nettoyer tout de suite les doublons d'avant (garde le meilleur temps de chaque pseudo par difficulté) :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "DELETE FROM scores WHERE id NOT IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY difficulty, lower(pseudo) ORDER BY retard, time, date) AS n FROM scores) WHERE n = 1)"
+```
+
 Voir les scores : tableau de bord Cloudflare → Storage & Databases → D1 → `nns-scores` → Console, ou
 ```bash
 npx wrangler d1 execute nns-scores --remote --command "SELECT * FROM scores ORDER BY difficulty, retard"
