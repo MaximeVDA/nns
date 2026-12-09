@@ -140,3 +140,24 @@ Parodies avec noms déformés et dessins faits maison.
 | Drone B-12 | Laser du drone vers le curseur | Naru esquive pendant que le drone tire |
 | Multi-outil | Laser de minage continu | Troll achevé au laser = 2 Narouuuz |
 | `!honteux` | Tir moyen qui marque | Troll marqué : +50 % de dégâts reçus, les tirs suivants vont vers lui |
+
+## Refonte des boss d'origine (09/12/2026)
+
+Chaque boss parodie son jeu avec une mécanique propre, et a maintenant 3 phases (2 en Facile), comme les boss des niveaux parodiques.
+
+| Boss | Parodie | Mécanique |
+|---|---|---|
+| Lolaptite | Modération Twitch | Phase 2 « mode abonnés » : elle ne prend des coups que si Naru tire depuis le cercle doré. Phase 3 : ban définitif |
+| Léviathan | Subnautica | Phase 2 : jauge d'oxygène, à remplir dans les cheminées de bulles. Phase 3 : son cri déplace les cheminées |
+| Julien | Rocket League | Les buts font très mal. Prolongations (buts ×1,5), puis mode démo |
+| La Bête | Alien : Isolation | Phase 2 : casiers. Caché dedans quand elle sort des conduits, elle ne te trouve pas (×1,5 dégâts). Phase 3 : elle ouvre parfois le casier |
+| Le Soleil | Outer Wilds | Phase 2 : Trou noir qui aspire (le Trou blanc te recrache). Phase 3 : abrite-toi sous la statue à chaque supernova, le Soleil s'use |
+| Zato | Supermarket Simulator | Phase 2 : caddies qui traversent le rayon. Phase 3 : liquidation, il jette de vraies pièces |
+| La Peintresse | Expédition 33 | Tour par tour : intouchable pendant SON tour (esquive), +25 % de dégâts pendant TON tour. Phase 3 : le Gommage efface le sol |
+| Le Démolisseur | 7 Days to Die | Phase 2 : lune de sang, la horde arrive par les bords. Dernière phase : la bombe de son torse |
+| Monsieur Pooorc | Stardew Valley | Protégé par son lard : il ne prend des coups que sonné, après une charge dans un mur (il faut l'esquiver). Phases = saisons |
+| La Faucheuse | Les Sims 4 | Phase 2 : la piscine sans échelle se remplit, reste sur les plateformes. Phase 3 : le four est en feu |
+| Le Pharaon | Tomb Raider | Scellé dans son sarcophage : allume tous les vases canopes (en les touchant) pour l'ouvrir quelques secondes. Pièges à fléchettes, éboulement |
+| Rex + Ptéro | ARK | Duo. Ptéro abattu en premier : le Rex enrage. Rex K.O. en premier : le ptéro vient le relever avec des baies, abats-le avant |
+
+Le Jungler (refait le même jour) garde sa mécanique. Pas de renvoi de projectile au dash (refusé).

@@ -818,7 +818,8 @@ const EDEF = {
   demolisseur: { hp: 145, w: 54, h: 60, coin: 0, boss: true, title: 'LE ZOMBIE DÉMOLISSEUR', sub: '« J\'ai peur. » — « Ok, je dégage. »' },
   faucheuse:   { hp: 125, w: 44, h: 60, coin: 0, boss: true, fly: true, title: 'LA FAUCHEUSE DES ZIMS', sub: 'Ton Zim est mort dans une piscine sans échelle.' },
   pharaon:     { hp: 135, w: 44, h: 62, coin: 0, boss: true, title: 'LE PHARAON MAUDIT', sub: '« incroyaaaaable. »' },
-  rex:         { hp: 145, w: 90, h: 56, coin: 0, boss: true, title: 'LE REX ALPHA', sub: '« C\'EST NUUUUL. »' },
+  rex:         { hp: 120, w: 90, h: 56, coin: 0, boss: true, title: 'LE REX ALPHA', sub: '« C\'EST NUUUUL. »', duoTitle: 'LE REX ALPHA ET SON PTÉRO', duoSub: '« C\'EST NUUUUL. » — « KRAAA. »' },
+  pteroAlpha:  { hp: 55, w: 54, h: 26, coin: 0, boss: true, fly: true, title: 'LE PTÉRO DE LA TRIBU', sub: '« KRAAA. »' },
   zato:        { hp: 128, w: 40, h: 56, coin: 0, boss: true, title: 'ZATO, LE MARCHAND', sub: '« Le client est roi. Le marchand est empereur. »' },
 };
 
@@ -1240,7 +1241,7 @@ function enterRoom(from) {
   }
   if (room.type === 'boss' && room.enemies.some(e => e.boss)) {
     const d = EDEF[LV().boss], sw = swapBoss(LV().boss);
-    showBanner(sw ? sw.title : d.title, sw ? sw.sub : d.sub, '#ff5c5c'); if (sw) talk(sw.lines);
+    showBanner(sw ? sw.title : d.duoTitle || d.title, sw ? sw.sub : d.duoSub || d.sub, '#ff5c5c'); if (sw) talk(sw.lines);
     chat(pick(['BOSS !!', 'oh non', 'on y croit', 'GL Naru', 'je sens le !honteux arriver']));
   } else if (firstVisit && room.type === 'treasure') chat(pick(['oh une salle au trésor', 'LOOT', 'ça brille là-dedans']));
   else if (firstVisit && room.type === 'cles') chat(pick(['une clé !', 'le serrurier est passé', 'va falloir trouver un coffre']));
@@ -2014,6 +2015,7 @@ function genRoom(type, F, c) {
     if (bk !== 'julien') { plat(8, 8, 5); plat(COLS - 13, 8, 5); }
     spawnEnemy(r, bk, W * 0.7 - EDEF[bk].w / 2, EDEF[bk].fly ? 120 : (ROWS - 1) * TILE - EDEF[bk].h);
     if (bk === 'julien') r.ball = { x: W / 2, y: 200, vx: 0, vy: 0, rad: 24, lastHit: null };
+    if (bk === 'rex') { spawnEnemy(r, 'pteroAlpha', W * 0.3, 110); r.enemies.forEach(e => { if (e.boss) e.duo = true; }); } // ARK : le Rex et son ptéro
   } else {
     plat(5, 14, 5); plat(COLS - 10, 14, 5); if (type !== 'naroue') plat(12, 11, 8);
     if (type === 'treasure') {
@@ -3205,6 +3207,8 @@ function fireShots(x, y, dx, dy) {
 // ---------- ennemis ----------
 function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (e.intangible) return;
+  if (e.immune) { if (fromPlayer && !quiet && Math.random() < 0.2) floatText(cx(e), e.y - 14, e.immune, '#dfe6e9', 11); return; } // boss protégé par sa mécanique
+  if (e.vulnK) dmg *= e.vulnK;
   if (e.elite && e.elite.key === 'blinde') dmg *= 0.5;
   if (e.armor) { dmg *= 0.35; if (Math.random() < 0.15) floatText(cx(e), e.y - 14, pick(['BLINDÉ', 'détruis les tours/tourelles !']), '#dfe6e9', 11); }
   if (e.type === 'leurreSus' && fromPlayer && !e.dead && !e.hitOnce) { e.hitOnce = true; leurreHit(e); }
@@ -3261,6 +3265,7 @@ function killEnemy(e) {
     if (Math.random() < 0.5) chat(pick(['il veut pas arrêter de mourir', 'IL SE RELÈVE', 'mais meurs !!']));
     return;
   }
+  if (e.duo) { const mate = room.enemies.find(o => o !== e && o.duo && !o.dead && !o.down); if (mate) { duoFall(e, mate); return; } } // duo de boss : l'autre tient encore
   e.dead = true; kills++;
   gainXp(e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1); // XP de l'arme tenue
   if (P.collecte !== undefined) addCollecte(1);
@@ -3437,7 +3442,7 @@ const BOSS_EXTRA = {
   ],
 };
 // le boss est-il entre deux attaques (prêt à en lancer une) ?
-const BOSS_READY = { julien: e => e.st === 'idle', leviathan: e => e.st === 'idle', xeno: e => e.st === 'prowl', soleil: () => true, peintresse: () => true, faucheuse: () => true };
+const BOSS_READY = { julien: e => e.st === 'idle', leviathan: e => e.st === 'idle', xeno: e => e.st === 'prowl', soleil: () => true, peintresse: e => e.turn === 'elle', faucheuse: () => true };
 function bossExtra(e) {
   const list = BOSS_EXTRA[e.type]; if (!list || !diffIdx || e.t > 0) return;
   if (!(BOSS_READY[e.type] || (b => b.st === 'idle'))(e)) return;
@@ -3948,6 +3953,7 @@ function updateEnemy(e, dt) {
     case 'faucheuse': bossFaucheuse(e, dt); break;
     case 'pharaon': bossPharaon(e, dt, F); break;
     case 'rex': bossRex(e, dt, F); break;
+    case 'pteroAlpha': bossPtero(e, dt); break;
     case 'zato': bossZato(e, dt, F); break;
     case 'lolap': bossLolaptite(e, dt, F); break;
     case 'leviathan': bossLeviathan(e, dt); break;
@@ -3974,6 +3980,7 @@ function updateEnemy(e, dt) {
     damagePlayer(e.boss ? 2 : 1, ex);
     if (P.thorns && was <= 0 && P.inv > 0) { hurtEnemy(e, 6, 0); e.slow = 2; floatText(ex, e.y - 16, '!honteux', '#e17055', 13); }
     if (e.type === 'julien' && was <= 0) { e.st = 'idle'; e.vx = -(Math.sign(cx(P) - ex) || 1) * 350; e.t = 1.2; }
+    if (e.type === 'pooorc' && e.st === 'charge' && was <= 0) { e.st = 'idle'; e.t = 1; e.vx = 0; e.say = 'GROUIK. Je t\'ai eu.'; e.sayLife = 1; pooorcGuard(e); } // touché : pas de mur, pas d'étourdissement
     const steal = e.type === 'arnaque' ? 2 : d.steal;
     if (steal && was <= 0 && P.inv > 0 && P.coins > 0) {
       const s = Math.min(P.coins, steal); P.coins -= s; e.stolen = (e.stolen || 0) + s; if (e.type === 'voleur') e.flee = 2;
@@ -3991,327 +3998,28 @@ function groundWaves(e, spd = 300) { for (const sd of [-1, 1]) ebullets.push({ x
 function beamAt(y, label, rgb, fill, txtCol, warn = 0.9) { room.hazards.push({ kind: 'beam', y: clamp(y, 60, H - 60), warn, active: 0.3, label, rgb, fill, txtCol }); }
 
 // --- Boss : la Bête de Sébastopoubelle ---
-function bossXeno(e, dt, F) {
-  const px = cx(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
-  if (rage && !e.raged) { e.raged = true; room.blackout = 3; room.blackoutTxt = '⚡✖  COUPURE DE COURANT'; e.say = 'SKREEEEE'; e.sayLife = 1.5; chat('PANIC PANIC PANIC', 'Valentin'); }
-  if (e.st === 'idle') e.st = 'prowl';
-  if (e.st === 'prowl') { // au sol : elle rôde, fouette de la queue ou bondit, puis repart dans les conduits
-    e.dir = Math.sign(px - ex) || 1; e.vx += (e.dir * (rage ? 200 : 150) - e.vx) * 3 * dt; moveBody(e, dt, F.grav);
-    e.prowlT = (e.prowlT || 0) + dt;
-    if (e.t <= 0) {
-      e.t = rage ? 0.9 : 1.3;
-      if (Math.abs(px - ex) < 200) { for (let k = -1; k <= 1; k++) { const a = Math.atan2(cy(P) - cy(e), px - ex) + k * 0.2; ebullets.push({ x: ex, y: cy(e), vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 6, kind: 'spine', life: 1.6, g: 0, rot: 0 }); } e.say = '*coup de queue*'; e.sayLife = 0.8; }
-      else { e.st = 'leap'; e.vy = -620; e.vx = clamp((px - ex) * 1.3, -460, 460); e.say = 'SKREEE !'; e.sayLife = 0.9; }
-    }
-    if (e.prowlT > (rage ? 4 : 5.5) && e.st === 'prowl') {
-      e.st = 'hide'; e.prowlT = 0; e.t = rage ? 1.8 : 2.4; e.intangible = true; burst(ex, cy(e), '#2d3436', 14, 200);
-      e.say = '…'; e.sayLife = 1; chat(pick(['elle est où ??', 'regarde le détecteur !', 'j\'ai peur']));
-      if (rage) { room.blackout = 2.2; room.blackoutTxt = '⚡✖  COUPURE DE COURANT'; }
-    }
-  } else if (e.st === 'leap') { moveBody(e, dt, F.grav); if (e.onGround) { e.st = 'prowl'; e.t = 0.8; shake = 8; groundWaves(e); } }
-  else if (e.st === 'hide') { // dans les conduits : seul le détecteur de mouvement la voit
-    e.x = clamp(e.x + clamp(px - ex, -1, 1) * 260 * dt, 40, W - 40 - e.w); e.y += (40 - e.y) * 4 * dt; e.vy = 0;
-    if (e.t <= 0) { e.st = 'drop'; e.intangible = false; e.vx = 0; e.vy = 200; e.say = 'SKREEEE !'; e.sayLife = 1; shake = 6; }
-  } else if (e.st === 'drop') { moveBody(e, dt, F.grav); if (e.onGround) { e.st = 'prowl'; e.t = 0.6; shake = 10; groundWaves(e); } }
-}
 
 // --- Boss : le Soleil d'Âtrebois (supernova toutes les « 22 minutes ») ---
-function bossSoleil(e, dt) {
-  const px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = e.hp < e.maxHp / 2;
-  e.prog = (e.prog || 0) + dt * (rage ? 5.5 : 4.2);
-  e.x = W / 2 - e.w / 2 + Math.sin(e.anim * 0.5) * 260; e.y = 55 + Math.sin(e.anim * 1.1) * 16;
-  if (e.t <= 0) {
-    const r = Math.random();
-    if (r < 0.4) { const n = rage ? 14 : 10; for (let k = 0; k < n; k++) { const a = k * Math.PI * 2 / n + e.anim; ebullets.push({ x: ex, y: ey, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 8, kind: 'flare', life: 4, g: 0, rot: 0 }); } e.say = 'Éruption solaire !'; e.sayLife = 1.2; e.t = rage ? 1.5 : 2; }
-    else if (r < 0.75) { for (let k = -1; k <= 1; k++) { const a = Math.atan2(py - ey, px - ex) + k * 0.22; ebullets.push({ x: ex, y: ey, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 9, kind: 'flare', life: 4, g: 0, rot: 0 }); } e.t = rage ? 1 : 1.4; }
-    else { if (aliveCount() < 4) { spawnEnemy(room, 'navette', ex - 60, ey + 50); spawnEnemy(room, 'navette', ex + 30, ey + 70); } e.say = 'Des navettes en approche !'; e.sayLife = 1.3; e.t = 2.2; chat('c\'est Naru qui pilote ?', 'Julien'); }
-  }
-  if (e.prog >= 100) { // supernova : la boucle recommence
-    e.prog = 0; shake = 10; e.say = 'SUPERNOVA !'; e.sayLife = 1.6; chat('la boucle recommence', 'Klorokin');
-    beamAt(py, 'S U P E R N O V A', '255,150,40', 'rgba(255,214,140,.95)', '#d35400', 1.2);
-    beamAt(py + (py > H / 2 ? -110 : 110), 'S U P E R N O V A', '255,150,40', 'rgba(255,214,140,.95)', '#d35400', 1.5);
-  }
-}
 
 // --- Boss : la Peintresse ---
-function bossPeintresse(e, dt) {
-  const px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = e.hp < e.maxHp / 2;
-  if (rage && !e.raged) { e.raged = true; e.say = 'Je peins… 32.'; e.sayLife = 2; chat('elle a changé le chiffre !!', 'cocoline99'); }
-  e.x = W / 2 - e.w / 2 + Math.sin(e.anim * 0.4) * 280; e.y = 45 + Math.sin(e.anim * 0.9) * 14;
-  if (e.t <= 0) {
-    const r = Math.random();
-    if (r < 0.35) { // le Gommage efface une ligne entière
-      beamAt(py, 'G O M M A G E', '240,230,255', 'rgba(25,12,35,.94)', '#f5e6c8');
-      if (rage) beamAt(py + (Math.random() < 0.5 ? -100 : 100), 'G O M M A G E', '240,230,255', 'rgba(25,12,35,.94)', '#f5e6c8', 1.2);
-      e.say = pick(['Gommage !', 'Effacé du tableau.']); e.sayLife = 1.2; e.t = rage ? 1.2 : 1.7;
-    } else if (r < 0.7) { // pluie de pétales
-      const n = rage ? 12 : 8;
-      for (let k = 0; k < n; k++) ebullets.push({ x: rand(50, W - 50), y: TILE + 8, vx: rand(-30, 30), vy: 30, r: 7, kind: 'petal', life: 4, g: 380, rot: 0, wait: 0.4 + k * 0.12 });
-      e.say = 'Pétales !'; e.sayLife = 1; e.t = rage ? 1.5 : 2;
-    } else {
-      if (aliveCount() < 4) for (const sx of [-1, 1]) spawnEnemy(room, 'nevron', clamp(ex + sx * 120, 60, W - 90), (ROWS - 1) * TILE - EDEF.nevron.h);
-      e.say = 'Mes Nevrons, à votre tour !'; e.sayLife = 1.4; e.t = 2.4;
-    }
-  }
-  e.dir = px > ex ? 1 : -1;
-}
 
 // --- Boss : le Zombie Démolisseur ---
-function bossDemolisseur(e, dt, F) {
-  const px = cx(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
-  if (rage && !e.raged) { e.raged = true; e.bomb = 3; e.say = 'BIP… BIP…'; e.sayLife = 2; chat('il a une bombe sur le torse ??', 'Foxyes'); }
-  if (rage) { // la bombe de son torse s'arme toutes les 5 s : il faut s'éloigner
-    e.bomb -= dt;
-    if (e.bomb <= 0) {
-      e.bomb = 5; burst(ex, cy(e), '#ff9f43', 40, 360, 6); shake = 14; rumble(300, 0.8);
-      if (dist(ex, cy(e), px, cy(P)) < 130) damagePlayer(2, ex);
-      floatText(ex, e.y - 20, 'BOUM', '#ff9f43', 20);
-    }
-  }
-  if (e.st === 'idle') {
-    e.dir = Math.sign(px - ex) || 1; e.vx += (e.dir * 60 - e.vx) * 3 * dt;
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.4) { e.st = 'tele'; e.t = 0.6; e.say = pick(['GRAAAAH', 'J\'AI PEUR ?! MOI ?!']); e.sayLife = 1.2; }
-      else if (r < 0.7) { e.st = 'air'; e.vy = -700; e.vx = clamp((px - ex) * 1.1, -360, 360); e.say = 'OK JE DÉGAGE… SUR TOI !'; e.sayLife = 1.2; }
-      else { if (aliveCount() < 5) for (const sx of [-1, 1]) spawnEnemy(room, 'zombie', clamp(ex + sx * 70, 60, W - 90), e.y + e.h - EDEF.zombie.h); e.say = 'LA HORDE !'; e.sayLife = 1.2; e.t = rage ? 1.4 : 2; }
-    }
-  } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.2; } }
-  else if (e.st === 'charge') { e.vx = e.dir * (rage ? 560 : 470); if (Math.random() < 0.5) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#8a7a5a', size: 6 }); }
-  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.6; } }
-  moveBody(e, dt, F.grav);
-  if (e.st === 'charge' && (e.hitWall || e.t <= 0)) {
-    e.st = 'stun'; e.t = 1; shake = 12; e.say = 'Aïe.'; e.sayLife = 0.8;
-    for (let k = 0; k < (rage ? 6 : 4); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
-  }
-  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = rage ? 0.8 : 1.1; shake = 10; groundWaves(e); }
-}
 
 // --- Boss : la Faucheuse des Zims ---
-function bossFaucheuse(e, dt) {
-  const px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = e.hp < e.maxHp / 2;
-  if (e.tx === undefined) { e.tx = e.x; e.ty = e.y; }
-  e.x += (e.tx - e.x) * 1.4 * dt; e.y += (e.ty - e.y) * 1.4 * dt + Math.sin(e.anim * 2.5) * 0.4;
-  if (e.t <= 0) {
-    const r = Math.random();
-    if (r < 0.4) { // faux lancées qui reviennent vers Naru
-      for (let k = 0; k < (rage ? 3 : 2); k++) { const a = Math.atan2(py - ey, px - ex) + (k - 0.5) * 0.8; ebullets.push({ x: ex, y: ey, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, r: 11, kind: 'scythe', life: 4.5, g: 0, rot: 0 }); }
-      e.say = pick(['Ton heure est venue.', 'Ding dong !']); e.sayLife = 1.2; e.t = rage ? 1.4 : 1.9;
-    } else if (r < 0.7) { // la piscine sans échelle
-      beamAt(py, 'P I S C I N E   S A N S   É C H E L L E', '0,140,255', 'rgba(40,150,255,.92)', '#fff');
-      e.say = 'On a retiré l\'échelle…'; e.sayLife = 1.3; e.t = rage ? 1.3 : 1.8;
-    } else {
-      if (aliveCount() < 5) for (let k = 0; k < 2; k++) spawnEnemy(room, 'fantomesim', clamp(ex + rand(-80, 80), 60, W - 90), clamp(ey + 40, 60, H - 120));
-      e.say = 'Relevez-vous, mes Zims !'; e.sayLife = 1.3; e.t = 2.2;
-    }
-    e.tx = rand(80, W - 140); e.ty = rand(60, 230);
-  }
-  e.dir = px > ex ? 1 : -1;
-}
 
 // --- Boss : le Pharaon maudit ---
-function bossPharaon(e, dt, F) {
-  const px = cx(P), py = cy(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
-  if (e.st === 'idle') {
-    const want = Math.abs(px - ex) < 160 ? -1 : Math.abs(px - ex) > 340 ? 1 : 0;
-    e.vx += ((Math.sign(px - ex) || 1) * want * 120 - e.vx) * 3 * dt;
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.28) { if (aliveCount('scarabee') < 8) for (let k = 0; k < 4; k++) spawnEnemy(room, 'scarabee', clamp(ex + rand(-40, 40), 40, W - 60), clamp(e.y + rand(-20, 20), 40, H - 80)); e.say = 'Mes scarabées !'; e.sayLife = 1.2; e.t = rage ? 1.6 : 2.2; }
-      else if (r < 0.55) { beamAt(py, 'M A L É D I C T I O N', '230,190,90', 'rgba(240,200,110,.95)', '#7a4a10'); if (rage) beamAt(py + (py > H / 2 ? -100 : 100), 'M A L É D I C T I O N', '230,190,90', 'rgba(240,200,110,.95)', '#7a4a10', 1.2); e.say = 'Malédiction !'; e.sayLife = 1.2; e.t = rage ? 1.2 : 1.7; }
-      else if (r < 0.8) { lob(e, rage ? 5 : 3, 'ankh', { r: 9 }); e.say = 'incroyaaaaable'; e.sayLife = 1.2; e.t = rage ? 1 : 1.4; }
-      else { // le rocher roule depuis le bord opposé
-        if (aliveCount('rocher') < 2) { const sd = px > W / 2 ? 1 : -1, rk = spawnEnemy(room, 'rocher', sd > 0 ? 46 : W - 80, (ROWS - 1) * TILE - EDEF.rocher.h - 2); rk.dir = sd; rk.vx = sd * 120; }
-        e.say = 'Attention au rocher !'; e.sayLife = 1.3; e.t = 2; chat('LE ROCHER', 'Saucisson Normand');
-      }
-    }
-  }
-  moveBody(e, dt, F.grav);
-  e.dir = Math.sign(px - ex) || 1;
-}
 
 // --- Boss : le Rex alpha ---
-function bossRex(e, dt, F) {
-  const px = cx(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
-  if (e.st === 'idle') {
-    e.vx *= 0.85; e.dir = Math.sign(px - ex) || 1;
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.4) { e.st = 'tele'; e.t = 0.6; e.say = 'RAAAAWR'; e.sayLife = 1.2; }
-      else if (r < 0.62) { // rugissement : onde qui fige de peur
-        room.hazards.push({ kind: 'onde', x: ex, y: cy(e), r: 10, max: 320, hit: false, col: '#ffd93d', txt: 'RAWR', slow: 1.4, icon: '😱', msg: 'Pétrifié de peur !' });
-        shake = 12; e.say = 'ROOOAAAR'; e.sayLife = 1.3; e.t = rage ? 1 : 1.4;
-      } else if (r < 0.85) { e.st = 'air'; e.vy = -680; e.vx = clamp((px - ex) * 1.1, -380, 380); e.say = 'C\'EST NUUUUL'; e.sayLife = 1.2; }
-      else { if (aliveCount() < 6) for (let k = 0; k < 3; k++) spawnEnemy(room, 'compy', clamp(ex + rand(-80, 80), 60, W - 90), (ROWS - 1) * TILE - EDEF.compy.h - 2); e.say = 'Kik kik ?'; e.sayLife = 1; e.t = 1.6; }
-    }
-  } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.3; } }
-  else if (e.st === 'charge') { e.vx = e.dir * (rage ? 640 : 540); if (Math.random() < 0.6) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#6d4c41', size: 6 }); }
-  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.6; } }
-  moveBody(e, dt, F.grav);
-  if (e.st === 'charge' && (e.hitWall || e.t <= 0)) {
-    e.st = 'stun'; e.t = 1.1; shake = 14; e.say = 'Aïe.'; e.sayLife = 0.8;
-    for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'rock', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
-  }
-  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = rage ? 0.7 : 1; shake = 12; groundWaves(e, 330); }
-}
 
 // --- Boss : Zato, le marchand ---
-function bossZato(e, dt, F) {
-  const px = cx(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
-  if (rage && !e.raged) {
-    e.raged = true; e.say = 'Bon. On passe aux prix pros.'; e.sayLife = 2; shake = 8;
-    for (const s of [-1, 1]) spawnEnemy(room, 'arnaque', clamp(ex + s * 60, 60, W - 90), e.y + e.h - EDEF.arnaque.h);
-    chat('il appelle ses fournisseurs KEKW', 'VinsGecko');
-  }
-  if (e.st === 'idle') {
-    // garde ses distances, comme avec un client qui négocie trop
-    const want = Math.abs(px - ex) < 220 ? -1 : Math.abs(px - ex) > 360 ? 1 : 0;
-    e.vx += ((Math.sign(px - ex) || 1) * want * 160 - e.vx) * 3 * dt;
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.32) { // étiquettes de prix en cloche
-        const n = rage ? 5 : 3;
-        for (let i = 0; i < n; i++) { const tt = 0.8 + i * 0.14; ebullets.push({ x: ex, y: e.y + 10, vx: (px - ex) / tt + rand(-70, 70), vy: -460 + rand(-60, 40), r: 10, kind: 'tag', txt: pick(['14 298 ¤', '20 ¤', '-0 %', 'PROMO', '+200 %']), life: 4, g: 900, rot: 0 }); }
-        e.say = pick(['Le Juste Prix !', 'Tout doit partir !', 'Prix d\'ami !']); e.sayLife = 1.3; e.t = rage ? 1 : 1.4;
-      } else if (r < 0.55) { // blague ratée : lente, mais elle te suit
-        for (let i = 0; i < (rage ? 2 : 1); i++) ebullets.push({ x: ex + i * 30, y: e.y - 10, vx: 0, vy: -40, r: 14, kind: 'joke', txt: deal(ZATO.fight), life: 5, g: 0, rot: 0 });
-        e.say = 'Tu la connais, celle-là ?'; e.sayLife = 1.3; e.t = rage ? 1.3 : 1.8;
-      } else if (r < 0.8) { // soldes : pluie de pièces
-        const n = rage ? 12 : 8;
-        for (let k = 0; k < n; k++) ebullets.push({ x: rand(50, W - 50), y: TILE + 8, vx: 0, vy: 40, r: 7, kind: 'coinrain', life: 4, g: 520, rot: 0, wait: 0.5 + k * 0.12 });
-        e.say = 'SOLDES ! Tout doit disparaître !'; e.sayLife = 1.5; e.t = rage ? 1.6 : 2.1;
-        chat('il jette ses pièces ??', 'Tonewa2020');
-      } else { // saut sur le client
-        e.st = 'air'; e.vy = -740; e.vx = clamp((px - ex) * 1.2, -420, 420); e.say = 'Satisfait ou… satisfait !'; e.sayLife = 1.2;
-      }
-    }
-  }
-  moveBody(e, dt, F.grav);
-  if (e.st === 'air' && e.onGround) {
-    e.st = 'idle'; e.t = rage ? 0.7 : 1.1; shake = 10;
-    for (const s of [-1, 1]) ebullets.push({ x: cx(e), y: e.y + e.h - 10, vx: s * 300, vy: 0, r: 10, kind: 'wave', life: 2.5, g: 0, rot: 0 });
-  }
-  e.dir = Math.sign(px - ex) || 1;
-}
 
 // --- Boss 1 : Lolaptite énervée ---
-function bossLolaptite(e, dt, F) {
-  const px = cx(P), ex = cx(e);
-  const rage = e.hp < e.maxHp / 2;
-  if (rage && !e.raged) { e.raged = true; e.say = 'MODE MODO ACTIVÉ'; e.sayLife = 2; chat('il l\'a énervée...', 'VinsGecko'); }
-  if (e.st === 'idle') {
-    e.vx *= 0.85;
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.4) { e.st = 'air'; e.vy = -760; e.vx = clamp((px - ex) * 1.2, -420, 420); e.say = pick(['Faut pas m\'énerver !', 'Tu vas voir !']); e.sayLife = 1.3; }
-      else if (r < 0.75) {
-        const n = rage ? 5 : 3;
-        for (let i = 0; i < n; i++) {
-          const tt = 0.9 + i * 0.12;
-          ebullets.push({ x: ex, y: e.y + 10, vx: (px - ex) / tt + rand(-60, 60), vy: -480 + rand(-60, 30), r: 10, kind: 'hammer', life: 4, g: 900, rot: 0 });
-        }
-        e.say = 'BAN HAMMER !'; e.sayLife = 1.2; e.st = 'idle'; e.t = rage ? 0.9 : 1.3;
-      } else {
-        room.hazards.push({ kind: 'beam', y: cy(P), warn: 0.8, active: 0.3 });
-        if (rage) room.hazards.push({ kind: 'beam', y: clamp(cy(P) + (Math.random() < .5 ? -90 : 90), 60, H - 60), warn: 1.1, active: 0.3 });
-        e.say = 'BAN !'; e.sayLife = 1.2; e.t = rage ? 1.1 : 1.5;
-      }
-    }
-  }
-  moveBody(e, dt, F.grav);
-  if (e.st === 'air' && e.onGround) {
-    e.st = 'idle'; e.t = rage ? 0.7 : 1.1; shake = 10;
-    for (const s of [-1, 1]) ebullets.push({ x: cx(e), y: e.y + e.h - 10, vx: s * 320, vy: 0, r: 10, kind: 'wave', life: 2.5, g: 0, rot: 0 });
-  }
-  e.dir = Math.sign(px - ex) || 1;
-}
 
 // --- Boss 2 : Léviathan ---
-function bossLeviathan(e, dt) {
-  const px = cx(P), py = cy(P);
-  const rage = e.hp < e.maxHp / 2;
-  if (e.st === 'idle') {
-    if (dist(e.x, e.y, e.tx, e.ty) < 40) { e.tx = rand(100, W - 100); e.ty = rand(80, H - 120); }
-    const a = Math.atan2(e.ty - e.y, e.tx - e.x);
-    e.vx += (Math.cos(a) * 170 - e.vx) * 2 * dt; e.vy += (Math.sin(a) * 170 - e.vy) * 2 * dt;
-    if (e.t <= 0) {
-      if (Math.random() < 0.5) { e.st = 'tele'; e.t = 0.7; e.say = 'GRRRBLUB'; e.sayLife = 1; }
-      else { const n = rage ? 7 : 5; for (let i = 0; i < n; i++) { const a2 = Math.atan2(py - e.y, px - e.x) + (i - (n - 1) / 2) * 0.22; ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a2) * 200, vy: Math.sin(a2) * 200, r: 8, kind: 'bubble', life: 4, g: -40, rot: 0 }); } e.t = rage ? 1.6 : 2.2; }
-    }
-  } else if (e.st === 'tele') {
-    e.vx *= 0.9; e.vy *= 0.9;
-    if (e.t <= 0) { const a = Math.atan2(py - e.y, px - e.x); e.vx = Math.cos(a) * (rage ? 600 : 500); e.vy = Math.sin(a) * (rage ? 600 : 500); e.st = 'charge'; e.t = 1; }
-  } else if (e.st === 'charge') {
-    if (e.t <= 0) { e.st = 'idle'; e.t = rand(1.2, 2); e.tx = rand(100, W - 100); e.ty = rand(80, H - 120); }
-  }
-  e.x = clamp(e.x + e.vx * dt, 40, W - 40); e.y = clamp(e.y + e.vy * dt, 40, H - 60);
-  let prev = { x: e.x, y: e.y };
-  for (const s of e.segs) {
-    const dd = dist(s.x, s.y, prev.x, prev.y);
-    if (dd > 22) { s.x = prev.x + (s.x - prev.x) / dd * 22; s.y = prev.y + (s.y - prev.y) / dd * 22; }
-    prev = s;
-  }
-  e.dir = e.vx >= 0 ? 1 : -1;
-}
 
 // --- Boss 3 : Julien en Rocket League ---
-function bossJulien(e, dt, F) {
-  const px = cx(P), ex = cx(e);
-  const rage = e.hp < e.maxHp / 2;
-  const ball = room.ball;
-  if (e.st === 'idle') {
-    e.dir = Math.sign(px - ex) || 1;
-    e.vx += e.dir * 500 * dt; e.vx = clamp(e.vx, -300, 300);
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.45) { e.st = 'boost'; e.t = 0.9; e.vx = e.dir * (rage ? 720 : 620); e.say = pick(['BOOST !', '1v1 fiston', '!honteux']); e.sayLife = 1.2; }
-      else if (r < 0.7 && e.onGround) { e.vy = -680; e.t = 1.2; e.say = 'Flip reset !'; e.sayLife = 1; }
-      else if (ball) { // tir vers la balle
-        const a = Math.atan2(ball.y - cy(e), ball.x - ex);
-        e.vx = Math.cos(a) * 600; e.st = 'boost'; e.t = 0.7; e.say = 'Je centre !'; e.sayLife = 1;
-      }
-      if (e.st === 'idle') e.t = rage ? 1 : 1.5;
-    }
-  } else if (e.st === 'boost') {
-    particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: cy(e), vx: -e.dir * 200, vy: rand(-30, 30), life: .3, max: .3, col: pick(['#ff9f1c', '#ffd93d', '#ff4757']), size: 7 });
-    if (e.t <= 0 || e.hitWall) { e.st = 'idle'; e.t = rage ? 0.8 : 1.2; if (e.hitWall) shake = 6; }
-  }
-  moveBody(e, dt, F.grav);
-  // collision voiture / balle
-  if (ball && dist(ball.x, ball.y, cx(e), cy(e)) < ball.rad + 34 && !(ball.carCd > 0)) {
-    const a = Math.atan2(cy(P) - ball.y, cx(P) - ball.x);
-    ball.vx = Math.cos(a) * 520 + e.vx * 0.3; ball.vy = -380; ball.lastHit = 'julien'; ball.carCd = 0.4;
-    floatText(ball.x, ball.y - 30, 'TOUCHE !', '#ff9f1c');
-  }
-}
 
 // --- Boss : Monsieur Pooorc ---
-function bossPooorc(e, dt, F) {
-  const px = cx(P), ex = cx(e), rage = e.hp < e.maxHp / 2;
-  if (e.st === 'idle') {
-    e.vx *= 0.85; e.dir = Math.sign(px - ex) || 1;
-    if (e.t <= 0) {
-      const r = Math.random();
-      if (r < 0.45) { e.st = 'tele'; e.t = 0.6; e.say = pick(['On m\'appelle MONSIEUR POOORC !', 'GROUIIIK !']); e.sayLife = 1.3; }
-      else if (r < 0.75) {
-        const n = rage ? 3 : 2;
-        for (let i = 0; i < n; i++) ebullets.push({ x: ex, y: e.y + e.h - 14, vx: e.dir * (200 + i * 80), vy: -250 - i * 90, r: 11, kind: 'cheese', life: 4, g: 900, rot: 0 });
-        e.say = 'Vous avez volé du fromage ?'; e.sayLife = 1.4; e.t = rage ? 1 : 1.4;
-      } else { e.st = 'air'; e.vy = -720; e.vx = clamp((px - ex) * 1.1, -380, 380); e.say = 'Pour 31 euros ?!'; e.sayLife = 1.2; }
-    }
-  } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.5; } }
-  else if (e.st === 'charge') { e.vx = e.dir * (rage ? 620 : 520); if (Math.random() < 0.6) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#a1887f', size: 6 }); }
-  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.6; } }
-  moveBody(e, dt, F.grav);
-  if (e.st === 'charge' && (e.hitWall || e.t <= 0)) {
-    e.st = 'stun'; e.t = 1; shake = 14; e.say = 'Aïe.'; e.sayLife = 0.8;
-    for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
-  }
-  if (e.st === 'air' && e.onGround) {
-    e.st = 'idle'; e.t = rage ? 0.7 : 1; shake = 10;
-    for (const sd of [-1, 1]) ebullets.push({ x: cx(e), y: e.y + e.h - 10, vx: sd * 300, vy: 0, r: 10, kind: 'wave', life: 2.5, g: 0, rot: 0 });
-  }
-}
 
 
 
@@ -4328,7 +4036,7 @@ function updateBall(dt) {
   if (spd > 220 && dist(b.x, b.y, cx(P), cy(P)) < b.rad + 14 && b.lastHit === 'julien') { damagePlayer(1, b.x); }
   const boss = room.enemies.find(e => e.type === 'julien');
   if (boss && b.lastHit === 'naru' && spd > 260 && dist(b.x, b.y, cx(boss), cy(boss)) < b.rad + 34) {
-    hurtEnemy(boss, Math.max(14, boss.maxHp * 0.08), 0); b.vx *= -0.6; b.vy = -400; b.lastHit = null; shake = 10;
+    hurtEnemy(boss, Math.max(14, boss.maxHp * 0.08) * (room.goalK || 1), 0); b.vx *= -0.6; b.vy = -400; b.lastHit = null; shake = 10;
     floatText(cx(boss), boss.y - 30, 'BUUUT !', '#ffd93d', 22); chat('QUEL BUT', 'Dubeys');
   }
 }
@@ -5026,7 +4734,7 @@ function drawEnemy(e) {
   if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) { ctx.globalAlpha = 0.75; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12; } // à travers le décor : on le voit quand même venir
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
-  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx }[e.type];
+  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx }[e.type];
   if (BFX) { ctx.save(); ctx.globalAlpha = 1; BFX(e); ctx.restore(); }
   if (e.type === 'jungler') { drawJunglerFx(e); if (e.hidden) { ctx.restore(); return; } } // caché dans un buisson : on ne voit que les feuilles qui bougent
   switch (e.type) {
@@ -5570,10 +5278,13 @@ function drawEnemy(e) {
       ctx.fillStyle = '#111'; ctx.fillRect(x - 7, e.y + 9, 5, 2); ctx.fillRect(x + 2, e.y + 9, 5, 2); ctx.fillStyle = '#1e3799'; ctx.fillRect(x - 2, e.y + 18, 4, 7);
       ctx.fillStyle = e.hp < e.maxHp / 2 ? '#ff4757' : '#ffd93d'; ctx.fillRect(x - 6, e.y + 9, 2, 2); ctx.fillRect(x + 4, e.y + 9, 2, 2);
       ctx.strokeStyle = '#f9ca24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x + e.dir * 22, e.y + 24, 4, 5, 0, 0, 7); ctx.moveTo(x + e.dir * 22, e.y + 29); ctx.lineTo(x + e.dir * 22, by - 6); ctx.stroke();
+      ctx.globalAlpha = 1; drawSarcophage(e);
       break;
     }
+    case 'pteroAlpha': drawPtero(e); break;
     case 'rex': {
       ctx.save(); ctx.translate(x, y); ctx.scale(e.dir, 1);
+      if (e.down) { ctx.globalAlpha = 1; ctx.translate(0, 8); ctx.scale(1, -0.8); } // K.O. : sur le dos
       if (e.st === 'tele') ctx.translate(rand(-2, 2), 0);
       ctx.fillStyle = '#5b7a3a'; ctx.beginPath(); ctx.ellipse(-8, 4, 32, 18, -0.1, 0, 7); ctx.fill();
       ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-60, -6); ctx.lineTo(-36, 12); ctx.fill();
@@ -5587,6 +5298,7 @@ function drawEnemy(e) {
       for (let k = 0; k < 5; k++) { ctx.fillStyle = '#3d5426'; ctx.fillRect(-26 + k * 9, -13, 4, 4); }
       ctx.restore();
       if (e.st === 'stun') { ctx.fillStyle = '#ffd93d'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) ctx.fillText('★', x + Math.cos(time * 6 + k * 2) * 26, e.y - 6 + Math.sin(time * 6 + k * 2) * 5); }
+      if (e.down) { ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('K.O. — se relève dans ' + Math.ceil(e.downT) + ' s', x, e.y - 14); }
       break;
     }
     case 'zato': {
@@ -6350,10 +6062,13 @@ function drawHUD() {
   drawMinimap();
   // barre boss
   if (bossRef) {
-    const bw = 500;
-    ctx.fillStyle = '#000'; ctx.fillRect(W / 2 - bw / 2 - 2, H - 26, bw + 4, 16);
-    ctx.fillStyle = '#d63031'; ctx.fillRect(W / 2 - bw / 2, H - 24, bw * bossRef.hp / bossRef.maxHp, 12);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText((swapBoss(bossRef.type) || EDEF[bossRef.type]).title, W / 2, H - 14);
+    const bs = room.enemies.filter(e => e.boss && !e.dead), n = bs.length, bw = n > 1 ? 300 : 500;
+    bs.forEach((b, i) => {
+      const x0 = W / 2 - (n * bw + (n - 1) * 20) / 2 + i * (bw + 20);
+      ctx.fillStyle = '#000'; ctx.fillRect(x0 - 2, H - 26, bw + 4, 16);
+      ctx.fillStyle = b.down ? '#636e72' : b.immune ? '#b2bec3' : '#d63031'; ctx.fillRect(x0, H - 24, bw * (b.down ? 0 : b.hp / b.maxHp), 12);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText((swapBoss(b.type) || EDEF[b.type]).title + (b.down ? ' — K.O.' : ''), x0 + bw / 2, H - 14);
+    });
   }
   // chat Twitch
   const cw = 250, chx = W - cw - 10, chy = 52;
@@ -7247,6 +6962,612 @@ function bossCreature(e, dt, F) {
   moveBody(e, dt, F.grav);
   if (wasAir && e.onGround && e.landWave) { e.landWave = false; groundWaves(e, 300); shake = 6; }
   if (e.t <= 0) { const g = GENES[pick(e.genes)]; g.act(e, F); if (e.st === 'walk') e.t = BCD(1.6); }
+}
+
+// ---------- BOSS D'ORIGINE REFAITS (déc. 2026) : chacun parodie son jeu, avec sa mécanique et ses phases ----------
+// e.immune : texte affiché quand on le touche pour rien (aucun dégât) ; e.vulnK : multiplicateur de dégâts subis.
+const bossTxt = (e, s, life = 1.2) => { e.say = s; e.sayLife = life; };
+const lastPh = () => (diffIdx === 0 ? 2 : 3);
+const onSurface = (x, y, rx = 55, ry = 40) => Math.abs(cx(P) - x) < rx && Math.abs(P.y + P.h - y) < ry; // Naru se tient à cet endroit
+// les surfaces de la salle de boss : [centre en cases, rangée du dessus] (plateformes basses, du milieu, hautes, puis le sol)
+const BOSS_SPOTS = [[7, 14], [25, 14], [16, 11], [10.5, 8], [21.5, 8], [3, 17], [29, 17], [12, 17], [20, 17]];
+const spotPx = s => ({ x: s[0] * TILE, y: s[1] * TILE });
+
+// === LOLAPTITE (le Narubar) : la modération Twitch ===
+// Phase 2 : chat en « mode abonnés uniquement » : elle ne prend des coups que si Naru tire depuis le cercle doré.
+// Phase 3 : ban définitif (marteaux en rafale, deux BAN d'affilée).
+function bossLolaptite(e, dt, F) {
+  const ph = bossPhase(e, ['Avertissement', 'Mode abonnés uniquement', 'Ban définitif']), px = cx(P), ex = cx(e), rage = ph >= 2;
+  e.raged = rage;
+  if (e.phaseNew && ph === 2) { e.subT = 0; bossTxt(e, 'Chat en mode abonnés uniquement.', 1.8); chat(pick(['je peux plus écrire ??', 'faut être abonné pour la taper KEKW', 'va dans le cercle doré !']), 'Valentin'); }
+  if (e.phaseNew && ph === 3) { e.sub = null; e.immune = null; bossTxt(e, 'BAN DÉFINITIF. Sans appel.', 1.8); chat('elle a sorti le vrai marteau', 'VinsGecko'); }
+  if (ph === 2 || (ph === 3 && diffIdx === 0)) {
+    if ((e.subT -= dt) <= 0 || !e.sub) { e.subT = BCD(6.5); e.sub = spotPx(pick(BOSS_SPOTS.filter(s => !e.sub || s[0] * TILE !== e.sub.x))); }
+    const inSub = onSurface(e.sub.x, e.sub.y, 58, 36);
+    e.immune = inSub ? null : 'RÉSERVÉ AUX ABONNÉS (cercle doré)';
+  }
+  if (e.st === 'idle') {
+    e.vx *= 0.85;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.4) { e.st = 'air'; e.vy = -760; e.vx = clamp((px - ex) * 1.2, -420, 420); bossTxt(e, pick(['Faut pas m\'énerver !', 'Tu vas voir !', 'Avertissement n°2 !']), 1.3); }
+      else if (r < 0.75) {
+        const n = ph >= 3 ? 6 : rage ? 4 : 3;
+        for (let i = 0; i < n; i++) { const tt = 0.9 + i * 0.12; ebullets.push({ x: ex, y: e.y + 10, vx: (px - ex) / tt + rand(-60, 60), vy: -480 + rand(-60, 30), r: 10, kind: 'hammer', life: 4, g: 900, rot: 0 }); }
+        bossTxt(e, 'BAN HAMMER !'); e.t = BCD(rage ? 1 : 1.3);
+      } else {
+        room.hazards.push({ kind: 'beam', y: cy(P), warn: 0.8, active: 0.3 });
+        if (rage) room.hazards.push({ kind: 'beam', y: clamp(cy(P) + (Math.random() < .5 ? -90 : 90), 60, H - 60), warn: 1.1, active: 0.3 });
+        if (ph >= 3) room.hazards.push({ kind: 'beam', y: cy(P), warn: 1.5, active: 0.3 }); // le même, une seconde fois : ne reste pas sur place
+        bossTxt(e, ph >= 3 ? 'BAN. BAN. BAN.' : 'BAN !'); e.t = BCD(rage ? 1.1 : 1.5);
+      }
+    }
+  }
+  moveBody(e, dt, F.grav);
+  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1.1); shake = 10; groundWaves(e, ph >= 3 ? 380 : 320); }
+  e.dir = Math.sign(px - ex) || 1;
+}
+function drawLolapFx(e) {
+  if (!e.sub || e.immune === undefined) return; // le cercle n'existe qu'en mode abonnés
+  const s = e.sub, inSub = !e.immune, a = 0.45 + 0.25 * Math.sin(time * 6);
+  ctx.fillStyle = inSub ? `rgba(255,217,61,${a + 0.2})` : `rgba(255,217,61,${a})`; ctx.beginPath(); ctx.ellipse(s.x, s.y - 3, 58, 9, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(s.x - 58, s.y - 3); ctx.lineTo(s.x - 58, s.y - 70); ctx.moveTo(s.x + 58, s.y - 3); ctx.lineTo(s.x + 58, s.y - 70); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ffd93d'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(inSub ? '★ ABONNÉ ★' : '★ ZONE ABONNÉS ★', s.x, s.y - 76);
+}
+
+// === LE LÉVIATHAN (Subnauticaca) : l'oxygène ===
+// Phase 2 : zone morte, l'oxygène baisse ; les cheminées de bulles le remplissent. Phase 3 : son cri te sonne et les cheminées bougent.
+function bossLeviathan(e, dt) {
+  const ph = bossPhase(e, ['Zone de sécurité', 'Zone morte : oxygène !', 'Le cri']), px = cx(P), py = cy(P), rage = ph >= 2;
+  if (ph >= 2 && !e.vents) { room.o2 = 100; e.vents = [5 * TILE, W - 6 * TILE]; bossTxt(e, 'GLOUBGLOUB (respire si tu peux)', 1.8); chat(pick(['OXYGÈNE !!', 'va aux bulles', 'PDA : « oxygène » KEKW']), 'Valentin'); }
+  if (ph >= 2) {
+    const inVent = e.vents.some(v => Math.abs(px - v) < 36);
+    room.o2 = clamp(room.o2 + (inVent ? 45 : -100 / (diffIdx === 0 ? 20 : 15)) * dt, 0, 100);
+    if (room.o2 <= 0 && (P.o2Cd = (P.o2Cd || 0) - dt) <= 0) { P.o2Cd = 1.4; damagePlayer(1); floatText(px, P.y - 30, 'PLUS D\'OXYGÈNE', '#74b9ff', 14); }
+  }
+  if (ph >= 3 && (e.cryT = (e.cryT ?? 3) - dt) <= 0) {
+    e.cryT = BCD(8); bossWave(e, 'GRRRBLUB', '#00cec9', 1.4, '😱', 'Le cri du Léviathan !', 340); shake = 10;
+    e.vents = [rand(3, 12) * TILE, rand(19, 28) * TILE]; floatText(W / 2, 80, 'Les cheminées se déplacent', '#81ecec', 13);
+  }
+  if (e.st === 'idle') {
+    if (dist(e.x, e.y, e.tx, e.ty) < 40) { e.tx = rand(100, W - 100); e.ty = rand(80, H - 120); }
+    const a = Math.atan2(e.ty - e.y, e.tx - e.x);
+    e.vx += (Math.cos(a) * 170 - e.vx) * 2 * dt; e.vy += (Math.sin(a) * 170 - e.vy) * 2 * dt;
+    if (e.t <= 0) {
+      if (Math.random() < 0.5) { e.st = 'tele'; e.t = 0.7; bossTxt(e, 'GRRRBLUB', 1); }
+      else { const n = rage ? 7 : 5; for (let i = 0; i < n; i++) { const a2 = Math.atan2(py - e.y, px - e.x) + (i - (n - 1) / 2) * 0.22; ebullets.push({ x: e.x, y: e.y, vx: Math.cos(a2) * 200, vy: Math.sin(a2) * 200, r: 7, kind: 'bubble', life: 4, g: -40, rot: 0 }); } bossTxt(e, 'Bloub bloub', 1); e.t = BCD(rage ? 1.6 : 2.2); }
+    }
+  } else if (e.st === 'tele') {
+    e.vx *= 0.9; e.vy *= 0.9;
+    if (e.t <= 0) { const a = Math.atan2(py - e.y, px - e.x), s = ph >= 3 ? 650 : rage ? 600 : 500; e.vx = Math.cos(a) * s; e.vy = Math.sin(a) * s; e.st = 'charge'; e.t = 1; }
+  } else if (e.st === 'charge') {
+    if (e.t <= 0) { e.st = 'idle'; e.t = BCD(rand(1.2, 2)); e.tx = rand(100, W - 100); e.ty = rand(80, H - 120); }
+  }
+  e.x = clamp(e.x + e.vx * dt, 40, W - 40); e.y = clamp(e.y + e.vy * dt, 40, H - 60);
+  let prev = { x: e.x, y: e.y };
+  for (const s of e.segs) { const dd = dist(s.x, s.y, prev.x, prev.y); if (dd > 22) { s.x = prev.x + (s.x - prev.x) / dd * 22; s.y = prev.y + (s.y - prev.y) / dd * 22; } prev = s; }
+  e.dir = e.vx >= 0 ? 1 : -1;
+}
+function drawLeviathanFx(e) {
+  if (!e.vents) return;
+  for (const v of e.vents) { // cheminée de bulles, du sol au plafond
+    ctx.fillStyle = 'rgba(160,230,255,.10)'; ctx.fillRect(v - 30, TILE, 60, FY - TILE);
+    ctx.strokeStyle = 'rgba(200,245,255,.75)'; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 9; k++) { const yy = FY - ((time * 90 + k * 53) % (FY - TILE)), xx = v + Math.sin(time * 3 + k) * 14; ctx.beginPath(); ctx.arc(xx, yy, 3 + (k % 3), 0, 7); ctx.stroke(); }
+    ctx.fillStyle = '#5a6a70'; ctx.fillRect(v - 16, FY - 8, 32, 8);
+  }
+  const o = room.o2 ?? 100, bx = cx(P) - 22, by = P.y - 20; // jauge d'oxygène au-dessus de Naru
+  ctx.fillStyle = '#000'; ctx.fillRect(bx - 1, by - 1, 46, 7); ctx.fillStyle = o < 30 ? (Math.sin(time * 16) > 0 ? '#ff4757' : '#74b9ff') : '#74b9ff'; ctx.fillRect(bx, by, 44 * o / 100, 5);
+  ctx.fillStyle = '#dff9fb'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('O₂', bx - 9, by + 5);
+}
+
+// === JULIEN (Croquette League) : le 1v1 ===
+// Tes BUTS lui font très mal. Phase 2 : prolongations (ballon gonflé, buts ×1,5). Phase 3 : mode démo (boosts supersoniques).
+function bossJulien(e, dt, F) {
+  const ph = bossPhase(e, ['Kickoff', 'Prolongations', 'Mode démo']), px = cx(P), ex = cx(e), rage = ph >= 2, ball = room.ball;
+  if (ph >= 2 && !room.goalK) { room.goalK = 1.5; if (ball) ball.rad = 30; bossTxt(e, 'Prolongations, fiston. But en or.', 1.8); chat('OVERTIME', 'Dubeys'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'Je te démo. Rien de perso.', 1.8); chat('il va te démo', 'Lolaptite'); }
+  if (e.st === 'idle') {
+    e.dir = Math.sign(px - ex) || 1;
+    e.vx += e.dir * 500 * dt; e.vx = clamp(e.vx, -300, 300);
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < (ph >= 3 ? 0.6 : 0.45)) { e.st = 'boost'; e.t = 0.9; e.vx = e.dir * (ph >= 3 ? 820 : rage ? 720 : 620); bossTxt(e, pick(ph >= 3 ? ['SUPERSONIQUE', 'DÉMO !', 'What a save! (non)'] : ['BOOST !', '1v1 fiston', '!honteux'])); }
+      else if (r < 0.75 && e.onGround) { e.vy = -680; e.t = 1.2; bossTxt(e, 'Flip reset !', 1); }
+      else if (ball) { const a = Math.atan2(ball.y - cy(e), ball.x - ex); e.vx = Math.cos(a) * 600; e.st = 'boost'; e.t = 0.7; bossTxt(e, 'Je centre !', 1); }
+      if (e.st === 'idle') e.t = BCD(rage ? 1 : 1.5);
+    }
+  } else if (e.st === 'boost') {
+    particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: cy(e), vx: -e.dir * 200, vy: rand(-30, 30), life: .3, max: .3, col: ph >= 3 ? pick(['#fff', '#74b9ff', '#a29bfe']) : pick(['#ff9f1c', '#ffd93d', '#ff4757']), size: 7 });
+    if (e.t <= 0 || e.hitWall) { e.st = 'idle'; e.t = BCD(rage ? 0.8 : 1.2); if (e.hitWall) shake = 6; }
+  }
+  moveBody(e, dt, F.grav);
+  if (ball && dist(ball.x, ball.y, cx(e), cy(e)) < ball.rad + 34 && !(ball.carCd > 0)) {
+    const a = Math.atan2(cy(P) - ball.y, cx(P) - ball.x);
+    ball.vx = Math.cos(a) * 520 + e.vx * 0.3; ball.vy = -380; ball.lastHit = 'julien'; ball.carCd = 0.4;
+    floatText(ball.x, ball.y - 30, 'TOUCHE !', '#ff9f1c');
+  }
+}
+
+// === LA BÊTE DE SÉBASTOPOUBELLE (Alien : Isolation) : les casiers ===
+// Phase 2 : des casiers. Caché dedans quand elle sort des conduits, elle ne te trouve pas et reste plantée, vulnérable.
+// Phase 3 : elle a appris… et ouvre parfois le casier.
+function xenoInLocker(e) { return !!(e.lockers && P.onGround && e.lockers.some(x => Math.abs(cx(P) - x) < 22 && P.y + P.h >= FY - 4)); }
+function bossXeno(e, dt, F) {
+  const ph = bossPhase(e, ['Le détecteur', 'Les casiers', 'Elle a appris']), px = cx(P), ex = cx(e), rage = ph >= 2;
+  if (ph >= 2 && !e.lockers) { e.lockers = [7 * TILE, W - 8 * TILE]; room.blackout = 3; room.blackoutTxt = '⚡✖  COUPURE DE COURANT'; bossTxt(e, 'SKREEEEE', 1.5); chat('CACHE-TOI DANS UN CASIER', 'Valentin'); floatText(W / 2, 90, 'Casier : cache-toi quand elle part dans les conduits', '#b2bec3', 13); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, '*renifle les casiers*', 1.6); chat('elle a compris le truc des casiers', 'VinsGecko'); }
+  if (e.st === 'idle') e.st = 'prowl';
+  if (e.st === 'prowl') {
+    e.dir = Math.sign(px - ex) || 1; e.vx += (e.dir * (rage ? 200 : 150) - e.vx) * 3 * dt; moveBody(e, dt, F.grav);
+    e.prowlT = (e.prowlT || 0) + dt;
+    if (e.t <= 0) {
+      e.t = BCD(rage ? 0.9 : 1.3);
+      if (Math.abs(px - ex) < 200) { for (let k = -1; k <= 1; k++) { const a = Math.atan2(cy(P) - cy(e), px - ex) + k * 0.2; ebullets.push({ x: ex, y: cy(e), vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 6, kind: 'spine', life: 1.6, g: 0, rot: 0 }); } bossTxt(e, '*coup de queue*', 0.8); }
+      else { e.st = 'leap'; e.vy = -620; e.vx = clamp((px - ex) * 1.3, -460, 460); bossTxt(e, 'SKREEE !', 0.9); }
+    }
+    if (e.prowlT > (rage ? 4 : 5.5) && e.st === 'prowl') {
+      e.st = 'hide'; e.prowlT = 0; e.t = rage ? 2.2 : 2.4; e.intangible = true; e.keepGhost = true; burst(ex, cy(e), '#2d3436', 14, 200);
+      bossTxt(e, '…', 1); chat(pick(['elle est où ??', 'regarde le détecteur !', 'j\'ai peur', 'LE CASIER']));
+      if (ph >= 2) { room.blackout = 2.2; room.blackoutTxt = '⚡✖  COUPURE DE COURANT'; }
+    }
+  } else if (e.st === 'leap') { moveBody(e, dt, F.grav); if (e.onGround) { e.st = 'prowl'; e.t = 0.8; shake = 8; groundWaves(e); } }
+  else if (e.st === 'hide') { // dans les conduits : seul le détecteur la voit ; si Naru est caché, elle cherche au hasard
+    const hidden = xenoInLocker(e), tx = hidden ? W / 2 + Math.sin(time * 1.3) * 300 : px;
+    e.x = clamp(e.x + clamp(tx - ex, -1, 1) * 260 * dt, 40, W - 40 - e.w); e.y += (40 - e.y) * 4 * dt; e.vy = 0;
+    if (e.t <= 0) {
+      const found = !hidden || (ph >= 3 && Math.random() < 0.35);
+      e.intangible = false; e.keepGhost = false; e.vx = 0; e.vy = 200; shake = 6;
+      if (found) { if (hidden) { e.x = clamp(px - e.w / 2, 40, W - 40 - e.w); bossTxt(e, 'Trouvé.', 1.2); floatText(px, P.y - 40, 'ELLE OUVRE LE CASIER', '#ff4757', 15); } else bossTxt(e, 'SKREEEE !', 1); e.st = 'drop'; }
+      else { // elle ne te trouve pas : elle tombe loin et reste plantée
+        e.x = clamp(px < W / 2 ? W - 160 : 120, 40, W - 40 - e.w); e.st = 'lost'; e.lostT = 2.8; e.vulnK = 1.5;
+        bossTxt(e, '…? *renifle*', 1.6); floatText(px, P.y - 40, 'Elle ne te trouve pas. Tape-la !', '#7bed9f', 14); chat(pick(['retiens ton souffle', 'elle t\'a pas vu', 'MAINTENANT TAPE']));
+      }
+    }
+  } else if (e.st === 'drop') { moveBody(e, dt, F.grav); if (e.onGround) { e.st = 'prowl'; e.t = 0.6; shake = 10; groundWaves(e); } }
+  else if (e.st === 'lost') {
+    e.vx = Math.sin(time * 2) * 40; e.dir = e.vx > 0 ? 1 : -1; moveBody(e, dt, F.grav); e.lostT -= dt;
+    if (e.lostT <= 0) { e.vulnK = null; e.st = 'prowl'; e.t = 0.5; bossTxt(e, 'SKREE ?!', 0.8); }
+  }
+}
+function drawXenoFx(e) {
+  if (!e.lockers) return;
+  const hid = xenoInLocker(e);
+  for (const x of e.lockers) {
+    ctx.fillStyle = '#4b5a52'; ctx.fillRect(x - 18, FY - 64, 36, 64); ctx.fillStyle = '#35403a'; for (let k = 0; k < 4; k++) ctx.fillRect(x - 11, FY - 54 + k * 6, 22, 2);
+    ctx.fillStyle = '#b2bec3'; ctx.fillRect(x + 10, FY - 34, 3, 8);
+    if (hid && Math.abs(cx(P) - x) < 22) { ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🤫', x, FY - 70); }
+  }
+}
+
+// === LE SOLEIL (Âtrebois) : la boucle ===
+// Phase 2 : le Trou noir de Sombronce t'aspire ; si tu tombes dedans, le Trou blanc te recrache ailleurs.
+// Phase 3 : à chaque supernova, abrite-toi sous la statue nomade ; la boucle recommence et le Soleil s'use.
+function bossSoleil(e, dt) {
+  const ph = bossPhase(e, ['La boucle des 22 minutes', 'Le Trou noir de Sombronce', 'Supernova : à l\'abri !']), px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = ph >= 2;
+  e.prog = (e.prog || 0) + dt * (rage ? 5.5 : 4.2);
+  e.x = W / 2 - e.w / 2 + Math.sin(e.anim * 0.5) * 260; e.y = 55 + Math.sin(e.anim * 1.1) * 16;
+  if (ph >= 2 && !e.hole) { e.hole = { x: W / 2, y: 255 }; bossTxt(e, 'Sombronce s\'effondre…', 1.8); chat('le trou noir ATTENTION', 'Klorokin'); }
+  if (e.phaseNew && ph === 3) { e.prog = Math.min(e.prog, 60); bossTxt(e, 'Les 22 minutes sont écoulées.', 1.8); }
+  if (e.hole) { // aspiration douce vers le Trou noir ; il avale aussi les tirs des deux camps
+    const h = e.hole, dx = h.x - px, d = Math.hypot(dx, h.y - py);
+    if (d < 330 && d > 2) pushPlayer(Math.sign(dx) * 120 * (1 - d / 330) * dt);
+    if (!P.onGround && d < 200) P.vy += (h.y - py) * 1.2 * dt;
+    for (const b of ebullets) if (dist(b.x, b.y, h.x, h.y) < 34) b.life = 0;
+    if (d < 26) { damagePlayer(1, h.x); P.x = pick([50, W - 80]); P.y = 70; P.vx = 0; P.vy = 0; floatText(cx(P), P.y + 10, 'TROU BLANC !', '#fff', 16); chat('recraché par le trou blanc KEKW'); }
+  }
+  if (e.novaFx > 0) e.novaFx -= dt;
+  if (e.t <= 0) {
+    const r = Math.random();
+    if (r < 0.4) { const n = rage ? 14 : 10; for (let k = 0; k < n; k++) { const a = k * Math.PI * 2 / n + e.anim; ebullets.push({ x: ex, y: ey, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 8, kind: 'flare', life: 4, g: 0, rot: 0 }); } bossTxt(e, 'Éruption solaire !', 1.2); e.t = BCD(rage ? 1.5 : 2); }
+    else if (r < 0.75) { for (let k = -1; k <= 1; k++) { const a = Math.atan2(py - ey, px - ex) + k * 0.22; ebullets.push({ x: ex, y: ey, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, r: 9, kind: 'flare', life: 4, g: 0, rot: 0 }); } bossTxt(e, 'Ça chauffe…', 1); e.t = BCD(rage ? 1.2 : 1.6); }
+    else { if (aliveCount() < 4) { spawnEnemy(room, 'navette', ex - 60, ey + 50); spawnEnemy(room, 'navette', ex + 30, ey + 70); } bossTxt(e, 'Des navettes en approche !', 1.3); e.t = BCD(2.2); chat('c\'est Naru qui pilote ? KEKW'); }
+  }
+  if (ph >= 3 && e.prog >= 78 && !e.statue) {
+    e.statue = spotPx(pick(BOSS_SPOTS)); floatText(e.statue.x, e.statue.y - 80, 'ABRITE-TOI SOUS LA STATUE !', '#81ecec', 14); chat(pick(['va sous la statue !!', 'LA STATUE', 'supernova incoming']));
+  }
+  if (e.prog >= 100) { // supernova : la boucle recommence
+    e.prog = 0; shake = 12; rumble(300, 0.8);
+    if (e.statue) {
+      e.novaFx = 0.7;
+      if (onSurface(e.statue.x, e.statue.y, 50, 70)) floatText(px, P.y - 30, 'La statue te protège', '#81ecec', 14); else damagePlayer(2, ex);
+      bossTxt(e, 'SUPERNOVA ! (la boucle recommence)', 1.8); e.statue = null;
+      hurtEnemy(e, e.maxHp * 0.06, 0, false, true); floatText(ex, ey + 50, 'Le Soleil s\'use : −6 %', '#ffd93d', 13);
+    } else {
+      bossTxt(e, 'SUPERNOVA !', 1.6); chat('la boucle recommence', 'Klorokin');
+      beamAt(py, 'S U P E R N O V A', '255,150,40', 'rgba(255,214,140,.95)', '#d35400', 1.2);
+      beamAt(py + (py > H / 2 ? -110 : 110), 'S U P E R N O V A', '255,150,40', 'rgba(255,214,140,.95)', '#d35400', 1.5);
+    }
+  }
+}
+function drawSoleilFx(e) {
+  if (e.hole) { const h = e.hole;
+    for (let k = 0; k < 3; k++) { ctx.strokeStyle = `rgba(162,155,254,${0.35 - k * 0.1})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h.x, h.y, 34 + k * 22 + Math.sin(time * 3 + k) * 4, time * 2 + k, time * 2 + k + 4.5); ctx.stroke(); }
+    ctx.fillStyle = '#000'; ctx.shadowColor = '#a29bfe'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(h.x, h.y, 22, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  if (e.statue) { const s = e.statue; // statue nomade : bulle protectrice
+    ctx.fillStyle = 'rgba(129,236,236,.18)'; ctx.beginPath(); ctx.arc(s.x, s.y - 10, 60, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#81ecec'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y - 10, 60 + Math.sin(time * 8) * 2, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#636e72'; ctx.fillRect(s.x - 8, s.y - 44, 16, 44); ctx.fillStyle = '#b2bec3'; ctx.beginPath(); ctx.arc(s.x, s.y - 50, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#81ecec'; ctx.beginPath(); ctx.arc(s.x, s.y - 50, 4, 0, 7); ctx.fill();
+  }
+  if (e.novaFx > 0) { ctx.fillStyle = `rgba(255,240,200,${e.novaFx})`; ctx.fillRect(0, 0, W, H); }
+}
+
+// === ZATO (le Supermarché) : Supermarket Simulator ===
+// Phase 2 : heure de pointe, les caddies traversent le rayon (saute !). Phase 3 : liquidation totale, il jette tout… même de vrais Narouuuz.
+function bossZato(e, dt, F) {
+  const ph = bossPhase(e, ['Mise en rayon', 'Heure de pointe', 'Liquidation totale']), px = cx(P), ex = cx(e), rage = ph >= 2;
+  if (!e.carts) e.carts = [];
+  if (ph >= 2 && !e.raged) { e.raged = true; bossTxt(e, 'Bon. On passe aux prix pros.', 2); shake = 8; for (const s of [-1, 1]) spawnEnemy(room, 'arnaque', clamp(ex + s * 60, 60, W - 90), e.y + e.h - EDEF.arnaque.h); chat('il appelle ses fournisseurs KEKW', 'VinsGecko'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'LIQUIDATION ! Tout doit disparaître !', 2); chat('PROMO PROMO PROMO', 'Tonewa2020'); }
+  for (const c of e.carts) { c.warn -= dt; if (c.warn <= 0) { c.x += c.dir * c.spd * dt; if (!c.hit && rectHitP(c.x - 28, FY - 30, 56, 30)) { c.hit = true; damagePlayer(1, c.x); floatText(cx(P), P.y - 30, 'CADDIE !', '#ff7b54', 13); } } }
+  e.carts = e.carts.filter(c => c.warn > 0 || (c.x > -100 && c.x < W + 100));
+  if (ph >= 2 && (e.rushT = (e.rushT ?? 2) - dt) <= 0) {
+    e.rushT = BCD(ph >= 3 ? 5 : 6.5); const n = Math.round((ph >= 3 ? 2 : 1) * BK());
+    for (let i = 0; i < n; i++) { const dir = Math.random() < 0.5 ? 1 : -1; e.carts.push({ dir, x: dir > 0 ? -60 : W + 60, spd: rand(520, 640), warn: 0.9 + i * 0.8 }); }
+    chat(pick(['les caddies !!', 'saute !', 'heure de pointe KEKW']));
+  }
+  if (e.st === 'idle') {
+    const want = Math.abs(px - ex) < 220 ? -1 : Math.abs(px - ex) > 360 ? 1 : 0;
+    e.vx += ((Math.sign(px - ex) || 1) * want * 160 - e.vx) * 3 * dt;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.32) { const n = rage ? 5 : 3;
+        for (let i = 0; i < n; i++) { const tt = 0.8 + i * 0.14; ebullets.push({ x: ex, y: e.y + 10, vx: (px - ex) / tt + rand(-70, 70), vy: -460 + rand(-60, 40), r: 10, kind: 'tag', txt: pick(['14 298 ¤', '20 ¤', '-0 %', 'PROMO', '+TVA']), life: 4, g: 900, rot: 0 }); }
+        bossTxt(e, pick(['Le Juste Prix !', 'Tout doit partir !', 'Prix d\'ami !']), 1.3); e.t = BCD(rage ? 1 : 1.4);
+      } else if (r < 0.55) {
+        for (let i = 0; i < (rage ? 2 : 1); i++) ebullets.push({ x: ex + i * 30, y: e.y - 10, vx: 0, vy: -40, r: 14, kind: 'joke', txt: deal(ZATO.fight), life: 5, g: 0, rot: 0 });
+        bossTxt(e, 'Tu la connais, celle-là ?', 1.3); e.t = BCD(rage ? 1.3 : 1.8);
+      } else if (r < 0.8) {
+        const n = rage ? 12 : 8;
+        for (let k = 0; k < n; k++) ebullets.push({ x: rand(50, W - 50), y: TILE + 8, vx: 0, vy: 40, r: 7, kind: 'coinrain', life: 4, g: 520, rot: 0, wait: 0.5 + k * 0.12 });
+        if (ph >= 3) for (let k = 0; k < 3; k++) room.pickups.push({ kind: 'coin', x: rand(80, W - 80), y: TILE + 20, vx: rand(-40, 40), vy: 0, w: 10, h: 10, t: 0 }); // liquidation : il y a de vraies pièces dans le tas
+        bossTxt(e, ph >= 3 ? 'Même la caisse ! Prenez tout !' : 'SOLDES ! Tout doit disparaître !', 1.5); e.t = BCD(rage ? 1.6 : 2.1);
+        chat(ph >= 3 ? 'ramasse les vraies pièces !!' : 'il jette ses pièces ??', 'Tonewa2020');
+      } else { e.st = 'air'; e.vy = -740; e.vx = clamp((px - ex) * 1.2, -420, 420); bossTxt(e, 'Satisfait ou… satisfait !'); }
+    }
+  }
+  moveBody(e, dt, F.grav);
+  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1.1); shake = 10; groundWaves(e, 300); }
+  e.dir = Math.sign(px - ex) || 1;
+}
+function drawZatoFx(e) {
+  for (const c of e.carts || []) {
+    if (c.warn > 0) { const x = c.dir > 0 ? 40 : W - 40; ctx.fillStyle = `rgba(255,123,84,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🛒', x, FY - 14); continue; }
+    ctx.save(); ctx.translate(c.x, FY); ctx.scale(c.dir, 1);
+    ctx.strokeStyle = '#c9ced4'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-26, -34); ctx.lineTo(-20, -10); ctx.lineTo(22, -10); ctx.lineTo(28, -30); ctx.closePath(); ctx.stroke();
+    for (let k = -14; k < 24; k += 8) { ctx.beginPath(); ctx.moveTo(k, -30); ctx.lineTo(k + 2, -11); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-26, -34); ctx.lineTo(-34, -40); ctx.stroke();
+    ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.arc(-14, -4, 4, 0, 7); ctx.arc(18, -4, 4, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
+
+// === LA PEINTRESSE (Expédition 33) : le tour par tour ===
+// Pendant TON TOUR, elle n'attaque pas et encaisse plus. Pendant SON TOUR, elle est intouchable : esquive.
+// Phase 2 : elle peint 32. Phase 3 : le Gommage efface le bas de la toile : monte sur les plateformes.
+function bossPeintresse(e, dt) {
+  const ph = bossPhase(e, ['Elle peint 33', 'Elle peint 32', 'Le Gommage']), px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = ph >= 2;
+  e.raged = rage;
+  if (!e.turn) { e.turn = 'naru'; e.turnT = 5; }
+  if (e.phaseNew && ph === 2) { bossTxt(e, 'Je peins… 32.', 2); chat('elle a changé le chiffre !!', 'cocoline99'); }
+  if (e.phaseNew && ph === 3) { e.gomT = 2; bossTxt(e, 'Le Gommage. Pour tout le monde.', 2); }
+  e.turnT -= dt;
+  if (e.turnT <= 0) {
+    e.turn = e.turn === 'naru' ? 'elle' : 'naru'; e.turnT = e.turn === 'naru' ? (diffIdx === 0 ? 5.5 : 4.5) : (diffIdx === 2 ? 4.5 : 4);
+    showBanner(e.turn === 'naru' ? '⚔ TON TOUR' : '🛡 SON TOUR : esquive !', '', e.turn === 'naru' ? '#7bed9f' : '#ff6b6b', 1.2, true, true);
+    if (e.turn === 'elle') e.t = 0.4;
+  }
+  e.immune = e.turn === 'elle' ? 'SON TOUR : esquive, ne tire pas !' : null; e.vulnK = e.turn === 'naru' ? 1.25 : null;
+  e.x = W / 2 - e.w / 2 + Math.sin(e.anim * 0.4) * 280; e.y = 45 + Math.sin(e.anim * 0.9) * 14;
+  if (e.gom) { // le bas de la toile s'efface
+    if (e.gom.warn > 0) e.gom.warn -= dt;
+    else { e.gom.on -= dt; if (P.y + P.h > FY - 46 && (P.gomCd = (P.gomCd || 0) - dt) <= 0) { P.gomCd = 0.8; damagePlayer(1); floatText(px, P.y - 30, 'GOMMÉ', '#f5e6c8', 14); } if (e.gom.on <= 0) e.gom = null; }
+  }
+  if (ph >= 3 && !e.gom && (e.gomT -= dt) <= 0) { e.gomT = BCD(10); e.gom = { warn: 1.6, on: 2.6 }; bossTxt(e, 'Gommage ! Montez !', 1.4); chat(pick(['MONTE', 'les plateformes !!', 'le sol s\'efface']), 'cocoline99'); }
+  if (e.turn === 'elle' && e.t <= 0) {
+    const r = Math.random();
+    if (r < 0.35) {
+      beamAt(py, 'G O M M A G E', '240,230,255', 'rgba(25,12,35,.94)', '#f5e6c8');
+      if (rage) beamAt(py + (Math.random() < 0.5 ? -100 : 100), 'G O M M A G E', '240,230,255', 'rgba(25,12,35,.94)', '#f5e6c8', 1.2);
+      bossTxt(e, pick(['Gommage !', 'Effacé du tableau.'])); e.t = BCD(rage ? 1 : 1.3);
+    } else if (r < 0.7) {
+      const n = rage ? 12 : 8;
+      for (let k = 0; k < n; k++) ebullets.push({ x: rand(50, W - 50), y: TILE + 8, vx: rand(-30, 30), vy: 30, r: 7, kind: 'petal', life: 4, g: 380, rot: 0, wait: 0.4 + k * 0.12 });
+      bossTxt(e, 'Pétales !', 1); e.t = BCD(rage ? 1.2 : 1.6);
+    } else {
+      if (aliveCount() < 4) for (const sx of [-1, 1]) spawnEnemy(room, 'nevron', clamp(ex + sx * 120, 60, W - 90), FY - EDEF.nevron.h);
+      bossTxt(e, 'Mes Nevrons, à votre tour !', 1.4); e.t = BCD(1.8);
+    }
+  }
+  e.dir = px > ex ? 1 : -1;
+}
+function drawPeintresseFx(e) {
+  if (e.turn) { const k = e.turn === 'naru'; ctx.fillStyle = k ? '#7bed9f' : '#ff6b6b'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(k ? '⚔ TON TOUR' : '🛡 SON TOUR', cx(e), e.y + e.h + 18);
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(cx(e) - 30, e.y + e.h + 22, 60, 4); ctx.fillStyle = k ? '#7bed9f' : '#ff6b6b'; ctx.fillRect(cx(e) - 30, e.y + e.h + 22, 60 * clamp(e.turnT / 5, 0, 1), 4); }
+  if (e.gom) { const on = e.gom.warn <= 0, a = on ? 0.9 : 0.25 + 0.25 * Math.sin(time * 18);
+    ctx.fillStyle = `rgba(245,230,200,${a})`; ctx.fillRect(TILE, FY - 46, W - 2 * TILE, 46);
+    ctx.fillStyle = on ? '#3d3046' : '#f5e6c8'; ctx.font = 'bold 14px Georgia, serif'; ctx.textAlign = 'center'; ctx.fillText(on ? 'G O M M A G E' : '⬆ MONTE ⬆', W / 2, FY - 18); }
+}
+
+// === LE ZOMBIE DÉMOLISSEUR (Jour 7) : la nuit de la Horde ===
+// Phase 2 : lune de sang, la horde arrive par les bords. Dernière phase : la bombe de son torse s'arme toutes les 5 s.
+function bossDemolisseur(e, dt, F) {
+  const ph = bossPhase(e, ['Jour 6', 'Lune de sang', 'Il a peur ? Non.']), px = cx(P), ex = cx(e), rage = ph >= 2;
+  if (ph >= 2 && !e.blood) { e.blood = true; bossTxt(e, 'LA HORDE ARRIVE', 1.8); chat('LUNE DE SANG', 'Foxyes'); }
+  if (ph >= lastPh() && !e.raged) { e.raged = true; e.bomb = 3; bossTxt(e, 'BIP… BIP…', 2); chat('il a une bombe sur le torse ??', 'Foxyes'); }
+  if (e.blood && (e.hordeT = (e.hordeT ?? 2) - dt) <= 0) { // la horde : des zombies par les bords
+    e.hordeT = BCD(4.5);
+    if (aliveCount('zombie') < 4) { const x = pick([40, W - 70]); const z = spawnEnemy(room, pick(['zombie', 'zombie', 'chienz']), x, FY - 34); if (z) z.dir = x < W / 2 ? 1 : -1; }
+  }
+  if (e.raged) {
+    e.bomb -= dt;
+    if (e.bomb <= 0) {
+      e.bomb = 5; burst(ex, cy(e), '#ff9f43', 40, 360, 6); shake = 14; rumble(300, 0.8);
+      if (dist(ex, cy(e), px, cy(P)) < 130) damagePlayer(2, ex);
+      for (const o of room.enemies) if (!o.boss && !o.dead && dist(cx(o), cy(o), ex, cy(e)) < 130) hurtEnemy(o, 99, 0, false, true); // la bombe fait aussi le ménage dans la horde
+      floatText(ex, e.y - 20, 'BOUM', '#ff9f43', 20);
+    }
+  }
+  if (e.st === 'idle') {
+    e.dir = Math.sign(px - ex) || 1; e.vx += (e.dir * 60 - e.vx) * 3 * dt;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.4) { e.st = 'tele'; e.t = 0.6; bossTxt(e, pick(['GRAAAAH', 'J\'AI PEUR ?! MOI ?!'])); }
+      else if (r < 0.7) { e.st = 'air'; e.vy = -700; e.vx = clamp((px - ex) * 1.1, -360, 360); bossTxt(e, 'OK JE DÉGAGE… SUR TOI !'); }
+      else { if (aliveCount() < 5) for (const sx of [-1, 1]) spawnEnemy(room, 'zombie', clamp(ex + sx * 70, 60, W - 90), e.y + e.h - EDEF.zombie.h); bossTxt(e, 'LA HORDE !'); e.t = BCD(rage ? 1.4 : 2); }
+    }
+  } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.2; } }
+  else if (e.st === 'charge') { e.vx = e.dir * (rage ? 560 : 470); if (Math.random() < 0.5) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#8a7a5a', size: 5 }); }
+  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.6; } }
+  moveBody(e, dt, F.grav);
+  if (e.st === 'charge' && (e.hitWall || e.t <= 0)) {
+    e.st = 'stun'; e.t = 1; shake = 12; bossTxt(e, 'Aïe.', 0.8);
+    for (let k = 0; k < (rage ? 6 : 4); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
+  }
+  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.8 : 1.1); shake = 10; groundWaves(e); }
+}
+function drawDemolisseurFx(e) {
+  if (!e.blood) return;
+  ctx.fillStyle = 'rgba(140,0,0,.16)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c0392b'; ctx.shadowColor = '#ff4757'; ctx.shadowBlur = 24; ctx.beginPath(); ctx.arc(W - 110, 85, 28, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+}
+
+// === MONSIEUR POOORC (Stardoux) : les saisons ===
+// Le lard le protège : il ne prend des coups que SONNÉ, après une charge dans un mur. Saute par-dessus quand il charge !
+// Les phases sont des saisons : Printemps, Été (les slimes de la ferme), Automne (il recharge aussitôt).
+function bossPooorc(e, dt, F) {
+  const ph = bossPhase(e, ['Printemps', 'Été', 'Automne']), px = cx(P), ex = cx(e), rage = ph >= 2;
+  if (!e.init) { e.init = true; floatText(ex, e.y - 40, 'Fais-le charger dans un mur !', '#ffd93d', 14); }
+  if (e.phaseNew && ph === 2) { bossTxt(e, 'C\'est l\'été. Les slimes sortent.', 1.8); chat('la saison des slimes', 'Valentin'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'L\'automne. Je ne m\'arrête plus.', 1.8); }
+  if (e.st === 'idle') {
+    e.vx *= 0.85; e.dir = Math.sign(px - ex) || 1;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.55) { e.st = 'tele'; e.t = 0.7; bossTxt(e, pick(['On m\'appelle MONSIEUR POOORC !', 'GROUIIIK !']), 1.3); }
+      else if (r < 0.8) {
+        const n = rage ? 3 : 2;
+        for (let i = 0; i < n; i++) ebullets.push({ x: ex, y: e.y + e.h - 14, vx: e.dir * (200 + i * 80), vy: -250 - i * 90, r: 11, kind: 'cheese', life: 4, g: 900, rot: 0 });
+        if (ph >= 3) bossRain('petal', Math.round(6 * BK()), { r: 7 }); // les feuilles mortes
+        bossTxt(e, 'Vous avez volé du fromage ?', 1.4); e.t = BCD(rage ? 1 : 1.4);
+      } else if (r < 0.9 && ph >= 2) { if (!bossSummon(e, 'slime', 2, 'Les slimes de la ferme !', 5)) bossRain('egg', 8, { r: 7 }); e.t = BCD(1.6); }
+      else { e.st = 'air'; e.vy = -720; e.vx = clamp((px - ex) * 1.1, -380, 380); bossTxt(e, 'Pour 31 euros ?!'); }
+    }
+  } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.5; } }
+  else if (e.st === 'charge') { e.vx = e.dir * (rage ? 620 : 520); if (Math.random() < 0.6) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#a1887f', size: 5 }); }
+  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { if (ph >= 3 && Math.random() < 0.5) { e.st = 'tele'; e.t = 0.6; e.dir = Math.sign(px - ex) || 1; bossTxt(e, 'ENCORE !', 0.8); } else { e.st = 'idle'; e.t = 0.8; } } }
+  moveBody(e, dt, F.grav);
+  if (e.st === 'charge' && e.hitWall) {
+    e.st = 'stun'; e.t = diffIdx === 0 ? 2.8 : 2.3; shake = 14; bossTxt(e, 'Aïe. *voit des étoiles*', 1.2);
+    floatText(cx(e), e.y - 30, 'SONNÉ : TAPE !', '#7bed9f', 15); chat(pick(['TAPE-LE', 'il s\'est pris la clôture', 'MAINTENANT']));
+    for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
+  } else if (e.st === 'charge' && e.t <= 0) { e.st = 'idle'; e.t = 0.8; }
+  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1); shake = 10; groundWaves(e, 300); }
+  pooorcGuard(e);
+}
+function pooorcGuard(e) { const st = e.st === 'stun'; e.immune = st ? null : 'GROUIK ! Le lard protège (fais-le charger dans un mur)'; e.vulnK = st ? 1.3 : null; }
+function drawPooorcFx(e) {
+  ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(['🌸', '☀️', '🍂'][(e.phase || 1) - 1], cx(e) + 34, e.y - 8);
+}
+
+// === LA FAUCHEUSE (les Zims 4) : la piscine sans échelle ===
+// Phase 2 : la salle se remplit comme une piscine sans échelle : reste sur les plateformes. Phase 3 : le four est en feu.
+function bossFaucheuse(e, dt) {
+  const ph = bossPhase(e, ['Ding dong', 'Piscine sans échelle', 'Le four est en feu']), px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = ph >= 2;
+  if (e.tx === undefined) { e.tx = e.x; e.ty = e.y; }
+  if (ph >= 2 && e.poolT === undefined) { e.poolT = 1.5; bossTxt(e, 'On a retiré l\'échelle…', 1.8); chat('PAS LA PISCINE', 'cocoline99'); }
+  if (e.phaseNew && ph === 3) { if (aliveCount() < 6) for (let k = 0; k < 2; k++) spawnEnemy(room, 'incendie', rand(80, W - 120), FY - EDEF.incendie.h); bossTxt(e, 'Qui a laissé le four allumé ?', 1.8); chat('LE FEU LE FEU', 'Valentin'); }
+  if (ph >= 2 && !e.pool && (e.poolT -= dt) <= 0) { e.pool = { warn: 1.6, on: 4.5 }; floatText(W / 2, FY - 70, 'L\'EAU MONTE : sur les plateformes !', '#74b9ff', 14); }
+  if (e.pool) {
+    if (e.pool.warn > 0) e.pool.warn -= dt;
+    else { e.pool.on -= dt; if (P.y + P.h > FY - 50 && (P.poolCd = (P.poolCd || 0) - dt) <= 0) { P.poolCd = 1.1; damagePlayer(1); floatText(px, P.y - 30, 'TON ZIM SE NOIE', '#74b9ff', 14); } if (e.pool.on <= 0) { e.pool = null; e.poolT = BCD(9); } }
+  }
+  e.x += (e.tx - e.x) * 1.4 * dt; e.y += (e.ty - e.y) * 1.4 * dt + Math.sin(e.anim * 2.5) * 0.4;
+  if (e.t <= 0) {
+    const r = Math.random();
+    if (r < 0.4) {
+      for (let k = 0; k < (rage ? 3 : 2); k++) { const a = Math.atan2(py - ey, px - ex) + (k - 0.5) * 0.8; ebullets.push({ x: ex, y: ey, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, r: 11, kind: 'scythe', life: 4.5, g: 0, rot: 0 }); }
+      bossTxt(e, pick(['Ton heure est venue.', 'Ding dong !'])); e.t = BCD(rage ? 1.4 : 1.9);
+    } else if (r < 0.7) {
+      if (ph >= 3) { bossRing(e, 'ember', Math.round(10 * BK()), 180, { r: 5 }); bossTxt(e, 'Ça sent le brûlé…', 1.2); }
+      else { beamAt(py, 'P I S C I N E   S A N S   É C H E L L E', '0,140,255', 'rgba(40,150,255,.92)', '#fff'); bossTxt(e, 'On a retiré l\'échelle…', 1.3); }
+      e.t = BCD(rage ? 1.3 : 1.8);
+    } else {
+      if (aliveCount() < 5) for (let k = 0; k < 2; k++) spawnEnemy(room, 'fantomesim', clamp(ex + rand(-80, 80), 60, W - 90), clamp(ey + 40, 60, H - 120));
+      bossTxt(e, 'Relevez-vous, mes Zims !', 1.3); e.t = BCD(2.2);
+    }
+    e.tx = rand(80, W - 140); e.ty = rand(60, 230);
+  }
+  e.dir = px > ex ? 1 : -1;
+}
+function drawFaucheuseFx(e) {
+  if (!e.pool) return;
+  const on = e.pool.warn <= 0, h = on ? Math.min(50, (4.5 - e.pool.on) * 120 + 10) : 6 + Math.sin(time * 10) * 3;
+  ctx.fillStyle = on ? 'rgba(40,150,255,.55)' : 'rgba(40,150,255,.3)'; ctx.fillRect(TILE, FY - h, W - 2 * TILE, h);
+  ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); for (let x = TILE; x < W - TILE; x += 20) ctx.lineTo(x, FY - h + Math.sin(time * 4 + x * 0.05) * 3); ctx.stroke();
+  if (on) { ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('PISCINE SANS ÉCHELLE', W / 2, FY - h + 18); }
+}
+
+// === LE PHARAON (Tomb Raideur) : les vases canopes ===
+// Il est scellé dans son sarcophage : rien ne le touche. Allume tous les vases (touche-les) pour l'ouvrir quelques secondes.
+// Phase 2 : des fléchettes sortent des murs. Phase 3 : éboulement, et chaque vase allumé réveille quelque chose.
+function pharaonVases(e) {
+  const n = e.phase >= 2 ? 4 : 3;
+  e.vases = shuffle(BOSS_SPOTS.slice()).slice(0, n).map(s => Object.assign(spotPx(s), { lit: false }));
+}
+function bossPharaon(e, dt, F) {
+  const ph = bossPhase(e, ['Le sceau des canopes', 'Pièges à fléchettes', 'L\'éboulement']), px = cx(P), py = cy(P), ex = cx(e), rage = ph >= 2;
+  if (!e.vases) { pharaonVases(e); e.openT = 0; floatText(W / 2, 90, 'Allume les vases canopes pour ouvrir le sarcophage', '#ffd93d', 14); }
+  if (e.phaseNew) { bossTxt(e, ph === 2 ? 'Mes pièges ! Ils marchent encore !' : 'Que le tombeau s\'écroule !', 1.8); }
+  // les vases : on les allume en les touchant
+  if (e.openT <= 0) for (const v of e.vases) if (!v.lit && rectHitP(v.x - 22, v.y - 36, 44, 36)) {
+    v.lit = true; burst(v.x, v.y - 20, '#ffd93d', 12, 160, 3); floatText(v.x, v.y - 40, '🔥', '#ffd93d', 16);
+    if (ph >= 3) { if (Math.random() < 0.5) spawnEnemy(room, 'scarabee', v.x, v.y - 40); else ebullets.push({ x: v.x, y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0 }); }
+    if (e.vases.every(q => q.lit)) {
+      e.openT = [7, 6, 5][diffIdx] || 6; shake = 8; showBanner('LE SARCOPHAGE S\'OUVRE', 'Tape-le maintenant !', '#ffd93d', 1.6, true, true);
+      bossTxt(e, 'Mon sarcophage !! incroyaaaaable', 1.6); chat(pick(['IL EST OUVERT', 'tape tape tape', 'Lara serait fière']));
+    }
+  }
+  if (e.openT > 0) { e.openT -= dt; if (e.openT <= 0) { pharaonVases(e); bossTxt(e, 'Scellé. Encore.', 1.2); floatText(W / 2, 90, 'Les vases se sont rallumés… ailleurs', '#ffd93d', 13); } }
+  e.immune = e.openT > 0 ? null : 'SCELLÉ : allume les vases !'; e.vulnK = e.openT > 0 ? 1.2 : null;
+  // pièges à fléchettes : une rangée annoncée sort d'un mur
+  if (ph >= 2 && (e.trapT = (e.trapT ?? 2.5) - dt) <= 0) {
+    e.trapT = BCD(ph >= 3 ? 3.2 : 4); const ys = [FY - 16, 14 * TILE - 16, 11 * TILE - 16, 8 * TILE - 16], y = pick(ys), dir = Math.random() < 0.5 ? 1 : -1;
+    e.traps = (e.traps || []).concat({ y, dir, t: 0.9 });
+  }
+  for (const t of e.traps || []) { t.t -= dt; if (t.t <= 0 && !t.done) { t.done = true; for (let k = 0; k < 3; k++) ebullets.push({ x: t.dir > 0 ? 36 : W - 36, y: t.y + (k - 1) * 6, vx: t.dir * (380 + k * 40), vy: 0, r: 5, kind: 'dart', life: 3, g: 0, rot: 0 }); } }
+  e.traps = (e.traps || []).filter(t => !t.done);
+  if (e.st === 'idle') {
+    const want = Math.abs(px - ex) < 160 ? -1 : Math.abs(px - ex) > 340 ? 1 : 0;
+    e.vx += ((Math.sign(px - ex) || 1) * want * (e.openT > 0 ? 40 : 120) - e.vx) * 3 * dt;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.28) { if (aliveCount('scarabee') < 8) for (let k = 0; k < 4; k++) spawnEnemy(room, 'scarabee', clamp(ex + rand(-40, 40), 40, W - 60), clamp(e.y + rand(-20, 20), 40, H - 80)); bossTxt(e, 'Mes scarabées !'); e.t = BCD(2); }
+      else if (r < 0.55) { beamAt(py, 'M A L É D I C T I O N', '230,190,90', 'rgba(240,200,110,.95)', '#7a4a10'); if (rage) beamAt(py + (py > H / 2 ? -100 : 100), 'M A L É D I C T I O N', '230,190,90', 'rgba(240,200,110,.95)', '#7a4a10', 1.2); bossTxt(e, 'Malédiction !'); e.t = BCD(rage ? 1.3 : 1.7); }
+      else if (r < 0.8) { if (ph >= 3) bossRain('debris', Math.round(6 * BK())); else lob(e, rage ? 5 : 3, 'ankh', { r: 9 }); bossTxt(e, ph >= 3 ? 'Le plafond ! incroyaaaaable' : 'incroyaaaaable'); e.t = BCD(rage ? 1 : 1.4); }
+      else {
+        if (aliveCount('rocher') < 2) { const sd = px > W / 2 ? 1 : -1, rk = spawnEnemy(room, 'rocher', sd > 0 ? 46 : W - 80, FY - EDEF.rocher.h - 2); rk.dir = sd; rk.vx = sd * 120; }
+        bossTxt(e, 'Attention au rocher !', 1.3); e.t = BCD(2); chat('LE ROCHER', 'Saucisson Normand');
+      }
+    }
+  }
+  moveBody(e, dt, F.grav);
+  e.dir = Math.sign(px - ex) || 1;
+}
+function drawPharaonFx(e) {
+  for (const v of e.vases || []) { // vase canope : tête de chacal, flamme quand il est allumé
+    ctx.fillStyle = '#c8a86b'; ctx.beginPath(); ctx.moveTo(v.x - 10, v.y); ctx.quadraticCurveTo(v.x - 15, v.y - 16, v.x - 8, v.y - 24); ctx.lineTo(v.x + 8, v.y - 24); ctx.quadraticCurveTo(v.x + 15, v.y - 16, v.x + 10, v.y); ctx.fill();
+    ctx.fillStyle = '#1e3799'; ctx.fillRect(v.x - 9, v.y - 16, 18, 3);
+    ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.moveTo(v.x - 7, v.y - 24); ctx.lineTo(v.x - 5, v.y - 34); ctx.lineTo(v.x, v.y - 27); ctx.lineTo(v.x + 5, v.y - 34); ctx.lineTo(v.x + 7, v.y - 24); ctx.fill();
+    if (v.lit) { ctx.fillStyle = `rgba(255,${180 + Math.sin(time * 20) * 40},60,.95)`; ctx.beginPath(); ctx.ellipse(v.x, v.y - 42 + Math.sin(time * 14) * 2, 5, 9, 0, 0, 7); ctx.fill(); }
+    else if (e.openT <= 0) { ctx.strokeStyle = `rgba(255,217,61,${0.4 + 0.4 * Math.sin(time * 5)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(v.x, v.y - 18, 22, 0, 7); ctx.stroke(); }
+  }
+  for (const t of e.traps || []) { ctx.fillStyle = `rgba(255,71,87,${0.5 + 0.5 * Math.sin(time * 20)})`; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t.dir > 0 ? '⇢' : '⇠', t.dir > 0 ? 48 : W - 48, t.y + 6); }
+}
+function drawSarcophage(e) { // par-dessus le pharaon tant qu'il est scellé ; ouvert, le couvercle est posé à côté
+  const x = cx(e), top = e.y - 6, h = e.h + 6;
+  if (e.openT > 0) { ctx.save(); ctx.translate(x - e.dir * 40, e.y + e.h); ctx.rotate(-e.dir * 0.25); ctx.fillStyle = '#d4a017'; ctx.fillRect(-14, -h, 28, h); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('OUVERT ' + Math.ceil(e.openT), x, e.y - 14); return; }
+  ctx.fillStyle = '#d4a017'; ctx.beginPath(); ctx.roundRect(x - 21, top, 42, h, 12); ctx.fill();
+  ctx.fillStyle = '#1e3799'; for (let k = 0; k < 5; k++) ctx.fillRect(x - 17, top + 26 + k * 8, 34, 3);
+  ctx.fillStyle = '#f5d76e'; ctx.beginPath(); ctx.arc(x, top + 14, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(x - 6, top + 12, 4, 2); ctx.fillRect(x + 2, top + 12, 4, 2);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔒 ' + (e.vases || []).filter(v => v.lit).length + '/' + (e.vases || []).length, x, top - 6);
+}
+
+// === LE REX ALPHA ET SON PTÉRO (ARK) : un duo ===
+// Deux boss. Le ptéro tombe en premier : le Rex devient fou de rage. Le Rex tombe en premier : il est K.O. et le ptéro
+// vient lui donner des baies ; abats le ptéro avant qu'il ne le relève.
+function duoFall(e, mate) { // un des deux tombe alors que l'autre tient encore
+  if (e.type === 'rex') {
+    e.down = true; e.hp = 1; e.intangible = true; e.burnT = 0; e.vx = 0; e.st = 'down'; e.downT = [10, 9, 8][diffIdx] || 9; e.revives = (e.revives || 0) + 1;
+    showBanner('LE REX EST K.O.', 'Abats le ptéro avant qu\'il ne le relève avec ses baies !', '#ffd93d', 2.5, true, true); chat(pick(['le ptéro va le soigner !!', 'VISE LE PTÉRO', 'taux d\'apprivoisement : 0 %']));
+  } else {
+    e.dead = true; kills++; gainXp(10); burst(cx(e), cy(e), '#e17055', 30, 300, 5); shake = 12;
+    mate.alone = true; bossTxt(mate, 'MON PTÉRO… C\'EST NUUUUL !', 2); showBanner('LE PTÉRO EST TOMBÉ', 'Le Rex devient fou de rage.', '#ffd93d', 2.5, true, true); chat('il est vénère maintenant', 'Valentin');
+  }
+}
+function bossRex(e, dt, F) {
+  if (e.down) { // K.O. : il attend les baies du ptéro
+    e.vx = 0; moveBody(e, dt, F.grav); e.downT -= dt;
+    if (e.downT <= 0) {
+      e.down = false; e.intangible = false; e.hp = e.maxHp * (e.revives > 1 ? 0.2 : 0.35); e.st = 'idle'; e.t = 1; shake = 12;
+      bossTxt(e, 'RAAAAWR (merci les baies)', 1.6); showBanner('LE REX SE RELÈVE', '', '#ff5c5c', 1.6, true, true); groundWaves(e, 360);
+    }
+    return;
+  }
+  const ph = bossPhase(e, ['Le Rex alpha', 'La tribu', 'Taux d\'apprivoisement : 0 %']), px = cx(P), ex = cx(e), rage = ph >= 2, k = e.alone ? 1.3 : 1;
+  if (e.phaseNew && ph === 2) bossTxt(e, 'Ma tribu arrive. Kik kik.', 1.6);
+  if (e.st === 'idle') {
+    e.vx *= 0.85; e.dir = Math.sign(px - ex) || 1;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.4) { e.st = 'tele'; e.t = 0.6 / k; bossTxt(e, 'RAAAAWR'); }
+      else if (r < 0.62) { room.hazards.push({ kind: 'onde', x: ex, y: cy(e), r: 10, max: 320, hit: false, col: '#ffd93d', txt: 'RAWR', slow: 1.4, icon: '😱', msg: 'Pétrifié de peur !' }); shake = 12; bossTxt(e, 'ROOOAAAR', 1.3); e.t = BCD(rage ? 1 : 1.4) / k; }
+      else if (r < 0.85) { e.st = 'air'; e.vy = -680; e.vx = clamp((px - ex) * 1.1, -380, 380); bossTxt(e, 'C\'EST NUUUUL'); }
+      else { if (aliveCount() < 6) for (let i = 0; i < (ph >= 2 ? 3 : 2); i++) spawnEnemy(room, ph >= 2 && i === 0 ? 'raptor' : 'compy', clamp(ex + rand(-80, 80), 60, W - 90), FY - EDEF.compy.h - 2); bossTxt(e, 'Kik kik ?', 1); e.t = BCD(1.6); }
+    }
+  } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.3; } }
+  else if (e.st === 'charge') { e.vx = e.dir * (rage ? 640 : 540) * (e.alone ? 1.15 : 1); if (Math.random() < 0.6) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#6d4c41', size: 5 }); }
+  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.6; } }
+  moveBody(e, dt, F.grav);
+  if (e.st === 'charge' && (e.hitWall || e.t <= 0)) {
+    e.st = 'stun'; e.t = 1.1; shake = 14; bossTxt(e, 'Aïe.', 0.8);
+    for (let i = 0; i < (rage ? 7 : 5); i++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'rock', life: 4, g: 700, rot: 0, wait: 0.4 + i * 0.15 });
+  }
+  if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1) / k; shake = 12; groundWaves(e, 330); }
+}
+function pteroRelease(e) { if (e.carry > 0 || e.st === 'carry') { e.carry = 0; P.vy = 120; bossTxt(e, 'Oups. KRAA.', 0.8); } }
+function bossPtero(e, dt) {
+  const ph = bossPhase(e, ['Le ptéro de la tribu', 'Livraison express', 'Il ne te lâche plus']), px = cx(P), py = cy(P);
+  if (!e.init) { e.init = true; e.st = 'fly'; e.t = 2.2; }
+  const rex = room.enemies.find(o => o.type === 'rex' && !o.dead);
+  e.vulnK = null;
+  if (rex && rex.down) { // il va donner des baies au Rex
+    if (e.st === 'carry') pteroRelease(e);
+    if (e.st !== 'heal') { e.st = 'heal'; bossTxt(e, 'KRAA ! (des baies !)', 1.2); }
+    const tx = cx(rex) + (cx(rex) < W / 2 ? 70 : -70), ty = FY - e.h / 2 - 4;
+    phaseToward(e, tx, ty, 280, dt); e.vulnK = 1.4;
+    if (dist(cx(e), cy(e), tx, ty) < 30 && Math.random() < dt * 2.5) floatText(cx(e), e.y - 10, '🫐', '#a29bfe', 14, 0.7);
+    return;
+  }
+  if (e.st === 'heal') { e.st = 'fly'; e.t = 1.2; }
+  switch (e.st) {
+    case 'fly': {
+      const tx = clamp(px + Math.sin(e.anim * 0.7) * 200, 60, W - 60), ty = 110 + Math.sin(e.anim * 1.3) * 20;
+      e.x += clamp(tx - cx(e), -1, 1) * 190 * dt; e.y += clamp(ty - cy(e), -1, 1) * 120 * dt; e.dir = px > cx(e) ? 1 : -1;
+      if (e.t <= 0) {
+        const r = Math.random();
+        if (r < (ph >= 2 ? 0.45 : 0.35)) { e.st = 'aim'; e.t = 0.75; bossTxt(e, 'KRAAA !', 0.8); }
+        else if (r < 0.75) { const n = Math.round((ph >= 2 ? 4 : 3) * BK()); for (let i = 0; i < n; i++) ebullets.push({ x: cx(e) + (i - (n - 1) / 2) * 28, y: e.y + e.h, vx: 0, vy: 80, r: 8, kind: 'rock', life: 3, g: 800, rot: 0 }); bossTxt(e, 'Livraison de cailloux', 1); e.t = BCD(1.7); }
+        else { bossFan(e, 'dart', Math.round(3 * BK()), 330); bossTxt(e, 'Plumes !', 0.8); e.t = BCD(1.5); }
+      }
+      break;
+    }
+    case 'aim': if (e.t <= 0) { const a = Math.atan2(py - cy(e), px - cx(e)); e.vx = Math.cos(a) * 520; e.vy = Math.sin(a) * 520; e.st = 'dive'; e.t = 0.9; } break;
+    case 'dive':
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      if (overlap(P, e) && !(P.inv > 0) && !(P.dashT > 0)) { damagePlayer(1, cx(e)); e.st = 'carry'; e.carry = ph >= 3 ? 1.3 : 0.9; e.vy = 0; bossTxt(e, 'Je t\'emmène !', 1); chat('il l\'emporte KEKW'); }
+      else if (e.t <= 0 || e.y > FY - e.h - 4) { e.st = 'fly'; e.t = BCD(1.4); }
+      break;
+    case 'carry': // il emporte Naru en l'air, puis le lâche
+      e.y -= 170 * dt; e.x += e.dir * 120 * dt; P.x = clamp(cx(e) - P.w / 2, 32, W - 32 - P.w); P.y = e.y + e.h; P.vx = 0; P.vy = 0; e.carry -= dt;
+      if (e.carry <= 0 || e.y < 70) { pteroRelease(e); e.st = 'fly'; e.t = BCD(1.2); }
+      break;
+  }
+  e.x = clamp(e.x, 32, W - 32 - e.w); e.y = clamp(e.y, 50, FY - e.h);
+}
+function drawPtero(e) {
+  const x = cx(e), y = cy(e), flap = Math.sin(time * (e.st === 'dive' ? 4 : 10)) * 12;
+  ctx.save(); ctx.translate(x, y); ctx.scale(e.dir, 1);
+  ctx.fillStyle = '#a0522d'; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-42, -8 - flap); ctx.lineTo(-30, 6); ctx.fill(); ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-2, -10 - flap); ctx.lineTo(30, -4 - flap * 0.6); ctx.lineTo(14, 6); ctx.fill();
+  ctx.fillStyle = '#8b4513'; ctx.beginPath(); ctx.ellipse(0, 2, 16, 8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c0392b'; ctx.fillRect(-8, -6, 12, 5); // la selle de la tribu
+  ctx.fillStyle = '#a0522d'; ctx.beginPath(); ctx.arc(18, -4, 7, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f9ca24'; ctx.beginPath(); ctx.moveTo(22, -6); ctx.lineTo(40, -2); ctx.lineTo(22, 0); ctx.fill();
+  ctx.fillStyle = '#8b4513'; ctx.beginPath(); ctx.moveTo(14, -8); ctx.lineTo(4, -18); ctx.lineTo(18, -10); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.fillRect(19, -7, 2, 2);
+  ctx.restore();
 }
 
 // ---------- LE POTICHAPON (déc. 2026) ----------
