@@ -31,6 +31,13 @@ npx wrangler deploy                     # affiche l'adresse https://nns-scores.<
 
 Modifier l'API : éditer `worker/src/index.js`, puis `npx wrangler deploy` (un push sur GitHub ne suffit pas : GitHub ne fait que garder le code).
 
+Arme et potichats de la run (09/12/2026) : le classement garde aussi l'arme de fin de run (`weapon`, `rar`, `lvl`) et les potichats secourus (`potis`, tableau JSON de noms), affichés au survol. Sur la base en ligne, ajouter les colonnes **avant** de déployer le Worker (sinon la lecture du classement échoue) :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "ALTER TABLE scores ADD COLUMN weapon TEXT; ALTER TABLE scores ADD COLUMN rar INTEGER; ALTER TABLE scores ADD COLUMN lvl INTEGER; ALTER TABLE scores ADD COLUMN potis TEXT"
+npx wrangler deploy
+```
+Les temps enregistrés avant n'ont pas ces informations : pas d'icône d'arme, et l'infobulle des potichats indique « détail non enregistré ».
+
 Voir les scores : tableau de bord Cloudflare → Storage & Databases → D1 → `nns-scores` → Console, ou
 ```bash
 npx wrangler d1 execute nns-scores --remote --command "SELECT * FROM scores ORDER BY difficulty, retard"

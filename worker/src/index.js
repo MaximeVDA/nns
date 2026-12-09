@@ -2,7 +2,8 @@
 //  Narudjo Ninja Storm — classement des meilleurs temps (Cloudflare Worker)
 //  Reprise de l'ancien api/scores.php du NAS, mêmes règles.
 //  GET  /scores?difficulty=facile   -> { scores: [...] }
-//  POST /scores  {pseudo, difficulty, retard, time, rescued, char}
+//  POST /scores  {pseudo, difficulty, retard, time, rescued, char, weapon, rar, lvl, potis}
+//       weapon/rar/lvl : arme de fin de run ; potis : noms des potichats secourus (déc. 2026)
 //       -> { ok, id, rank, total, scores }
 //  GET  /community                -> { total, tiers: [seuils] }
 //  POST /run   {rescued, difficulty, time}  -> { ok, total, tiers }
@@ -38,8 +39,9 @@ function json(req, body, status = 200) {
 }
 
 async function top(db, diff) {
-  const { results } = await db.prepare(`SELECT id, pseudo, retard, time, rescued, char, date FROM scores WHERE difficulty = ? ${ORDER} LIMIT ?`)
+  const { results } = await db.prepare(`SELECT id, pseudo, retard, time, rescued, char, weapon, rar, lvl, potis, date FROM scores WHERE difficulty = ? ${ORDER} LIMIT ?`)
     .bind(diff, TOP).all();
+  for (const r of results) { try { r.potis = r.potis ? JSON.parse(r.potis) : null; } catch { r.potis = null; } }
   return results;
 }
 
@@ -103,6 +105,11 @@ export default {
     const retard = int(input.retard, 1, 100000), time = int(input.time, 60, 100000), rescued = int(input.rescued, 0, 30);
     if (retard === null || time === null || rescued === null) return json(req, { error: 'Score invalide' }, 400);
     const char = CHARS.includes(String(input.char ?? '')) ? String(input.char) : 'naru';
+    // arme et potichats de la run : facultatifs, juste affichés (le jeu vérifie que l'arme et les potichats existent)
+    const weapon = /^[a-z0-9_]{1,24}$/i.test(String(input.weapon ?? '')) ? String(input.weapon) : null;
+    const rar = int(input.rar, 0, 3), lvl = int(input.lvl, 0, 9);
+    const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} '’\-.!]{1,32}$/u.test(n))
+      ? JSON.stringify(input.potis) : null;
 
     // --- anti-spam basique par IP ---
     const now = Math.floor(Date.now() / 1000);
@@ -116,8 +123,8 @@ export default {
     await db.batch([
       db.prepare('INSERT INTO cooldown (ip, last) VALUES (?, ?) ON CONFLICT(ip) DO UPDATE SET last = excluded.last').bind(ip, now),
       db.prepare('DELETE FROM cooldown WHERE last < ?').bind(now - 3600),   // ménage
-      db.prepare('INSERT INTO scores (id, pseudo, difficulty, retard, time, rescued, char, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(id, pseudo, diff, retard, time, rescued, char, date),
+      db.prepare('INSERT INTO scores (id, pseudo, difficulty, retard, time, rescued, char, weapon, rar, lvl, potis, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, pseudo, diff, retard, time, rescued, char, weapon, rar, lvl, potis, date),
     ]);
 
     // rang du nouveau temps dans sa difficulté (calculé avant le ménage, comme avant)

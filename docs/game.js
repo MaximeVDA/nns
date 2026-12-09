@@ -696,10 +696,10 @@ const famN = f => (P && P.perks ? P.perks.filter(pc => pc.fam === f).length : 0)
 const hasDuo = n => { const d = DUOS.find(q => q.name === n); return !!(d && P && P.perks && P.perks.some(q => q.name === d.a) && P.perks.some(q => q.name === d.b)); };
 const chaosK = () => (famN('chaos') >= 3 ? 1.5 : famN('chaos') >= 2 ? 1.25 : 1);
 const foeK = () => (P && P.foeSlowT > 0 ? 0.6 : 1) * (famN('temps') >= 2 ? 0.9 : 1); // vitesse du temps pour les trolls
-function synergyLines() { // familles et duos actifs, pour la pause
-  const out = [];
-  for (const [k, f] of Object.entries(FAMILIES)) { const n = famN(k); if (n >= 2 && f.b2) out.push(`${f.icon} ${f.name} ×${n} : ${n >= 3 && f.b3 ? f.b3 : f.b2}`); }
-  for (const d of DUOS) if (hasDuo(d.name)) out.push(`🤝 ${d.name} : ${d.desc}`);
+function synergyLines(pk = P && P.perks || []) { // familles et duos actifs, pour la pause (ou pour une run du classement)
+  const out = [], has = n => pk.some(q => q.name === n);
+  for (const [k, f] of Object.entries(FAMILIES)) { const n = pk.filter(pc => pc.fam === k).length; if (n >= 2 && f.b2) out.push(`${f.icon} ${f.name} ×${n} : ${n >= 3 && f.b3 ? f.b3 : f.b2}`); }
+  for (const d of DUOS) if (has(d.a) && has(d.b)) out.push(`🤝 ${d.name} : ${d.desc}`);
   return out;
 }
 const POTICHATS = [ // chacun change une mécanique ; fam = famille (2 ou 3 de la même famille = bonus), voir FAMILIES et DUOS
@@ -858,7 +858,7 @@ function submitScore() {
   store.set('nns-pseudo', name);
   entry.sending = true; entry.err = null;
   fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pseudo: name, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued, char: P.char || 'naru' }) })
+    body: JSON.stringify({ pseudo: name, difficulty: D().key, retard: Math.floor(retard), time: Math.round(runTime), rescued, char: P.char || 'naru', weapon: P.weapon, rar: P.rarity || 0, lvl: wpLevel(P.wpXp), potis: (P.perks || []).map(pc => pc.name) }) })
     .then(r => r.json().then(j => (r.ok ? j : Promise.reject(j.error || 'Erreur ' + r.status))))
     .then(j => { entry.active = false; entry.sending = false; entry.result = j; boards[D().key] = { status: 'ok', list: j.scores }; })
     .catch(err => { entry.sending = false; entry.err = (typeof err === 'string' ? err : 'Serveur injoignable') + ' — Entrée pour réessayer'; });
@@ -5693,6 +5693,12 @@ function drawZato(x, by, s, o = {}) {
   ctx.restore();
 }
 
+function drawWpDot(k, x, y, r) { // l'icône d'arme comme en jeu (rond de sa couleur), en petit
+  const inf = itemInfo(k); ctx.save();
+  ctx.fillStyle = inf.col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.font = Math.round(r * 1.25) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(inf.icon, x, y + 0.5);
+  ctx.restore();
+}
 function itemInfo(k) {
   if (k === 'gaspacho') return { name: 'Gaspacho d\'Acres', icon: '🍅', col: '#ff6b6b', kind: 'Soin' };
   if (k === 'calin') return { name: 'Câlin à emporter', icon: '🤗', col: '#ff9ff3', kind: 'Protection' };
@@ -6193,7 +6199,7 @@ function render() {
   cv.style.cursor = state === 'play' ? 'crosshair' : 'default';
   ctx.save();
   if (shake > 0 && state === 'play') ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5); // seulement en jeu (pas sur les menus)
-  if (state === 'title') { drawTitle(); ctx.restore(); return; }
+  if (state === 'title') { drawTitle(); drawBoardTip(); ctx.restore(); return; }
   ctx.translate(-Math.round(camX), 0);
   ctx.drawImage(room.bg, 0, 0);
   if (LV().water) { ctx.fillStyle = 'rgba(190,255,255,.25)'; for (let i = 0; i < 12; i++) { const x = camX + (i * 83 + time * 20) % W, y = H - ((time * 40 + i * 57) % H); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); } }
@@ -6245,7 +6251,7 @@ function render() {
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
   if (state === 'pause') { const pd = nearWeaponPedestal(); if (pd) drawCompare(pd); else drawBuild(); }
   if (state === 'dead') overlay('LE STREAM A COUPÉ', ['Batterie à 1%… puis 0%.', '', `Retard final : +${fmtRetard(retard)}  ·  ${rescued} potichats sauvés  ·  ${kills} trolls bannis`, `Étage atteint : ${LV().name}  ·  Mode ${D().name}`, '', 'Seules les parties terminées entrent au classement.', '', K('ok') + ' : retour au menu']);
-  if (state === 'win') drawWin();
+  if (state === 'win') { drawWin(); drawBoardTip(); }
 }
 
 // pause près d'une arme posée : on compare l'arme équipée et celle du piédestal
@@ -6349,7 +6355,7 @@ function drawBuild() {
 
 // ce qu'un palier débloque : icône, nom, effet (pour l'écran d'accueil)
 function unlockInfo([kind, key]) {
-  if (kind === 'weapon' && WEAPONS[key]) return { icon: WEAPONS[key].icon, name: WEAPONS[key].name, desc: WEAPONS[key].desc, what: 'Arme' };
+  if (kind === 'weapon' && WEAPONS[key]) return { icon: WEAPONS[key].icon, wp: key, name: WEAPONS[key].name, desc: WEAPONS[key].desc, what: 'Arme' };
   if (kind === 'level') { const l = LEVELS.find(q => q.key === key); if (l) return { icon: l.icon || '🗺️', name: l.name, desc: l.desc || 'Un nouveau niveau, avec son boss.', what: 'Niveau' }; }
   if (kind === 'poti') { const pc = POTICHATS.find(q => q.name === key); if (pc) return { icon: '🐱', name: pc.name, desc: pc.perk + ' : ' + pc.desc, what: 'Potichat' }; }
   if (kind === 'gold') return { icon: '👑', name: 'Bandeau doré', desc: 'La plaque du bandeau de tous les persos passe en or. Merci la commu !', what: 'Cosmétique' };
@@ -6378,12 +6384,13 @@ function drawCharPick() {
 }
 function drawCharCard(x, y, w) {
   const c = CHARS[charKey], wp = WEAPONS[c.weapon];
-  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', c.aff2 ? `Armes fétiches : ${wp.icon} ${wp.name} et ${WEAPONS[c.aff2.weapon].icon} ${WEAPONS[c.aff2.weapon].name}` : `Arme fétiche : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
-  ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
+  const favs = [c.weapon, ...(c.aff2 ? [c.aff2.weapon] : [])]; // armes fétiches : même icône qu'en jeu (rond de couleur)
+  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', favs.length > 1 ? 'Armes fétiches :' : 'Arme fétiche :'], ...favs.map(k => ['#dfe6e9', WEAPONS[k].name, k]), ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
+  ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t, k]) => [col, wrapText(t, w - (k ? 38 : 20)), k]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; drawCharMini(charKey, x + 19, y + 13, 18); ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.name, x + 33, y + 18); // tête miniature, puis le nom
   let yy = y + 32; ctx.font = '10px "Trebuchet MS"';
-  for (const [col, l] of wr) { ctx.fillStyle = col; for (const t of l) { ctx.fillText(t, x + 10, yy); yy += 12; } }
+  for (const [col, l, k] of wr) { if (k) drawWpDot(k, x + 22, yy - 3, 6); ctx.textAlign = 'left'; ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = col; for (const t of l) { ctx.fillText(t, x + (k ? 32 : 10), yy); yy += 12; } }
 }
 function cycleChar(d) { // ne passe que par les persos débloqués : les autres restent un mystère
   const ok = CHAR_KEYS.filter(charOk), i = Math.max(0, ok.indexOf(charKey));
@@ -6422,7 +6429,7 @@ function drawAchievements(x, y, w) {
     ctx.font = 'bold 9px "Trebuchet MS"'; ctx.fillStyle = '#888'; ctx.textAlign = 'left'; ctx.fillText(t + 1, gx, gy + 4);
     TIERS[t].items.map(unlockInfo).filter(Boolean).forEach((it, i) => {
       const ix = gx + (t >= 9 ? 22 : 18) + i * 16, iy = gy; // numéros à deux chiffres : un peu plus de place
-      if (it.char) drawCharMini(it.char, ix, iy, 14); else { ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5); } // un perso débloqué : sa tête
+      if (it.char) drawCharMini(it.char, ix, iy, 14); else if (it.wp) drawWpDot(it.wp, ix, iy, 7); else { ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5); } // un perso débloqué : sa tête
       all.push({ it, ix, iy }); if (dist(mouse.x, mouse.y, ix, iy) < 10) hover = { it, ix, iy };
     });
   }
@@ -6455,6 +6462,37 @@ function drawCharMini(k, x, y, d = 16) {
   state = st; Object.assign(P, save);
 }
 const MINI_HEAD = 36, MINI_CY = 0; // la tête : rayon 15 centré 33 px au-dessus des pieds (pieds à y = 34), plus cheveux et bandeau
+let boardTip = null; // infobulle du classement, dessinée par-dessus tout le reste (drawBoardTip)
+function wpTipLines(s) {
+  const wp = WEAPONS[s.weapon], R = RAR(s.rar);
+  return [[wp.name, 'bold', '#111'], [`Rareté : ${R.name}`, '', R.key === 'commune' ? '#555' : R.col === '#ffd93d' ? '#b8860b' : R.col], [`Niveau ${s.lvl || 1}`, '', '#111']];
+}
+function potiTipLines(s) {
+  const names = Array.isArray(s.potis) ? s.potis : null;
+  if (!names) return [[`${s.rescued} potichat${s.rescued > 1 ? 's' : ''} secouru${s.rescued > 1 ? 's' : ''}`, 'bold', '#111'], ['Détail non enregistré (temps plus ancien)', 'italic', '#555']];
+  const pk = names.map(n => POTICHATS.find(q => q.name === n)).filter(Boolean);
+  if (!pk.length) return [['Aucun potichat secouru', 'bold', '#111']];
+  const out = [[`Potichats secourus (${pk.length})`, 'bold', '#111']];
+  ctx.font = '11px "Trebuchet MS"';
+  for (const pc of pk) wrapText(`${pc.name} — ${pc.perk} : ${pc.desc}`, 290).forEach((t, i) => out.push([t, '', i ? '#333' : '#111', i ? '' : pc.col])); // pastille de la couleur du potichat
+  const syn = synergyLines(pk);
+  if (syn.length) { out.push(['Bonus de familles et duos', 'bold', '#111']); for (const l of syn) wrapText(l, 300).forEach(t => out.push([t, '', '#6c3483'])); }
+  return out;
+}
+function drawBoardTip() {
+  const t = boardTip; boardTip = null; if (!t) return;
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const bw = 16 + Math.max(...t.lines.map(([l, st, , dot]) => { ctx.font = (st ? st + ' ' : '') + '11px "Trebuchet MS"'; return ctx.measureText(l).width + (dot !== undefined ? 12 : 0); })), bh = 10 + t.lines.length * 13; // largeur ajustée au texte
+  let bx = Math.min(t.x - 10, W - bw - 6); bx = Math.max(6, bx);
+  let by = t.y + 12; if (by + bh > H - 6) by = Math.max(6, t.y - 12 - bh);
+  ctx.fillStyle = '#fff7d1'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+  t.lines.forEach(([l, st, col, dot], i) => {
+    const ly = by + 15 + i * 13;
+    if (dot) { ctx.fillStyle = dot; ctx.beginPath(); ctx.arc(bx + 12, ly - 4, 4, 0, 7); ctx.fill(); }
+    ctx.font = (st ? st + ' ' : '') + '11px "Trebuchet MS"'; ctx.fillStyle = col; ctx.fillText(l, bx + (dot !== undefined ? 20 : 8), ly);
+  });
+  ctx.restore();
+}
 function drawBoard(x, y, w, diff, n, highlight) {
   const b = boards[diff.key] || { status: 'loading', list: [] };
   const rows = Math.max(1, Math.min(n, b.list.length));
@@ -6469,7 +6507,7 @@ function drawBoard(x, y, w, diff, n, highlight) {
     const yy = y + 54 + i * 18, me = highlight && s.id === highlight;
     if (me) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.fillRect(x + 4, yy - 13, w - 8, 17); }
     ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left';
-    const right = '+' + fmtRetard(s.retard) + '  🐱' + s.rescued, room_ = w - 28 - ctx.measureText(right).width;
+    const wpOk = s.weapon && WEAPONS[s.weapon], right = '+' + fmtRetard(s.retard) + '  🐱' + s.rescued, room_ = w - 28 - ctx.measureText(right).width - (wpOk ? 18 : 0);
     const num = (i + 1) + '. ', nx = x + 10 + ctx.measureText(num).width; // rang, miniature du perso joué, pseudo
     ctx.fillText(num, x + 10, yy); drawCharMini(s.char, nx + 8, yy - 4, 16);
     let name = s.pseudo;
@@ -6477,6 +6515,13 @@ function drawBoard(x, y, w, diff, n, highlight) {
     ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left'; ctx.font = '12px "Trebuchet MS"';
     ctx.fillText(name, nx + 20, yy);
     ctx.textAlign = 'right'; ctx.fillText(right, x + w - 10, yy);
+    // survol : arme de fin de run (icône) et potichats secourus (🐱 n)
+    const catW = ctx.measureText('🐱' + s.rescued).width, catX = x + w - 10 - catW, wpX = x + w - 10 - ctx.measureText(right).width - 10;
+    if (wpOk) drawWpDot(s.weapon, wpX, yy - 4, 7);
+    if (Math.abs(mouse.y - (yy - 4)) < 9) {
+      if (wpOk && Math.abs(mouse.x - wpX) < 9) boardTip = { x: wpX, y: yy - 4, lines: wpTipLines(s) };
+      else if (mouse.x > catX - 2 && mouse.x < x + w - 6) boardTip = { x: catX, y: yy - 4, lines: potiTipLines(s) };
+    }
   });
   ctx.textAlign = 'left';
   return bh;
