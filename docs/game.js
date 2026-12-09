@@ -6542,7 +6542,7 @@ function drawCharPick() {
 }
 function drawCharCard(x, y, w) {
   const c = CHARS[charKey], wp = WEAPONS[c.weapon];
-  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme fétiche : ${wp.icon} ${wp.name} (l'arme de départ est tirée au hasard)`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
+  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme fétiche : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
   ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name, x + 10, y + 18);
@@ -6585,8 +6585,8 @@ function drawAchievements(x, y, w) {
     const gx = x + 10 + (t % per) * ((w - 14) / per), gy = y + 28 + Math.floor(t / per) * rowH + 8;
     ctx.font = 'bold 9px "Trebuchet MS"'; ctx.fillStyle = '#888'; ctx.textAlign = 'left'; ctx.fillText(t + 1, gx, gy + 4);
     TIERS[t].items.map(unlockInfo).filter(Boolean).forEach((it, i) => {
-      const ix = gx + 20 + i * 19, iy = gy;
-      ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5);
+      const ix = gx + 18 + i * 16, iy = gy;
+      ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5);
       all.push({ it, ix, iy }); if (dist(mouse.x, mouse.y, ix, iy) < 10) hover = { it, ix, iy };
     });
   }
@@ -6610,17 +6610,20 @@ function drawBoard(x, y, w, diff, n, highlight) {
   const rows = Math.max(1, Math.min(n, b.list.length));
   const bh = 46 + rows * 18; ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, bh);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d';
-  ctx.fillText('🏆 Meilleurs temps — ' + diff.name, x + 10, y + 20);
-  ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText('(le moins de retard à l\'arrivée)', x + 10, y + 34);
+  ctx.fillText(w < 240 ? '🏆 Meilleurs temps' : '🏆 Meilleurs temps — ' + diff.name, x + 10, y + 20);
+  ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText(w < 240 ? `${diff.name} · le moins de retard` : '(le moins de retard à l\'arrivée)', x + 10, y + 34);
   ctx.font = '12px "Trebuchet MS"';
-  if (b.status === 'off') { ctx.fillStyle = '#aaa'; ctx.fillText('Classement injoignable (' + (b.why || 'hors ligne') + ')', x + 10, y + 54); return bh; }
+  if (b.status === 'off') { ctx.fillStyle = '#aaa'; ctx.fillText(w < 240 ? 'Classement injoignable' : 'Classement injoignable (' + (b.why || 'hors ligne') + ')', x + 10, y + 54); return bh; }
   if (!b.list.length) { ctx.fillStyle = '#aaa'; ctx.fillText(b.status === 'loading' ? 'Chargement…' : 'Aucun temps. Sois le premier !', x + 10, y + 54); return bh; }
   b.list.slice(0, n).forEach((s, i) => {
     const yy = y + 54 + i * 18, me = highlight && s.id === highlight;
     if (me) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.fillRect(x + 4, yy - 13, w - 8, 17); }
     ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left';
-    ctx.fillText((i + 1) + '. ' + ((CHARS[s.char] || CHARS.naru).icon) + ' ' + s.pseudo, x + 10, yy);
-    ctx.textAlign = 'right'; ctx.fillText('+' + fmtRetard(s.retard) + '  🐱' + s.rescued, x + w - 10, yy);
+    const right = '+' + fmtRetard(s.retard) + '  🐱' + s.rescued, room_ = w - 28 - ctx.measureText(right).width;
+    let name = (i + 1) + '. ' + ((CHARS[s.char] || CHARS.naru).icon) + ' ' + s.pseudo;
+    while (ctx.measureText(name).width > room_ && name.length > 4) name = name.slice(0, -2) + '…'; // pseudo trop long : coupé
+    ctx.fillText(name, x + 10, yy);
+    ctx.textAlign = 'right'; ctx.fillText(right, x + w - 10, yy);
   });
   ctx.textAlign = 'left';
   return bh;
@@ -6700,13 +6703,14 @@ function drawTitle() {
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
   L.push(`${K('bomb')} : lancer une Bibiffle de Bibite (grenade rare, ${bibMax()} au plus)`);
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
-  L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
+  L.forEach((l, i) => ctx.fillText(l, W / 2, 426 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
   drawAchTip();
-  const bh = drawBoard(W - 262, 160, 250, D(), 5);
-  drawCommunity(12, 160, 250);
-  drawCharCard(W - 262, 160 + bh + 8, 250); // même écart (8 px) qu'entre l'objectif commun et les succès
+  const SW = 212; // panneaux latéraux étroits : ils n'empiètent plus sur les portraits ni les boutons
+  const bh = drawBoard(W - SW - 12, 160, SW, D(), 4); // 4 temps : la fiche perso reste au-dessus de l'aide
+  drawCommunity(12, 160, SW);
+  drawCharCard(W - SW - 12, 160 + bh + 8, SW); // même écart (8 px) qu'entre l'objectif commun et les succès
   drawVolumeWidget(14, 14);
 }
 
