@@ -125,7 +125,7 @@ Choix sur l'écran d'accueil (C ou clic sur un portrait ; LB / RB à la manette 
 |---|---|---|---|---|
 | 🥷 Naru | Shuriken (et Katana du Hokage) | polyvalent | — | shuriken : cadence +10 % ; katana : lame +25 % de portée, dash qui tranche ×4 |
 | 🚗 Julien | Ballon de la Croquette League | dash « boost » qui démolit (×4) | −1 cœur | ballon +30 % de taille, +25 % de dégâts |
-| 🔨 Lola | Marteau BAN | dégâts ×1,25, 1 troll sur 8 banni | courte portée, pas de dash en l'air | marteaux +50 % de largeur, +15 % de dégâts, 1 sur 5 banni |
+| 🔨 Lola | Marteau BAN | dégâts ×1,25, 1 troll sur 8 banni | courte portée (tirs −30 %, katana −15 %, quelle que soit l'arme), pas de dash en l'air | marteaux +50 % de largeur, +15 % de dégâts, 1 sur 5 banni |
 | 🦎 VinsGecko | La Collection | s'accroche aux murs et y grimpe (tenir haut) | vitesse −10 % | une figurine de plus |
 | 🎮 Lou | Manette déconnectée | un potichat allié dès le départ | −1 cœur | un tir sur deux à tête chercheuse (moitié de dégâts) |
 | 💳 Zato | Terminal sans contact | 30 Narouuuz au départ, une arme de plus chez le marchand | dégâts ×0,85, blagues ratées (figé ½ s) | +25 % de dégâts |
@@ -135,6 +135,8 @@ Si le perso joué est aussi un boss, un PNJ ou un potichat, **Naru prend sa plac
 ## Objectif commun
 
 Les potichats sauvés par **tous les joueurs** (parties perdues comprises) s'additionnent sur le serveur. **12 paliers** (50, 120, 220, 350, 500, 700, 950, 1 250, 1 600, 2 000, 2 500, 3 000) débloquent pour tout le monde les persos, les 9 niveaux parodiques, leurs armes, Tango et Manonolita, puis un bandeau doré. L'écran d'accueil montre la progression, un indice mystère pour le palier suivant et le dernier contenu débloqué (son effet au survol de la souris ; à la manette, il défile). En local, `?palier=N` simule N paliers atteints.
+
+Sur l'écran d'accueil, le panneau **Objectif commun** montre la progression et l'indice du prochain palier ; juste en dessous, **Succès débloqués** garde l'historique de tout ce que la communauté a débloqué, palier par palier (une icône par nouveauté, son détail au survol ; à la manette, les détails défilent tout seuls).
 
 ## Contenu
 

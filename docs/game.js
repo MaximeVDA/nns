@@ -826,7 +826,7 @@ const EDEF = {
 const DIFFS = [
   // déc. 2026 (banc d'essai outils/banc-equilibrage.html) : Facile vraiment pépouze, Normal ≈ l'ancien Facile,
   // Lolaptite exigeant même avec une bonne arme. depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
-  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 0.8, bossK: 1.6, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75 },
+  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 0.8, bossK: 1.6 /* PV des boss : ils tombaient en ~12 s */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75 },
   { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.05, bossK: 1.5, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, price: 1.2, depth: 1 },
   { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.4, dmg: 1.5, aggr: 1.25, bspd: 1.2, count: 1.3, price: 1.4, depth: 1 },
 ];
@@ -2095,7 +2095,7 @@ function packX(r, e) {
 }
 function spawnEnemy(r, type, x, y) {
   const d = EDEF[type];
-  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * depth(d.boss ? 'bossHp' : 'hp') * D().ehp * (d.boss ? D().bossK || 1 : 1), // bossK : les boss duraient ~10 s en Facile maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
+  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * depth(d.boss ? 'bossHp' : 'hp') * D().ehp * (d.boss ? D().bossK || 1 : 1), maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
     t: rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp; e.canStep = !d.fly && !d.boss && !d.nest;
   if (x !== undefined) { e.x = x; e.y = y; }
@@ -2931,7 +2931,6 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
   const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
     rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
-  if (P.shortRange) b.life *= 0.7; // Lola : courte portée
   if (wp.glitch && Math.random() < 0.2) { // Patch 1.0 : le tir se téléporte sur un troll
     const t = pick(room.enemies.filter(e => !e.dead && !e.intangible));
     if (t) { b.x = cx(t) - Math.cos(a) * 20; b.y = cy(t) - Math.sin(a) * 20; b.dmg *= 2; b.r += 2; burst(b.x, b.y, '#fcee0a', 6, 120, 2); if (Math.random() < 0.2) floatText(b.x, b.y - 16, pick(['BUG', 'T-POSE', 'feature']), '#fcee0a', 11); }
@@ -2971,6 +2970,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
     if (hasPerk('chercheur')) b.homing = true;
     if (hasPerk('geant')) b.r *= 1.4;
   }
+  if (P.shortRange) b.life *= wp.melee ? 0.85 : 0.7; // Lola : courte portée, quelle que soit l'arme (le katana est déjà court)
   return b;
 }
 // La Ring Light : rayon continu sur toute la ligne, qui chauffe tant qu'on maintient
@@ -6558,8 +6558,7 @@ cv.addEventListener('pointerdown', e => { if (state !== 'title') return; const r
 
 function drawCommunity(x, y, w) {
   const done = tiersDone(), next = comm.tiers[done], prev = done ? comm.tiers[done - 1] : 0;
-  const last = done ? TIERS[done - 1].items.map(unlockInfo).filter(Boolean) : [];
-  const h = 112 + (last.length ? 44 : 0);
+  const h = 112;
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, h);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#55efc4'; ctx.fillText('🐱 Objectif commun', x + 10, y + 20);
   ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText(comm.status === 'off' ? 'hors ligne : dernier total connu' : 'les potichats sauvés par tous les joueurs', x + 10, y + 34);
@@ -6572,20 +6571,36 @@ function drawCommunity(x, y, w) {
     ctx.font = 'bold 11px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(`Palier ${done + 1} : ❓`, x + 10, y + 84);
     ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; wrapText('« ' + TIERS[done].hint + ' »', w - 20).slice(0, 2).forEach((l, i) => ctx.fillText(l, x + 10, y + 99 + i * 13));
   }
-  if (!last.length) return;
-  const ly = y + 122;
-  ctx.font = 'bold 11px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`Débloqué au palier ${done} :`, x + 10, ly);
-  let hover = null;
-  last.forEach((it, i) => { // une icône par nouveauté ; son effet s'affiche au survol
-    const ix = x + 22 + i * 40, iy = ly + 20;
-    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.arc(ix, iy, 15, 0, 7); ctx.fill();
-    ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 6); ctx.textAlign = 'left';
-    if (dist(mouse.x, mouse.y, ix, iy) < 17) hover = { it, ix, iy };
-  });
-  if (!hover && inputMode !== 'kb') hover = { it: last[Math.floor(time / 3) % last.length], ix: x + 22, iy: ly + 20 }; // à la manette : défile tout seul
+  drawAchievements(x, y + h + 8, w);
+}
+// Succès débloqués : l'historique de tout ce que la communauté a débloqué, palier par palier (survol = détail)
+function drawAchievements(x, y, w) {
+  const done = tiersDone(), per = 3, rowH = 22;
+  const rows = Math.ceil(done / per), h = done ? 28 + rows * rowH : 40;
+  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, h);
+  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🏅 Succès débloqués${done ? ` (${done}/${TIERS.length})` : ''}`, x + 10, y + 19);
+  if (!done) { ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText('Rien pour l\'instant : sauvez des potichats !', x + 10, y + 34); return; }
+  let hover = null; const all = [];
+  for (let t = 0; t < done; t++) {
+    const gx = x + 10 + (t % per) * ((w - 14) / per), gy = y + 28 + Math.floor(t / per) * rowH + 8;
+    ctx.font = 'bold 9px "Trebuchet MS"'; ctx.fillStyle = '#888'; ctx.textAlign = 'left'; ctx.fillText(t + 1, gx, gy + 4);
+    TIERS[t].items.map(unlockInfo).filter(Boolean).forEach((it, i) => {
+      const ix = gx + 20 + i * 19, iy = gy;
+      ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5);
+      all.push({ it, ix, iy }); if (dist(mouse.x, mouse.y, ix, iy) < 10) hover = { it, ix, iy };
+    });
+  }
+  ctx.textAlign = 'left';
+  if (!hover && inputMode !== 'kb' && all.length) hover = all[Math.floor(time / 3) % all.length]; // à la manette : défile tout seul
+  achTip = hover; // dessinée à la fin de l'accueil, par-dessus le reste
+}
+let achTip = null;
+function drawAchTip() {
+  const hover = achTip; achTip = null;
   if (hover) {
-    const t = `${hover.it.what} : ${hover.it.name}`, lines = [t, ...wrapText(hover.it.desc, 260)];
-    ctx.font = '11px "Trebuchet MS"'; const bw = 280, bh = 10 + lines.length * 14, bx = hover.ix - 10, by = hover.iy + 22;
+    ctx.textAlign = 'left'; ctx.font = '11px "Trebuchet MS"'; const lines = [`${hover.it.what} : ${hover.it.name}`, ...wrapText(hover.it.desc, 260)];
+    ctx.font = '11px "Trebuchet MS"'; const bw = 280, bh = 10 + lines.length * 14, bx = hover.ix - 10;
+    let by = hover.iy + 14; if (by + bh > H - 6) by = hover.iy - 14 - bh;
     ctx.fillStyle = '#fff7d1'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#111'; lines.forEach((l, i) => { ctx.font = (i ? '' : 'bold ') + '11px "Trebuchet MS"'; ctx.fillText(l, bx + 8, by + 16 + i * 14); });
   }
@@ -6687,6 +6702,7 @@ function drawTitle() {
   L.forEach((l, i) => ctx.fillText(l, W / 2, 418 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
+  drawAchTip();
   drawBoard(W - 262, 160, 250, D(), 5);
   drawCommunity(12, 160, 250);
   drawCharCard(W - 262, 304, 250);
