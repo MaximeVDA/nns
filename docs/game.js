@@ -6641,10 +6641,10 @@ function drawCommunity(x, y, w) {
 // Succès débloqués : l'historique de tout ce que la communauté a débloqué, palier par palier (survol = détail)
 function drawAchievements(x, y, w) {
   const done = tiersDone(), per = 3, rowH = 22;
-  const rows = Math.ceil(done / per), h = done ? 28 + rows * rowH : 40;
+  const rows = Math.ceil(done / per), h = done ? 28 + rows * rowH : 54;
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, h);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🏅 Succès débloqués${done ? ` (${done}/${TIERS.length})` : ''}`, x + 10, y + 19);
-  if (!done) { ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText('Rien pour l\'instant : sauvez des potichats !', x + 10, y + 34); return; }
+  if (!done) { ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; wrapText('Rien pour l\'instant : sauvez des potichats !', w - 20).forEach((l, i) => ctx.fillText(l, x + 10, y + 34 + i * 13)); return; } // retour à la ligne : le panneau est étroit
   let hover = null; const all = [];
   for (let t = 0; t < done; t++) {
     const gx = x + 10 + (t % per) * ((w - 14) / per), gy = y + 28 + Math.floor(t / per) * rowH + 8;
