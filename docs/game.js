@@ -6441,6 +6441,20 @@ function drawAchTip() {
     ctx.fillStyle = '#111'; lines.forEach((l, i) => { ctx.font = (i ? '' : 'bold ') + '11px "Trebuchet MS"'; ctx.fillText(l, bx + 8, by + 16 + i * 14); });
   }
 }
+// miniature du perso (sa tête, dans un rond) : sert au classement, à la place d'une icône
+function drawCharMini(k, x, y, d = 16) {
+  if (!P) return;
+  const save = { ...P }, ch = CHARS[k] ? k : 'naru';
+  Object.assign(P, { char: ch, skin: undefined, x: 0, y: 0, facing: 1, anim: 0, onGround: true, vx: 0, vy: 0, inv: 0, dashT: 0, freeze: 0, pushT: 0 });
+  const st = state; state = 'title'; // pas de halo de vie basse ni de version chat
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x, y, d / 2, 0, 7); ctx.fill(); ctx.clip();
+  const k2 = d / MINI_HEAD; ctx.translate(x, y); ctx.scale(k2, k2); ctx.translate(-cx(P), -MINI_CY);
+  drawNaru();
+  ctx.restore();
+  state = st; Object.assign(P, save);
+}
+const MINI_HEAD = 36, MINI_CY = 0; // la tête : rayon 15 centré 33 px au-dessus des pieds (pieds à y = 34), plus cheveux et bandeau
 function drawBoard(x, y, w, diff, n, highlight) {
   const b = boards[diff.key] || { status: 'loading', list: [] };
   const rows = Math.max(1, Math.min(n, b.list.length));
@@ -6456,9 +6470,12 @@ function drawBoard(x, y, w, diff, n, highlight) {
     if (me) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.fillRect(x + 4, yy - 13, w - 8, 17); }
     ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left';
     const right = '+' + fmtRetard(s.retard) + '  🐱' + s.rescued, room_ = w - 28 - ctx.measureText(right).width;
-    let name = (i + 1) + '. ' + ((CHARS[s.char] || CHARS.naru).icon) + ' ' + s.pseudo;
-    while (ctx.measureText(name).width > room_ && name.length > 4) name = name.slice(0, -2) + '…'; // pseudo trop long : coupé
-    ctx.fillText(name, x + 10, yy);
+    const num = (i + 1) + '. ', nx = x + 10 + ctx.measureText(num).width; // rang, miniature du perso joué, pseudo
+    ctx.fillText(num, x + 10, yy); drawCharMini(s.char, nx + 8, yy - 4, 16);
+    let name = s.pseudo;
+    while (ctx.measureText(name).width > room_ - (nx + 20 - x - 10) && name.length > 2) name = name.slice(0, -2) + '…'; // pseudo trop long : coupé
+    ctx.fillStyle = i === 0 ? '#ffd93d' : i < 3 ? '#dfe6e9' : '#bbb'; ctx.textAlign = 'left'; ctx.font = '12px "Trebuchet MS"';
+    ctx.fillText(name, nx + 20, yy);
     ctx.textAlign = 'right'; ctx.fillText(right, x + w - 10, yy);
   });
   ctx.textAlign = 'left';
