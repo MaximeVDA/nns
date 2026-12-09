@@ -157,7 +157,7 @@ Sur l'écran d'accueil, le panneau **Objectif commun** montre la progression et 
 | Le Tombeau de Tomb Raideur | Tomb Raider | **Le Pharaon maudit** |
 | ARK : Survie Approximative (volcan, fougères) | ARK | **Le Rex alpha** |
 | *Débloqués par l'objectif commun :* | | |
-| La Lane du milieu | Predecessor | Le Jungler qui ne gank jamais |
+| La Lane du milieu | Predecessor | Le Jungler qui ne gank jamais (farm son camp — vole-le pour le faire tilter —, se cache dans les buissons, ping « ! » avant de ganker, Smite ; à mi-vie, Flash dans ton dos) |
 | GTA 6 : encore reporté (tuer vite fait venir la police) | GTA 6 | Le Calendrier des reports (chaque « REPORTÉ » ajoute 1 min de retard) |
 | Tiny Glade pépouze | Tiny Glade | Le Mouton architecte |
 | Le Vaisseau Sus (des trolls innocents… jusqu'à ce qu'on s'approche) | Among Us | L'Imposteur |

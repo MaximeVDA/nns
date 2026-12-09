@@ -193,7 +193,7 @@ const WEAPONS = {
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.25, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 1.8, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
   bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1.25, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, fixedRar: 3 },
-  bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts.', icon: '⏰', col: '#ff9f43', dmg: 0.62, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
+  bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts, et la salve se répartit entre les trolls.', icon: '⏰', col: '#ff9f43', dmg: 0.78, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
   comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.33, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
   painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1.2, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
   manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2.09, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
@@ -576,7 +576,8 @@ function zatoContext() {
   if (P.coins < 6) c.push('Tes poches sonnent creux, Naru. Je les entends d\'ici.');
   return c;
 }
-function zatoSay(seq) { const n = room.npc; if (!n) return; n.queue = seq.slice(); n.cur = null; n.t = 0; n.idleT = rand(6, 9); }
+const zatoName = t => typeof t === 'string' && P && P.char && P.char !== 'naru' && !swapNpc('zato') ? t.replace(/\bNaru\b/g, CH().name) : t; // le marchand appelle le perso joué par son nom
+function zatoSay(seq) { const n = room.npc; if (!n) return; n.queue = seq.map(zatoName); n.cur = null; n.t = 0; n.idleT = rand(6, 9); }
 function zatoNext() {
   zatoSay(deal(zatoLines('talk')));
 }
@@ -826,8 +827,8 @@ const EDEF = {
 const DIFFS = [
   // déc. 2026 (banc d'essai outils/banc-equilibrage.html) : Facile vraiment pépouze, Normal ≈ l'ancien Facile,
   // Lolaptite exigeant même avec une bonne arme. depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
-  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 0.8, bossK: 1.6 /* PV des boss : ils tombaient en ~12 s */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75 },
-  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.05, bossK: 1.5, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, price: 1.2, depth: 1 },
+  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1.12, bossK: 1.14 /* trolls ×1,4 (ils tombaient en 0,6 s de tir) ; boss inchangés (0,8 × 1,6) */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75 },
+  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.4, bossK: 1.125 /* trolls ×1,33 ; boss inchangés (1,05 × 1,5) */, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, price: 1.2, depth: 1 },
   { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.4, dmg: 1.5, aggr: 1.25, bspd: 1.2, count: 1.3, price: 1.4, depth: 1 },
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -3925,6 +3926,7 @@ function updateEnemy(e, dt) {
     case 'leviathan': bossLeviathan(e, dt); break;
     case 'julien': bossJulien(e, dt, F); break;
     case 'pooorc': bossPooorc(e, dt, F); break;
+    case 'jungler': bossJungler(e, dt, F); break;
     default: if (EDEF[e.type].kit) (e.boss ? kitBoss : kitAI)(e, dt, F); // niveaux de l'objectif commun
   }
 
@@ -4332,12 +4334,20 @@ function update(dt) {
     if (b.late === 'wait') { // en retard : il attend que Naru arrête de tirer (ou 2,5 s au plus)
       b.waitT += dt; b.life = 4; b.y = b.hy + Math.sin(time * 5 + b.x) * 3;
       if (time - (P.lastFire || 0) > 0.45 || b.waitT > 2.5) {
-        let best = null, bd = 700;
-        for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (!e.dead && !e.intangible && d < bd) { bd = d; best = e; } }
+        b.dmg *= 1 + 0.25 * Math.min(1, b.waitT / 1.5);
+        // la salve se répartit : chaque tir vise le troll le plus proche qui n'est pas déjà condamné par les tirs précédents
+        let best = null, bd = 700, any = null, ad = 700;
+        for (const e of room.enemies) {
+          if (e.dead || e.intangible) continue;
+          const d = dist(b.x, b.y, cx(e), cy(e)); if (d < ad) { ad = d; any = e; }
+          const claim = time - (e.claimT || -9) < 0.6 ? e.claim || 0 : 0;
+          if (claim < e.hp && d < bd) { bd = d; best = e; }
+        }
+        best = best || any;
+        if (best) { best.claim = (time - (best.claimT || -9) < 0.6 ? best.claim || 0 : 0) + b.dmg; best.claimT = time; }
         const a2 = best ? Math.atan2(cy(best) - b.y, cx(best) - b.x) + rand(-0.06, 0.06) : b.dir;
-        b.late = 'late'; b.vx = Math.cos(a2) * 860; b.vy = Math.sin(a2) * 860; b.life = 1.1;
-        b.dmg *= 1 + 0.4 * Math.min(1, b.waitT / 1.5); // plus il a attendu, plus il cogne (jusqu'à ×1,4)
-        b.pierce = true;
+        b.late = 'late'; b.vx = Math.cos(a2) * 860; b.vy = Math.sin(a2) * 860; b.life = 1.1; // plus il a attendu, plus il cogne (jusqu'à ×1,25 ; c'était ×1,4 et perçant : on one-shotait tout)
+        b.pierce = false;
       }
       continue;
     }
@@ -4974,6 +4984,7 @@ function drawEnemy(e) {
   if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) { ctx.globalAlpha = 0.75; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12; } // à travers le décor : on le voit quand même venir
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
+  if (e.type === 'jungler') { drawJunglerFx(e); if (e.hidden) { ctx.restore(); return; } } // caché dans un buisson : on ne voit que les feuilles qui bougent
   switch (e.type) {
     case 'banni': {
       const wob = Math.sin(time * 4 + e.hx) * 3;
@@ -6781,6 +6792,103 @@ function drawTitle() {
   drawAchTip(); // en tout dernier : la bulle passe par-dessus les panneaux
 }
 
+// ---------- LE JUNGLER (boss de la Lane du milieu, refait le 09/12/2026) ----------
+// Il ne fait rien comme les autres boss : il farm son camp (vole-le-lui !), se cache dans les buissons,
+// prévient d'un ping « ! » avant de ganker, et Smite là où tu étais. À mi-vie : Flash dans ton dos.
+const JG_BUSH = () => [[120, (ROWS - 1) * TILE], [W - 120, (ROWS - 1) * TILE], [16 * TILE, 11 * TILE], [10.5 * TILE, 8 * TILE], [21.5 * TILE, 8 * TILE]];
+function bossJungler(e, dt, F) {
+  const px = cx(P), py = cy(P), ex = cx(e), rage = e.hp < e.maxHp / 2, k = rage ? 0.7 : 1;
+  if (!e.bushes) { e.bushes = JG_BUSH().map(([x, y]) => ({ x, y, rus: 0 })); e.st = 'farm'; e.t = 0; e.smites = []; }
+  for (const b of e.bushes) b.rus = Math.max(0, b.rus - dt);
+  e.smites.forEach(m => { m.t -= dt; if (m.t > 0.55) { m.x += (px - m.x) * 6 * dt; m.y += (py - m.y) * 6 * dt; } // la marque suit Naru, puis se fige
+    if (m.t <= 0 && !m.done) { m.done = true; shake = 7; burst(m.x, m.y, '#ffd93d', 18, 260, 4); if (dist(px, py, m.x, m.y) < 46) damagePlayer(2, m.x); } });
+  e.smites = e.smites.filter(m => m.t > -0.3);
+  if (rage && !e.raged) { e.raged = true; e.say = 'Bon. J\'arrive VRAIMENT.'; e.sayLife = 1.8; chat(pick(['il a enfin quitté son camp', 'LE GANK', 'il a flash ???'])); }
+  const walkTo = (tx, spd) => { const d = tx - ex; e.dir = Math.sign(d) || e.dir; e.vx = Math.abs(d) > 8 ? Math.sign(d) * spd : 0; };
+  switch (e.st) {
+    case 'farm': { // il va à son camp et farm (il se soigne) tant qu'on ne le lui vole pas
+      if (!e.camp) {
+        const side = px < W / 2 ? 1 : -1, cxp = side > 0 ? W - 200 : 200;
+        e.camp = spawnEnemy(room, 'jungleCamp', cxp, (ROWS - 1) * TILE - EDEF.jungleCamp.h); if (e.camp) { e.camp.hp *= 2.2; e.camp.maxHp = e.camp.hp; e.camp.campBuff = true; }
+        e.say = pick(['J\'arrive. Après mon camp.', 'Je farm, je farm.', 'Le gank ? Dans 5 minutes.']); e.sayLife = 1.6; e.farmT = 0;
+        floatText(cxp, (ROWS - 1) * TILE - 60, 'VOLE-LUI SON CAMP !', '#55efc4', 14);
+      }
+      const c = e.camp;
+      if (!c || c.dead) { // camp volé : il tilte, immobile et vulnérable
+        e.camp = null; e.st = 'tilt'; e.t = 2.6; e.vx = 0; e.say = pick(['MON CAMP ???', 'Report jungler.', 'Tu m\'as volé mon buff ?!']); e.sayLife = 1.8;
+        chat(pick(['STEAL', 'il a volé le buff KEKW', 'jungler diff', 'GG le smite']));
+        floatText(ex, e.y - 30, 'TILT', '#ff7675', 20); break;
+      }
+      walkTo(cx(c) + (ex < cx(c) ? -40 : 40), 120);
+      if (Math.abs(ex - cx(c)) < 70) { e.farmT += dt; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.025 * dt); if (Math.random() < dt * 3) floatText(ex + rand(-10, 10), e.y - 10, '+farm', '#55efc4', 11, 0.7); }
+      if (e.farmT > 6) { c.dead = true; c.hp = 0; e.camp = null; e.buffT = 7; e.say = 'Buff rouge. Maintenant, je gank.'; e.sayLife = 1.6; floatText(ex, e.y - 30, 'BUFF ROUGE', '#ff7675', 16); e.st = 'brush'; e.t = 0; }
+      if (e.t <= 0) { e.t = 2.2 * k; jgSpear(e); }
+      break;
+    }
+    case 'tilt': e.vx = 0; if (e.t <= 0) { e.st = 'brush'; e.t = 0; } break;
+    case 'brush': { // il disparaît dans un buisson ; plusieurs buissons bruissent, un seul est le bon
+      e.hidden = true; e.intangible = true; e.vx = e.vy = 0; burst(ex, cy(e), '#27ae60', 12, 180, 4);
+      const far = e.bushes.slice().sort((a, b) => dist(px, py, b.x, b.y) - dist(px, py, a.x, a.y));
+      e.bush = far[randi(0, 1)]; e.x = e.bush.x - e.w / 2; e.y = e.bush.y - e.h;
+      e.st = 'lurk'; e.t = rand(2.2, 3.2) * k; e.rusT = 0; e.say = ''; chat(pick(['il est où ?', 'pas de ward…', 'il est dans le buisson', 'ward le bush !!']));
+      break;
+    }
+    case 'lurk': {
+      e.rusT -= dt; if (e.rusT <= 0) { e.rusT = 0.45; pick(e.bushes).rus = 0.35; if (Math.random() < 0.5) e.bush.rus = 0.35; } // feuilles qui bougent (dont des leurres)
+      if (e.t <= 0) { e.st = 'ping'; e.t = 0.75; e.bush.ping = 0.75; e.bush.rus = 0.75; }
+      break;
+    }
+    case 'ping': // « ! » au-dessus du vrai buisson : c'est le moment de bouger
+      if (e.t <= 0) {
+        e.bush.ping = 0; e.hidden = false; e.intangible = false;
+        if (rage) { const sd = P.facing || 1; e.x = clamp(px - sd * 90 - e.w / 2, 40, W - 40 - e.w); e.y = Math.min(P.y + P.h - e.h, (ROWS - 1) * TILE - e.h); floatText(cx(e), e.y - 20, 'FLASH', '#ffeaa7', 16); burst(cx(e), cy(e), '#ffeaa7', 14, 220, 3); }
+        e.dir = Math.sign(px - cx(e)) || 1; e.st = 'gank'; e.t = 0.9; e.say = 'GANK ! (enfin)'; e.sayLife = 1.2;
+        const a = Math.atan2(py - cy(e), px - cx(e)); e.vx = Math.cos(a) * 560; e.vy = Math.sin(a) * 560 - 120;
+      }
+      break;
+    case 'gank': // il bondit sur Naru depuis le buisson
+      if (e.t <= 0 || (e.onGround && e.t < 0.6)) { e.st = 'fight'; e.t = 0.8; e.fightT = rand(4, 6); e.vx = 0; }
+      break;
+    case 'fight': { // un peu de combat à découvert : lance (Q) et Smite, puis il repart farmer ou se cacher
+      walkTo(px + (ex < px ? -170 : 170), 100 * (rage ? 1.3 : 1));
+      e.fightT -= dt;
+      if (e.t <= 0) {
+        if (Math.random() < 0.5) jgSpear(e); else jgSmite(e, rage ? 3 : 1);
+        e.t = (e.buffT > 0 ? 0.8 : 1.3) * k;
+      }
+      if (e.fightT <= 0) { e.st = Math.random() < 0.45 ? 'farm' : 'brush'; e.t = 0.6; }
+      break;
+    }
+  }
+  e.buffT = Math.max(0, (e.buffT || 0) - dt);
+  if (e.st === 'gank') { e.x += e.vx * dt; e.vy += F.grav * dt; e.y += e.vy * dt; const fy = (ROWS - 1) * TILE - e.h; if (e.y >= fy) { e.y = fy; e.vy = 0; e.onGround = true; } e.x = clamp(e.x, 32, W - 32 - e.w); }
+  else if (!e.hidden && e.st !== 'ping' && e.st !== 'lurk') moveBody(e, dt, F.grav);
+}
+function jgSpear(e) { // Q : une lance rapide et précise (pas d'éventail)
+  const a = Math.atan2(cy(P) - cy(e), cx(P) - cx(e));
+  ebullets.push({ x: cx(e), y: cy(e) - 8, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 6, kind: 'dart', life: 2.5 });
+  e.say = pick(['Q !', 'Skillshot.', 'Touché ? Non ?']); e.sayLife = 0.8;
+}
+function jgSmite(e, n) { // une marque suit Naru 0,6 s, se fige, puis la foudre tombe
+  for (let i = 0; i < n; i++) e.smites.push({ x: cx(P) + (i ? rand(-90, 90) : 0), y: cy(P), t: 1.15 + i * 0.35 });
+  e.say = n > 1 ? 'Smite ×3 !' : 'Smite !'; e.sayLife = 1;
+}
+function drawJunglerFx(e) {
+  ctx.save(); ctx.globalAlpha = 1; ctx.filter = 'none'; // buissons et marques toujours bien visibles, même quand il est caché
+  for (const b of e.bushes || []) { // buissons (Naru peut s'y cacher aussi… derrière les feuilles)
+    const sh = b.rus > 0 ? Math.sin(time * 40) * 3 : 0;
+    ctx.fillStyle = '#1e7d3a'; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(b.x + i * 13 + sh, b.y - 14 - Math.abs(i) * -3, 16, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#27ae60'; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(b.x + i * 15 - sh, b.y - 24, 12, 0, 7); ctx.fill(); }
+    if (b.ping > 0) { b.ping -= STEP; ctx.fillStyle = '#ff4757'; ctx.font = 'bold 30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', b.x, b.y - 52 + Math.sin(time * 20) * 3); ctx.strokeStyle = 'rgba(255,71,87,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y - 62, 18 + (1 - b.ping / 0.75) * 14, 0, 7); ctx.stroke(); }
+  }
+  for (const m of e.smites || []) {
+    if (!m.done) { const lock = m.t <= 0.55; ctx.strokeStyle = lock ? '#ffd93d' : 'rgba(255,217,61,.55)'; ctx.lineWidth = lock ? 3 : 2; ctx.beginPath(); ctx.arc(m.x, m.y, 46, 0, 7); ctx.stroke(); ctx.fillStyle = `rgba(255,217,61,${lock ? 0.22 : 0.1})`; ctx.fill(); }
+    else { ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(m.x + 10, 0); ctx.lineTo(m.x - 8, m.y * 0.5); ctx.lineTo(m.x + 6, m.y * 0.7); ctx.lineTo(m.x, m.y); ctx.stroke(); }
+  }
+  if (e.camp && !e.camp.dead) { ctx.fillStyle = '#ff7675'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔴 buff (vole-le !)', cx(e.camp), e.camp.y - 72); }
+  ctx.restore();
+}
+
 // ---------- LE POTICHAPON (déc. 2026) ----------
 // Chaque partie commence sans arme : dans la salle de départ, une machine à capsules en forme de tête de potichat
 // tourne toute seule et crache une arme au hasard parmi celles débloquées (commune, niveau 1), qui file droit dans
@@ -6894,7 +7002,7 @@ const KIT = {
 // boss : look, déplacement (move : walk, fly, jump, static), attaques (choisies au hasard ; la 2e moitié de vie accélère)
 const KIT_BOSS = {
   jungler: { hp: 140, w: 44, h: 56, title: 'LE JUNGLER QUI NE GANK JAMAIS', sub: '« J\'arrive. Dans 5 minutes. Après mon camp. »', move: 'walk', spd: 90,
-    look: { col: '#2c3e50', shape: 'tall', hat: '🌿' }, attacks: [
+    look: { col: '#2c3e50', shape: 'tall', hat: '🌿' }, custom: true /* IA à part : bossJungler */, attacks: [
       e => { if (!bossSummon(e, 'sbire', 3, 'Vague de sbires !', 7)) bossRing(e, 'orb', 8, 200); e.t = 1.8; },
       e => { bossDash(e, 'GANK ! (enfin)'); },
       e => { bossFan(e, 'orb', 5, 320); e.say = 'Smite !'; e.sayLife = 1; e.t = 1.4; },

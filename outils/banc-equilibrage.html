@@ -60,6 +60,7 @@ function botStep() {
   mouse.x = cx(best) - camX; mouse.y = cy(best); mouse.down = true;
   const w = WEAPONS[P.weapon];
   if (w.charge && P.charge && P.chargeMax && P.charge >= P.chargeMax) mouse.down = false; // la Patience : relâcher à pleine charge
+  if (w.late) { botStep.lt = ((botStep.lt || 0) + STEP) % 2; if (botStep.lt > 1.5) mouse.down = false; } // quart d'heure béarnais : un joueur tire 1,5 s puis lâche la salve (0,5 s)
 }
 
 function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks = false, maxT = 90, xp = 0, char = 'naru' }) {
