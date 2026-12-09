@@ -3279,7 +3279,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (EDEF[e.type].target) { if (!e.dead) targetPop(e); return; } // un coup, une cible
   if (e.link) { if (!e.link.dead && !e.link.intangible) { e.flash = 0.1; hurtEnemy(e.link, dmg, 0, fromPlayer, quiet); } return; } // la Créature scindée : deux corps, une seule vie
   if (e.type === 'urne') { if (fromPlayer && !e.dead) lolaVote(e, dmg); return; } // le sondage de Lolaptite
-  if (e.type === 'nashor' && fromPlayer && !e.dead && e.hp - dmg <= 0) e.stolen = 1; // le coup de grâce est à Naru : vol du Nashor
+  if (e.type === 'nashor' && fromPlayer && !e.dead && e.hp - dmg <= 0) e.naruLast = 1; // le coup de grâce est à Naru : vol du Nashor
   if (e.type === 'balteux' && !e.dead) { dmg = balteuxHit(e, dmg, quiet); if (!dmg) return; } // bouclier pulse et jauge de choc
   if (e.type === 'drh' && e.mount && !e.dead) { drhHit(e, dmg); return; } // sa monture encaisse
   if (e.type === 'essaim' && e.dazzle > 0) dmg *= 1.5; // ébloui par la lampe UV de B-12
@@ -4828,7 +4828,7 @@ function drawEnemy(e) {
   if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) { ctx.globalAlpha = 0.75; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12; } // à travers le décor : on le voit quand même venir
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
-  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx, balteux: drawBalteuxFx, julien: drawJulienFx }[e.type];
+  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx, balteux: drawBalteuxFx, julien: drawJulienFx, pteroAlpha: drawPteroFx }[e.type];
   if (BFX) { ctx.save(); ctx.globalAlpha = 1; BFX(e); ctx.restore(); }
   if (e.type === 'jungler') { drawJunglerFx(e); if (e.hidden) { ctx.restore(); return; } } // caché dans un buisson : on ne voit que les feuilles qui bougent
   switch (e.type) {
@@ -6012,6 +6012,7 @@ function drawShots() {
     } else if (b.kind === 'peel') { ctx.rotate(b.landed ? 0 : b.rot); ctx.fillStyle = '#f9ca24'; ctx.beginPath(); ctx.ellipse(0, 0, 7, 3, 0, 0, 7); ctx.fill(); for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 7, -2, 5, 2, sd * 0.7, 0, 7); ctx.fill(); } ctx.fillStyle = '#6d4c41'; ctx.fillRect(-1, -3, 2, 2);
     } else if (b.kind === 'mimebox') { const k = 0.35 + 0.3 * Math.sin(time * 12); ctx.strokeStyle = `rgba(255,255,255,${k})`; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.strokeRect(-b.r, -b.r, b.r * 2, b.r * 2); ctx.setLineDash([]); ctx.fillStyle = `rgba(255,255,255,${k * 0.3})`; ctx.fillRect(-b.r, -b.r, b.r * 2, b.r * 2);
     } else if (b.kind === 'acid' || b.kind === 'venom') { ctx.fillStyle = b.kind === 'acid' ? '#7bed9f' : '#badc58'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(-2, -2, 2, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    } else if (b.kind === 'snow') { ctx.fillStyle = '#f5f6fa'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#c8d6e5'; ctx.beginPath(); ctx.arc(2, 2, b.r * 0.45, 0, 7); ctx.fill();
     } else if (b.kind === 'ember') { ctx.fillStyle = Math.sin(time * 30 + b.x) > 0 ? '#ffd93d' : '#ff7b25'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill();
     } else if (b.kind === 'bandage') { ctx.rotate(b.rot); ctx.fillStyle = '#f5f0e1'; ctx.fillRect(-10, -3, 20, 6); ctx.strokeStyle = '#c9bfa5'; ctx.lineWidth = 1; for (let k = -8; k < 10; k += 4) { ctx.beginPath(); ctx.moveTo(k, -3); ctx.lineTo(k + 2, 3); ctx.stroke(); }
     } else if (b.kind === 'rock') { ctx.rotate(b.rot); ctx.fillStyle = '#7f8c8d'; ctx.beginPath(); ctx.moveTo(-b.r, -2); ctx.lineTo(-3, -b.r); ctx.lineTo(b.r, -3); ctx.lineTo(b.r - 2, b.r - 1); ctx.lineTo(-4, b.r); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#95a5a6'; ctx.fillRect(-3, -3, 4, 3);
@@ -6742,13 +6743,15 @@ function drawTitle() {
 // prévient d'un ping « ! » avant de ganker, et Smite là où tu étais. À mi-vie : Flash dans ton dos.
 const JG_BUSH = () => [[120, (ROWS - 1) * TILE], [W - 120, (ROWS - 1) * TILE], [16 * TILE, 11 * TILE], [10.5 * TILE, 8 * TILE], [21.5 * TILE, 8 * TILE]];
 function bossJungler(e, dt, F) {
-  const px = cx(P), py = cy(P), ex = cx(e), rage = e.hp < e.maxHp / 2, k = rage ? 0.7 : 1;
+  const ph = bossPhase(e, ['Le farm', 'Le gank', 'Le Nashor']), px = cx(P), py = cy(P), ex = cx(e), rage = ph >= 2, k = rage ? 0.7 : 1;
   if (!e.bushes) { e.bushes = JG_BUSH().map(([x, y]) => ({ x, y, rus: 0 })); e.st = 'farm'; e.t = 0; e.smites = []; }
   for (const b of e.bushes) b.rus = Math.max(0, b.rus - dt);
   e.smites.forEach(m => { m.t -= dt; if (m.t > 0.55) { m.x += (px - m.x) * 6 * dt; m.y += (py - m.y) * 6 * dt; } // la marque suit Naru, puis se fige
     if (m.t <= 0 && !m.done) { m.done = true; shake = 7; burst(m.x, m.y, '#ffd93d', 18, 260, 4); if (dist(px, py, m.x, m.y) < 46) damagePlayer(2, m.x); } });
   e.smites = e.smites.filter(m => m.t > -0.3);
   if (rage && !e.raged) { e.raged = true; e.say = 'Bon. J\'arrive VRAIMENT.'; e.sayLife = 1.8; chat(pick(['il a enfin quitté son camp', 'LE GANK', 'il a flash ???'])); }
+  if (e.phaseNew && ph === 3) { e.nashT = 0.8; bossTxt(e, 'Nashor. Je le prends. Seul.', 1.8); chat('il va faire le Nashor solo ??', 'VinsGecko'); }
+  if (ph >= 3 && junglerBaron(e, dt, walkToJ(e))) return;
   const walkTo = (tx, spd) => { const d = tx - ex; e.dir = Math.sign(d) || e.dir; e.vx = Math.abs(d) > 8 ? Math.sign(d) * spd : 0; };
   switch (e.st) {
     case 'farm': { // il va à son camp et farm (il se soigne) tant qu'on ne le lui vole pas
@@ -6818,7 +6821,42 @@ function jgSmite(e, n) { // une marque suit Naru 0,6 s, se fige, puis la foudre 
   for (let i = 0; i < n; i++) e.smites.push({ x: cx(P) + (i ? rand(-90, 90) : 0), y: cy(P), t: 1.15 + i * 0.35 });
   e.say = n > 1 ? 'Smite ×3 !' : 'Smite !'; e.sayLife = 1;
 }
+const walkToJ = e => (tx, spd) => { const d = tx - cx(e); e.dir = Math.sign(d) || e.dir; e.vx = Math.abs(d) > 8 ? Math.sign(d) * spd : 0; };
+function junglerBaron(e, dt, walkTo) { // phase 3 : le Nashor apparaît au centre ; le jungler va le prendre et finit au Smite. Mets le dernier coup avant lui !
+  const nb = e.nash, F = LV();
+  if (nb && nb.dead && !e.nashDone) { // résultat
+    e.nashDone = true; e.nashT = BCD(16); e.smiteN = 0;
+    if (nb.naruLast) {
+      e.st = 'tilt'; e.t = 3.2; e.vx = 0; e.vulnK = 1.3; e.hidden = false; e.intangible = false;
+      showBanner('NASHOR VOLÉ !', 'Buff Nashor : tes coups lui font +30 % jusqu\'à la fin', '#a29bfe', 2, true, true);
+      bossTxt(e, 'STEAL ?! Report. REPORT.', 1.8); chat(pick(['LE STEAL', 'il a volé le Baron KEKW', 'jungler diff']));
+    } else {
+      e.buffT = 12; e.st = 'fight'; e.t = 0.6; e.fightT = 4; bossTxt(e, 'Buff Nashor. Les sbires arrivent.', 1.6); showBanner('LE JUNGLER A LE NASHOR', 'Sbires renforcés en approche', '#a29bfe', 1.8, true, true);
+      for (const sd of [-1, 1]) { const q = spawnEnemy(room, 'sbire', sd < 0 ? 50 : W - 80, FY - EDEF.sbire.h); if (q) { q.hp *= 2; q.maxHp = q.hp; q.buffT = 30; } }
+    }
+  }
+  if (!nb || nb.dead) {
+    if ((e.nashT -= dt) <= 0) {
+      const q = spawnEnemy(room, 'nashor', W / 2 - EDEF.nashor.w / 2, FY - EDEF.nashor.h);
+      if (q) { q.hp = q.maxHp = e.maxHp * 0.28; e.nash = q; e.nashDone = false; e.smiteT = 0; floatText(W / 2, FY - 90, 'LE NASHOR : vole-le (dernier coup) avant son Smite !', '#a29bfe', 14); }
+    }
+    return false;
+  }
+  if ((nb.spitT = (nb.spitT ?? 2) - dt) <= 0) { nb.spitT = BCD(2.6); lob(nb, 1, 'venom', { slow: 1.2, icon: '🤢' }); }
+  if (['brush', 'lurk', 'ping', 'gank'].includes(e.st)) return false; // il finit son embuscade d'abord
+  e.st = 'baron'; e.hidden = false; e.intangible = false;
+  const near = Math.abs(cx(e) - cx(nb)) < 80;
+  walkTo(cx(nb) + (cx(e) < cx(nb) ? -70 : 70), 140); moveBody(e, dt, F.grav);
+  if (near) {
+    if (e.smiteT > 0) { e.smiteT -= dt; if (e.smiteT <= 0 && !nb.dead) { nb.dead = true; burst(cx(nb), cy(nb), '#ffd93d', 30, 320, 5); shake = 10; floatText(cx(nb), nb.y - 20, 'SMITE', '#ffd93d', 18); } }
+    else { nb.hp -= nb.maxHp / 9 * dt; nb.flash = 0.05; if (nb.hp < nb.maxHp * 0.18) { e.smiteT = 1; bossTxt(e, 'SMITE… (presque)', 1); chat('VOLE-LE MAINTENANT', 'Klorokin'); } }
+  }
+  if (e.t <= 0) { e.t = 1.7; jgSpear(e); }
+  return true;
+}
 function drawJunglerFx(e) {
+  if (e.nash && !e.nash.dead) { const nb = e.nash, x = cx(nb), y = nb.y - 18; ctx.fillStyle = '#000'; ctx.fillRect(x - 46, y, 92, 7); ctx.fillStyle = '#a29bfe'; ctx.fillRect(x - 45, y + 1, 90 * Math.max(0, nb.hp) / nb.maxHp, 5); ctx.fillStyle = '#ffd93d'; ctx.fillRect(x - 45 + 90 * 0.18, y - 2, 2, 11);
+    ctx.fillStyle = '#dfe6e9'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(e.smiteT > 0 ? 'SMITE DANS ' + e.smiteT.toFixed(1) : 'NASHOR', x, y - 6); }
   ctx.save(); ctx.globalAlpha = 1; ctx.filter = 'none'; // buissons et marques toujours bien visibles, même quand il est caché
   for (const b of e.bushes || []) { // buissons (Naru peut s'y cacher aussi… derrière les feuilles)
     const sh = b.rus > 0 ? Math.sin(time * 40) * 3 : 0;
@@ -7673,7 +7711,8 @@ function bossZato(e, dt, F) {
   const ph = bossPhase(e, ['Mise en rayon', 'Heure de pointe', 'Liquidation totale']), px = cx(P), ex = cx(e), rage = ph >= 2;
   if (!e.carts) e.carts = [];
   if (ph >= 2 && !e.raged) { e.raged = true; bossTxt(e, 'Bon. On passe aux prix pros.', 2); shake = 8; for (const s of [-1, 1]) spawnEnemy(room, 'arnaque', clamp(ex + s * 60, 60, W - 90), e.y + e.h - EDEF.arnaque.h); chat('il appelle ses fournisseurs KEKW', 'VinsGecko'); }
-  if (e.phaseNew && ph === 3) { bossTxt(e, 'LIQUIDATION ! Tout doit disparaître !', 2); chat('PROMO PROMO PROMO', 'Tonewa2020'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'LIQUIDATION ! Même les étagères !', 2); chat('il vend les plateformes ??', 'Tonewa2020'); e.sellT = 1.5; }
+  if (ph >= 3) zatoSell(e, dt);
   for (const c of e.carts) { c.warn -= dt; if (c.warn <= 0) { c.x += c.dir * c.spd * dt; if (!c.hit && rectHitP(c.x - 28, FY - 30, 56, 30)) { c.hit = true; damagePlayer(1, c.x); floatText(cx(P), P.y - 30, 'CADDIE !', '#ff7b54', 13); } } }
   e.carts = e.carts.filter(c => c.warn > 0 || (c.x > -100 && c.x < W + 100));
   if (ph >= 2 && (e.rushT = (e.rushT ?? 2) - dt) <= 0) {
@@ -7705,7 +7744,25 @@ function bossZato(e, dt, F) {
   if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1.1); shake = 10; groundWaves(e, 300); }
   e.dir = Math.sign(px - ex) || 1;
 }
+function zatoSell(e, dt) { // phase 3 : il solde les plateformes (étiquette, puis VENDU : elles disparaissent 6 s) pendant que les caddies passent
+  room.sold = room.sold || [];
+  for (const s of room.sold) {
+    if (s.warn > 0) { s.warn -= dt; if (s.warn <= 0) { for (let k = 0; k < s.pl[2]; k++) room.grid[s.pl[0]][s.pl[1] + k] = 0; floatText((s.pl[1] + s.pl[2] / 2) * TILE, s.pl[0] * TILE - 12, 'VENDU !', '#ff7b54', 15); burst((s.pl[1] + s.pl[2] / 2) * TILE, s.pl[0] * TILE, '#ff7b54', 12, 200, 4); } }
+    else if ((s.t -= dt) <= 0) { s.back = true; for (let k = 0; k < s.pl[2]; k++) if (room.grid[s.pl[0]][s.pl[1] + k] === 0) room.grid[s.pl[0]][s.pl[1] + k] = 2; floatText((s.pl[1] + s.pl[2] / 2) * TILE, s.pl[0] * TILE - 12, 'Réassort', '#c9ced4', 12); }
+  }
+  room.sold = room.sold.filter(s => !s.back);
+  if ((e.sellT = (e.sellT ?? 2) - dt) > 0) return;
+  e.sellT = BCD(7);
+  const free = nearPlats().filter(pl => !room.sold.some(s => s.pl === pl));
+  for (const pl of free.slice(0, 2)) room.sold.push({ pl, warn: 1.5, t: 6 });
+  bossTxt(e, pick(['Cette étagère ? Soldée !', 'Tout doit disparaître !', '-70 % sur le sol !']), 1.3);
+}
 function drawZatoFx(e) {
+  for (const s of room.sold || []) {
+    const x = s.pl[1] * TILE, y = s.pl[0] * TILE, w = s.pl[2] * TILE;
+    if (s.warn > 0) { ctx.strokeStyle = `rgba(255,123,84,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.lineWidth = 3; ctx.strokeRect(x, y - 2, w, 12); ctx.fillStyle = '#ffeaa7'; ctx.fillRect(x + w / 2 - 34, y - 28, 68, 18); ctx.fillStyle = '#d63031'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('SOLDÉ -70 %', x + w / 2, y - 15); }
+    else { ctx.strokeStyle = 'rgba(201,206,212,.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.strokeRect(x, y, w, 8); ctx.setLineDash([]); }
+  }
   for (const c of e.carts || []) {
     if (c.warn > 0) { const x = c.dir > 0 ? 40 : W - 40; ctx.fillStyle = `rgba(255,123,84,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🛒', x, FY - 14); continue; }
     ctx.save(); ctx.translate(c.x, FY); ctx.scale(c.dir, 1);
@@ -7871,29 +7928,30 @@ function drawDemolisseurFx(e) {
 // Le lard le protège : il ne prend des coups que SONNÉ, après une charge dans un mur. Saute par-dessus quand il charge !
 // Les phases sont des saisons : Printemps, Été (les slimes de la ferme), Automne (il recharge aussitôt).
 function bossPooorc(e, dt, F) {
-  const ph = bossPhase(e, ['Printemps', 'Été', 'Automne']), px = cx(P), ex = cx(e), rage = ph >= 2;
+  const ph = bossPhase(e, ['Printemps', 'Été', 'Hiver : ça glisse']), px = cx(P), ex = cx(e), rage = ph >= 2;
   if (!e.init) { e.init = true; floatText(ex, e.y - 40, 'Fais-le charger dans un mur !', '#ffd93d', 14); }
   if (e.phaseNew && ph === 2) { bossTxt(e, 'C\'est l\'été. Les slimes sortent.', 1.8); chat('la saison des slimes', 'Valentin'); }
-  if (e.phaseNew && ph === 3) { bossTxt(e, 'L\'automne. Je ne m\'arrête plus.', 1.8); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'L\'hiver. Tout gèle. Même toi.', 1.8); room.ice = true; floatText(W / 2, 100, '❄️ Le sol gèle : tu glisses (lui aussi)', '#dff9fb', 15); chat('ÇA GLISSE', 'Valentin'); }
+  if (ph >= 3) room.ice = true;
   if (e.st === 'idle') {
-    e.vx *= 0.85; e.dir = Math.sign(px - ex) || 1;
+    e.vx *= room.ice ? 0.98 : 0.85; e.dir = Math.sign(px - ex) || 1;
     if (e.t <= 0) {
       const r = Math.random();
       if (r < 0.55) { e.st = 'tele'; e.t = 0.7; bossTxt(e, pick(['On m\'appelle MONSIEUR POOORC !', 'GROUIIIK !']), 1.3); }
       else if (r < 0.8) {
         const n = rage ? 3 : 2;
         for (let i = 0; i < n; i++) ebullets.push({ x: ex, y: e.y + e.h - 14, vx: e.dir * (200 + i * 80), vy: -250 - i * 90, r: 11, kind: 'cheese', life: 4, g: 900, rot: 0 });
-        if (ph >= 3) bossRain('petal', Math.round(6 * BK()), { r: 7 }); // les feuilles mortes
+        if (ph >= 3) bossRain('snow', Math.round(6 * BK()), { r: 8 }); // boules de neige
         bossTxt(e, 'Vous avez volé du fromage ?', 1.4); e.t = BCD(rage ? 1 : 1.4);
       } else if (r < 0.9 && ph >= 2) { if (!bossSummon(e, 'slime', 2, 'Les slimes de la ferme !', 5)) bossRain('egg', 8, { r: 7 }); e.t = BCD(1.6); }
       else { e.st = 'air'; e.vy = -720; e.vx = clamp((px - ex) * 1.1, -380, 380); bossTxt(e, 'Pour 31 euros ?!'); }
     }
   } else if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 2.5; } }
   else if (e.st === 'charge') { e.vx = e.dir * (rage ? 620 : 520); if (Math.random() < 0.6) particles.push({ x: e.dir > 0 ? e.x : e.x + e.w, y: e.y + e.h - 4, vx: -e.dir * 80, vy: -40, life: .3, max: .3, col: '#a1887f', size: 5 }); }
-  else if (e.st === 'stun') { e.vx = 0; if (e.t <= 0) { if (ph >= 3 && Math.random() < 0.5) { e.st = 'tele'; e.t = 0.6; e.dir = Math.sign(px - ex) || 1; bossTxt(e, 'ENCORE !', 0.8); } else { e.st = 'idle'; e.t = 0.8; } } }
+  else if (e.st === 'stun') { e.vx = room.ice ? e.vx * 0.97 : 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.8; } } // sur la glace, il repart en glissant, sonné
   moveBody(e, dt, F.grav);
   if (e.st === 'charge' && e.hitWall) {
-    e.st = 'stun'; e.t = diffIdx === 0 ? 2.8 : 2.3; shake = 14; bossTxt(e, 'Aïe. *voit des étoiles*', 1.2);
+    e.st = 'stun'; e.t = diffIdx === 0 ? 2.8 : 2.3; shake = 14; bossTxt(e, room.ice ? 'Aïe. *glisse en tournant*' : 'Aïe. *voit des étoiles*', 1.2); if (room.ice) e.vx = -e.dir * 300;
     floatText(cx(e), e.y - 30, 'SONNÉ : TAPE !', '#7bed9f', 15); chat(pick(['TAPE-LE', 'il s\'est pris la clôture', 'MAINTENANT']));
     for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
   } else if (e.st === 'charge' && e.t <= 0) { e.st = 'idle'; e.t = 0.8; }
@@ -7902,16 +7960,21 @@ function bossPooorc(e, dt, F) {
 }
 function pooorcGuard(e) { const st = e.st === 'stun'; e.immune = st ? null : 'GROUIK ! Le lard protège (fais-le charger dans un mur)'; e.vulnK = st ? 1.3 : null; }
 function drawPooorcFx(e) {
-  ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(['🌸', '☀️', '🍂'][(e.phase || 1) - 1], cx(e) + 34, e.y - 8);
+  ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(['🌸', '☀️', '❄️'][(e.phase || 1) - 1], cx(e) + 34, e.y - 8);
+  if (room.ice) { // sol et plateformes gelés, neige qui tombe
+    ctx.fillStyle = 'rgba(223,249,251,.55)'; ctx.fillRect(TILE, FY - 3, W - 2 * TILE, 5); for (const [y, x, n] of ARENA_PLATS) if (room.grid[y][x] === 2) ctx.fillRect(x * TILE, y * TILE - 2, n * TILE, 4);
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 40; k++) { const sx = (k * 97 + Math.sin(time + k) * 20) % W, sy = (k * 53 + time * (30 + k % 5 * 8)) % (FY - TILE) + TILE; ctx.fillRect(sx, sy, 2, 2); }
+  }
 }
 
 // === LA FAUCHEUSE (les Zims 4) : la piscine sans échelle ===
 // Phase 2 : la salle se remplit comme une piscine sans échelle : reste sur les plateformes. Phase 3 : le four est en feu.
 function bossFaucheuse(e, dt) {
-  const ph = bossPhase(e, ['Ding dong', 'Piscine sans échelle', 'Le four est en feu']), px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = ph >= 2;
+  const ph = bossPhase(e, ['Ding dong', 'Piscine sans échelle', 'La maison brûle']), px = cx(P), py = cy(P), ex = cx(e), ey = cy(e), rage = ph >= 2;
   if (e.tx === undefined) { e.tx = e.x; e.ty = e.y; }
   if (ph >= 2 && e.poolT === undefined) { e.poolT = 1.5; bossTxt(e, 'On a retiré l\'échelle…', 1.8); chat('PAS LA PISCINE', 'cocoline99'); }
-  if (e.phaseNew && ph === 3) { if (aliveCount() < 6) for (let k = 0; k < 2; k++) spawnEnemy(room, 'incendie', rand(80, W - 120), FY - EDEF.incendie.h); bossTxt(e, 'Qui a laissé le four allumé ?', 1.8); chat('LE FEU LE FEU', 'Valentin'); }
+  if (e.phaseNew && ph === 3) { if (aliveCount() < 6) for (let k = 0; k < 2; k++) spawnEnemy(room, 'incendie', rand(80, W - 120), FY - EDEF.incendie.h); bossTxt(e, 'Qui a laissé le four allumé ?', 1.8); chat('LE FEU LE FEU', 'Valentin'); floatText(W / 2, 100, 'Le feu prend sur les plateformes… et l\'eau monte toujours', '#ff9f43', 14); e.fireT = 1; }
+  if (ph >= 3) faucheuseFire(e, dt);
   if (ph >= 2 && !e.pool && (e.poolT -= dt) <= 0) { e.pool = { warn: 1.6, on: 4.5 }; floatText(W / 2, FY - 70, 'L\'EAU MONTE : sur les plateformes !', '#74b9ff', 14); }
   if (e.pool) {
     if (e.pool.warn > 0) e.pool.warn -= dt;
@@ -7935,7 +7998,30 @@ function bossFaucheuse(e, dt) {
   }
   e.dir = px > ex ? 1 : -1;
 }
+function faucheuseFire(e, dt) { // phase 3 : les plateformes prennent feu (fumée, puis flammes 5,5 s) ; avec la piscine en bas, il faut trouver où se poser
+  room.burn = room.burn || [];
+  for (const b of room.burn) {
+    if (b.warn > 0) b.warn -= dt;
+    else { b.t -= dt; if (onPlat(b.pl) && (P.fireCd2 = (P.fireCd2 || 0) - dt) <= 0) { P.fireCd2 = 0.9; damagePlayer(1, cx(P)); floatText(cx(P), P.y - 30, 'ÇA BRÛLE', '#ff9f43', 13); } }
+  }
+  room.burn = room.burn.filter(b => b.t > 0);
+  if ((e.fireT -= dt) > 0 || room.burn.length >= 2) return;
+  e.fireT = BCD(4.5);
+  const pl = nearPlats().filter(q => !room.burn.some(b => b.pl === q))[Math.random() < 0.6 ? 0 : 1];
+  if (pl) { room.burn.push({ pl, warn: 1.1, t: 5.5 }); bossTxt(e, pick(['Ça sent le brûlé…', 'Le feu prend !', 'Appelle les pompiers. Ah non.']), 1.1); }
+}
+function drawFaucheuseFire() {
+  for (const b of room.burn || []) {
+    const [y, x, n] = b.pl, py = y * TILE;
+    for (let k = 0; k < n * 3; k++) {
+      const fx = x * TILE + 5 + k * 10, h = b.warn > 0 ? 0 : 12 + Math.abs(Math.sin(time * 9 + k * 1.7)) * 16;
+      if (b.warn > 0) { ctx.fillStyle = `rgba(90,90,90,${0.3 + 0.2 * Math.sin(time * 6 + k)})`; ctx.beginPath(); ctx.arc(fx, py - 8 - ((time * 30 + k * 7) % 20), 5, 0, 7); ctx.fill(); continue; }
+      ctx.fillStyle = k % 2 ? '#ff7b25' : '#ffd93d'; ctx.beginPath(); ctx.moveTo(fx - 5, py); ctx.quadraticCurveTo(fx, py - h * 1.3, fx + 5, py); ctx.fill();
+    }
+  }
+}
 function drawFaucheuseFx(e) {
+  drawFaucheuseFire();
   if (!e.pool) return;
   const on = e.pool.warn <= 0, h = on ? Math.min(50, (4.5 - e.pool.on) * 120 + 10) : 6 + Math.sin(time * 10) * 3;
   ctx.fillStyle = on ? 'rgba(40,150,255,.55)' : 'rgba(40,150,255,.3)'; ctx.fillRect(TILE, FY - h, W - 2 * TILE, h);
@@ -7948,16 +8034,20 @@ function drawFaucheuseFx(e) {
 // Phase 2 : des fléchettes sortent des murs. Phase 3 : éboulement, et chaque vase allumé réveille quelque chose.
 function pharaonVases(e) {
   const n = e.phase >= 2 ? 4 : 3;
-  e.vases = shuffle(BOSS_SPOTS.slice()).slice(0, n).map(s => Object.assign(spotPx(s), { lit: false }));
+  e.vases = shuffle(BOSS_SPOTS.filter(s => e.phase < 3 || s[1] >= 11)).slice(0, n).map(s => Object.assign(spotPx(s), { lit: false }));
 }
 function bossPharaon(e, dt, F) {
-  const ph = bossPhase(e, ['Le sceau des canopes', 'Pièges à fléchettes', 'L\'éboulement']), px = cx(P), py = cy(P), ex = cx(e), rage = ph >= 2;
+  const ph = bossPhase(e, ['Le sceau des canopes', 'Pièges à fléchettes', 'Le plafond descend']), px = cx(P), py = cy(P), ex = cx(e), rage = ph >= 2;
   if (!e.vases) { pharaonVases(e); e.openT = 0; floatText(W / 2, 90, 'Allume les vases canopes pour ouvrir le sarcophage', '#ffd93d', 14); }
-  if (e.phaseNew) { bossTxt(e, ph === 2 ? 'Mes pièges ! Ils marchent encore !' : 'Que le tombeau s\'écroule !', 1.8); }
+  if (e.phaseNew) { bossTxt(e, ph === 2 ? 'Mes pièges ! Ils marchent encore !' : 'Que le tombeau s\'écroule !', 1.8); if (ph === 3) { room.ceil = TILE; floatText(W / 2, 100, 'Le plafond descend : chaque vase allumé le fait remonter', '#ffd93d', 14); chat('LE PLAFOND BOUGE', 'Saucisson Normand'); } }
+  if (ph >= 3) { // le plafond à pics descend ; il remonte à chaque vase allumé et quand le sarcophage s'ouvre
+    room.ceil = Math.min(9 * TILE + 12, (room.ceil ?? TILE) + (e.openT > 0 ? -60 : (diffIdx === 2 ? 15 : 11)) * dt); room.ceil = Math.max(TILE, room.ceil);
+    if (P.y < room.ceil) { P.y = room.ceil; if (P.vy < 0) P.vy = 80; if ((P.ceilCd = (P.ceilCd || 0) - dt) <= 0) { P.ceilCd = 1; damagePlayer(1, cx(P)); floatText(cx(P), P.y + 10, 'LE PLAFOND !', '#ffd93d', 13); } }
+  }
   // les vases : on les allume en les touchant
   if (e.openT <= 0) for (const v of e.vases) if (!v.lit && rectHitP(v.x - 22, v.y - 36, 44, 36)) {
     v.lit = true; burst(v.x, v.y - 20, '#ffd93d', 12, 160, 3); floatText(v.x, v.y - 40, '🔥', '#ffd93d', 16);
-    if (ph >= 3) { if (Math.random() < 0.5) spawnEnemy(room, 'scarabee', v.x, v.y - 40); else ebullets.push({ x: v.x, y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0 }); }
+    if (ph >= 3) { room.ceil = Math.max(TILE, (room.ceil ?? TILE) - 80); floatText(W / 2, (room.ceil || TILE) + 30, '▲ le plafond remonte', '#ffd93d', 12); }
     if (e.vases.every(q => q.lit)) {
       e.openT = [7, 6, 5][diffIdx] || 6; shake = 8; showBanner('LE SARCOPHAGE S\'OUVRE', 'Tape-le maintenant !', '#ffd93d', 1.6, true, true);
       bossTxt(e, 'Mon sarcophage !! incroyaaaaable', 1.6); chat(pick(['IL EST OUVERT', 'tape tape tape', 'Lara serait fière']));
@@ -7979,7 +8069,7 @@ function bossPharaon(e, dt, F) {
       const r = Math.random();
       if (r < 0.28) { if (aliveCount('scarabee') < 8) for (let k = 0; k < 4; k++) spawnEnemy(room, 'scarabee', clamp(ex + rand(-40, 40), 40, W - 60), clamp(e.y + rand(-20, 20), 40, H - 80)); bossTxt(e, 'Mes scarabées !'); e.t = BCD(2); }
       else if (r < 0.55) { beamAt(py, 'M A L É D I C T I O N', '230,190,90', 'rgba(240,200,110,.95)', '#7a4a10'); if (rage) beamAt(py + (py > H / 2 ? -100 : 100), 'M A L É D I C T I O N', '230,190,90', 'rgba(240,200,110,.95)', '#7a4a10', 1.2); bossTxt(e, 'Malédiction !'); e.t = BCD(rage ? 1.3 : 1.7); }
-      else if (r < 0.8) { if (ph >= 3) bossRain('debris', Math.round(6 * BK())); else lob(e, rage ? 5 : 3, 'ankh', { r: 9 }); bossTxt(e, ph >= 3 ? 'Le plafond ! incroyaaaaable' : 'incroyaaaaable'); e.t = BCD(rage ? 1 : 1.4); }
+      else if (r < 0.8) { if (ph >= 3) bossRain('debris', Math.round(5 * BK()), { y: (room.ceil || TILE) + 8 }); else lob(e, rage ? 5 : 3, 'ankh', { r: 9 }); bossTxt(e, ph >= 3 ? 'Le plafond ! incroyaaaaable' : 'incroyaaaaable'); e.t = BCD(rage ? 1 : 1.4); }
       else {
         if (aliveCount('rocher') < 2) { const sd = px > W / 2 ? 1 : -1, rk = spawnEnemy(room, 'rocher', sd > 0 ? 46 : W - 80, FY - EDEF.rocher.h - 2); rk.dir = sd; rk.vx = sd * 120; }
         bossTxt(e, 'Attention au rocher !', 1.3); e.t = BCD(2); chat('LE ROCHER', 'Saucisson Normand');
@@ -7990,6 +8080,10 @@ function bossPharaon(e, dt, F) {
   e.dir = Math.sign(px - ex) || 1;
 }
 function drawPharaonFx(e) {
+  if (room.ceil > TILE) { // le plafond à pics
+    const y = room.ceil; ctx.fillStyle = '#6b5a3a'; ctx.fillRect(TILE, TILE, W - 2 * TILE, y - TILE); ctx.fillStyle = '#5a4a2e'; for (let yy = TILE + 14; yy < y - 4; yy += 22) ctx.fillRect(TILE, yy, W - 2 * TILE, 3);
+    ctx.fillStyle = '#c8a86b'; for (let x = TILE; x < W - TILE; x += 16) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 12); ctx.lineTo(x + 16, y); ctx.fill(); }
+  }
   for (const v of e.vases || []) { // vase canope : tête de chacal, flamme quand il est allumé
     ctx.fillStyle = '#c8a86b'; ctx.beginPath(); ctx.moveTo(v.x - 10, v.y); ctx.quadraticCurveTo(v.x - 15, v.y - 16, v.x - 8, v.y - 24); ctx.lineTo(v.x + 8, v.y - 24); ctx.quadraticCurveTo(v.x + 15, v.y - 16, v.x + 10, v.y); ctx.fill();
     ctx.fillStyle = '#1e3799'; ctx.fillRect(v.x - 9, v.y - 16, 18, 3);
@@ -8022,6 +8116,10 @@ function duoFall(e, mate) { // un des deux tombe alors que l'autre tient encore
   }
 }
 function bossRex(e, dt, F) {
+  if (e.carried) { // porté par le ptéro
+    if (!room.enemies.some(o => o.type === 'pteroAlpha' && !o.dead && o.st === 'lift')) { e.carried = false; e.st = 'air'; e.vy = 200; e.intangible = false; }
+    else { e.vx = e.vy = 0; return; }
+  }
   if (e.down) { // K.O. : il attend les baies du ptéro
     e.vx = 0; moveBody(e, dt, F.grav); e.downT -= dt;
     if (e.downT <= 0) {
@@ -8051,6 +8149,11 @@ function bossRex(e, dt, F) {
   }
   if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1) / k; shake = 12; groundWaves(e, 330); }
 }
+function drawPteroFx(e) { // la cible du Rex largué
+  if (e.st !== 'lift') return;
+  const x = cx(e), a = 0.5 + 0.4 * Math.sin(time * 16); ctx.strokeStyle = `rgba(255,71,87,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, FY - 3, 46, 9, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = `rgba(255,71,87,${a})`; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('REX EN APPROCHE', x, FY - 18);
+}
 function pteroRelease(e) { if (e.carry > 0 || e.st === 'carry') { e.carry = 0; P.vy = 120; bossTxt(e, 'Oups. KRAA.', 0.8); } }
 function bossPtero(e, dt) {
   const ph = bossPhase(e, ['Le ptéro de la tribu', 'Livraison express', 'Il ne te lâche plus']), px = cx(P), py = cy(P);
@@ -8066,6 +8169,21 @@ function bossPtero(e, dt) {
     return;
   }
   if (e.st === 'heal') { e.st = 'fly'; e.t = 1.2; }
+  if ((ph >= 3 || (rex && rex.phase >= 3)) && rex && !rex.down && e.st === 'fly' && (e.dropT = (e.dropT ?? 2.5) - dt) <= 0 && (rex.onGround || rex.st === 'idle')) { e.st = 'grab'; e.t = 2.5; bossTxt(e, 'KRAA ! (je prends le Rex)', 1.2); chat('il va le LÂCHER SUR TOI', 'Valentin'); }
+  if (e.st === 'grab') { // il va chercher le Rex…
+    if (!rex || rex.down) { e.st = 'fly'; e.t = 1; }
+    else { phaseToward(e, cx(rex), rex.y - e.h / 2, 340, dt); if (dist(cx(e), cy(e), cx(rex), rex.y - e.h / 2) < 30 || e.t <= 0) { e.st = 'lift'; e.t = 1.7; rex.carried = true; rex.st = 'idle'; } }
+    e.x = clamp(e.x, 32, W - 32 - e.w); e.y = clamp(e.y, 50, FY - e.h); return;
+  }
+  if (e.st === 'lift') { // … le monte au-dessus de Naru (une cible au sol le suit) …
+    e.x += clamp(px - cx(e), -1, 1) * 230 * dt; e.y += (60 - e.y) * 2.5 * dt; e.dir = px > cx(e) ? 1 : -1; e.vulnK = 1.3;
+    if (rex) { rex.x = clamp(cx(e) - rex.w / 2, 32, W - 32 - rex.w); rex.y = e.y + e.h - 6; }
+    if (e.t <= 0 || !rex || rex.dead) { // … et le lâche
+      if (rex && !rex.dead) { rex.carried = false; rex.st = 'air'; rex.vy = 260; rex.vx = 0; bossTxt(rex, 'LIVRAISON DE REX', 1.2); }
+      e.st = 'fly'; e.t = BCD(1.2); e.dropT = BCD(9);
+    }
+    e.x = clamp(e.x, 32, W - 32 - e.w); e.y = clamp(e.y, 50, FY - e.h); return;
+  }
   switch (e.st) {
     case 'fly': {
       const tx = clamp(px + Math.sin(e.anim * 0.7) * 200, 60, W - 60), ty = 110 + Math.sin(e.anim * 1.3) * 20;
@@ -8556,9 +8674,9 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // ÉTALONNAGE DES BOSS (09/12/2026, calibrateBosses() du banc d'essai) : multiplicateur de PV pour que chaque boss
 // tombe, en moyenne, dans le même temps que les autres (mêmes armes, même étage). Duo : le même pour les deux.
 // Pooorc et le Pharaon : le robot les fait mal (charge dans un mur, vases) ; il donnait ×0,33, gardé à ×0,5 pour un humain.
-const BOSS_CAL = { lolap: 0.815, leviathan: 1.628, julien: 1.614, xeno: 1.234, soleil: 1.062, zato: 1.402, peintresse: 0.607, demolisseur: 1.12,
-  pooorc: 0.5, faucheuse: 1.06, pharaon: 0.5, rex: 0.998, pteroAlpha: 0.998, jungler: 0.909, calendrier: 1.275, moutonArchi: 0.846,
-  imposteur: 0.944, drh: 0.956, tposeGeant: 1.093, essaim: 1.324, balteux: 0.912, creature: 1.028 };
+const BOSS_CAL = { lolap: 0.75, leviathan: 1.628, julien: 1.614, xeno: 1.234, soleil: 1.062, zato: 1.402, peintresse: 0.607, demolisseur: 1.12,
+  pooorc: 0.33, faucheuse: 1.06, pharaon: 0.36, rex: 0.998, pteroAlpha: 0.998, jungler: 0.909, calendrier: 1.275, moutonArchi: 1.0,
+  imposteur: 0.944, drh: 0.91, tposeGeant: 1.093, essaim: 1.324, balteux: 0.912, creature: 1.028 };
 Object.assign(ZATO.level, {
   lane: ['Une ward ? 30 Narouuuz. La vision, ça se paie.', 'Je farm les sbires depuis 20 minutes. Toi, tu farm mes prix.'],
   gta: ['Précommande de GTA 6 : 80 Narouuuz. Livraison : un jour.', 'Une batte rose ? Elle est d\'occasion. Elle a beaucoup servi.'],
