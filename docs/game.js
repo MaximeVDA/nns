@@ -177,24 +177,24 @@ const WEAPONS = {
   pcCarton:  { name: 'PC en carton', desc: 'Lent, lourd, dévastateur.', icon: '📦', col: '#c8a165', dmg: 2.42, delay: 0.65, speed: 340, size: 12, count: 1 },
   fibre:     { name: 'Fibre optique', desc: 'Adieu le lag. Rayons rapides et perçants.', icon: '📡', col: '#00d2d3', dmg: 0.36, delay: 0.16, speed: 900, size: 4, count: 1, pierce: true },
   claquette: { name: 'Claquette boomerang', desc: 'Le confort avant tout. Elle revient toujours.', icon: '🩴', col: '#54a0ff', dmg: 1.94, delay: 0.5, speed: 560, size: 9, count: 1, pierce: true, boomerang: true },
-  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 2.15, delay: 0.55, speed: 480, size: 10, count: 1, gravity: 900, pierce: true },
+  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 2.47, delay: 0.55, speed: 480, size: 10, count: 1, gravity: 900, pierce: true },
   pokemon:   { name: 'Cartes Pokémon holo', desc: 'Deux cartes brillantes à la volée.', icon: '🃏', col: '#f9ca24', dmg: 0.38, delay: 0.2, speed: 620, size: 5, count: 2, spread: 0.1 },
   fleurFeu:  { name: 'Fleur de feu (en pot)', desc: 'Naru l\'a admirée 45 minutes : elle a pris feu. Elle rebondit, elle brûle, et elle réclame quand même de l\'eau.', icon: '🔥', col: '#ff7b25', dmg: 1.45, delay: 0.45, speed: 430, size: 7, count: 1, gravity: 1300, bounce: true },
   calin:     { name: 'Câlin collectif électrique', desc: 'Validé par les Câlineurs : 10 000 volts d\'affection. Un troll touché, et tous ses voisins y passent.', icon: '⚡', col: '#7fd8ff', dmg: 0.88, delay: 0.4, speed: 400, size: 8, count: 1, chain: true },
   figurines: { name: 'La Collection de VinsGecko', desc: 'VinsGecko te prête sa précieuse collection de figurines (Monster Hunter, Bionicle, geckos…). Lance-les : elles tirent pour toi. Une rayure et il te bannit à vie.', icon: '🦎', col: '#00b894', dmg: 0.99, delay: 0.85, speed: 420, size: 8, count: 1, gravity: 1100, deploy: true },
-  telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il se colle au troll, bipe une dernière fois… et la batterie explose.', icon: '📱', col: '#ff4757', dmg: 1.72, delay: 0.75, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, fuse: 1.5, blast: 95 },
+  telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il se colle au troll, bipe une dernière fois… et la batterie explose.', icon: '📱', col: '#ff4757', dmg: 2.06, delay: 0.75, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, fuse: 1.5, blast: 95 },
   cri:        { name: 'Le Cri de Naru', desc: 'Tiré du clip « Imitation cri ». Peu de dégâts, mais les trolls reculent et leurs tirs s\'envolent avec leur dignité.', icon: '📣', col: '#ff9ff3', dmg: 1.55, delay: 0.6, speed: 0, size: 0, count: 1, cone: true, range: 220 },
   ringlight:  { name: 'La Ring Light', desc: 'Éclairage studio 5 000 lumens. Maintiens la flèche : ça brûle de plus en plus, mais Naru avance moins vite, ébloui par son propre talent.', icon: '💡', col: '#fff3b0', dmg: 0.15, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 620 },
   croquettes: { name: 'Les Croquettes en orbite', desc: 'Officielles de la Croquette League. Elles tournent autour de toi et mordent au contact ; les flèches en lancent une, une autre la remplace.', icon: '🥣', col: '#c0843d', dmg: 1.21, delay: 0.3, speed: 540, size: 6, count: 1, orbit: 4, orbitDmg: 0.5 },
-  ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.06, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
+  ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.17, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
   miniNaroue: { name: 'La Mini-Naroue', desc: 'La roue des donation goals, format poche : chaque tir emprunte une arme au hasard dans tout l\'arsenal (missile-chat, meule de Comté, téléphone, figurine…). Ou 200 pompes.', icon: '🎰', col: '#fdcb6e', dmg: 1.21, delay: 0.42, speed: 520, size: 6, count: 1, random: true },
-  sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une flaque pour les trolls. Le thé reste au sol et brûle tout ce qui marche dedans. *sip*', icon: '🍵', col: '#6ab04c', dmg: 0.7, delay: 0.7, speed: 430, size: 7, count: 1, gravity: 900, puddle: true },
+  sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une flaque pour les trolls. Le thé reste au sol et brûle tout ce qui marche dedans. *sip*', icon: '🍵', col: '#6ab04c', dmg: 0.88, delay: 0.7, speed: 430, size: 7, count: 1, gravity: 900, puddle: true },
   gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. À 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 3.9, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.25, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 1.8, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
   bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1.25, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, fixedRar: 3 },
   bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts.', icon: '⏰', col: '#ff9f43', dmg: 0.62, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
-  comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.11, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
+  comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.33, delay: 0.7, speed: 330, size: 11, count: 1, roll: true },
   painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1.2, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
   manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2.09, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
   terminal:  { name: 'Le Terminal sans contact de Zato', desc: 'Loué par Zato, frais de dossier offerts (pas les autres). Chaque tir encaisse 1 Narouuuz et lance une grosse pièce perçante. Plus un sou ? Il tire « à crédit » : un petit ticket d\'ardoise qui pique moins fort. Zato note tout.', icon: '💳', col: '#ffd93d', dmg: 1.11, delay: 0.42, speed: 560, size: 9, count: 1, pay: true, broke: 0.35 },
@@ -208,7 +208,7 @@ const WEAPONS = {
   pinceau:    { name: 'Pinceau de Tiny Glade', desc: 'Pépouze. Un trait de peinture qui traverse les trolls et laisse au sol des fleurs… qui brûlent. Parce que même les fleurs en ont marre des trolls.', icon: '🖌️', col: '#a3cb38', dmg: 0.42, delay: 0.2, speed: 600, size: 6, count: 1, pierce: true, paint: true },
   lanceCroq:  { name: 'Lance-croquettes d\'épaule', desc: 'Armored Croquette VI : une salve de 4 mini-missiles croquettes à tête chercheuse. Le Mur n\'a qu\'à bien se tenir.', icon: '🦾', col: '#c0843d', dmg: 0.55, delay: 0.75, speed: 380, size: 5, count: 4, spread: 0.32, homing: true },
   urgence:    { name: 'Bouton d\'urgence', desc: 'Tirs normaux… et tous les 10 tirs, RÉUNION D\'URGENCE : toute la salle prend un gros coup et les trolls restent figés 1 s, le temps de voter.', icon: '🚨', col: '#ff4757', dmg: 0.9, delay: 0.4, speed: 560, size: 7, count: 1, meeting: true },
-  palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancer en cloche, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.0, delay: 0.8, speed: 500, size: 10, count: 1, gravity: 900, capture: true },
+  palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancer en cloche, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.45, delay: 0.8, speed: 500, size: 10, count: 1, gravity: 900, capture: true },
   drone:      { name: 'Drone B-12', desc: 'Stray : le petit drone flotte au-dessus de toi et tire des lasers perçants. Toi, tu fais le chat : tu esquives.', icon: '🛸', col: '#7fd8ff', dmg: 0.55, delay: 0.2, speed: 900, size: 4, count: 1, pierce: true, drone: true },
   multioutil: { name: 'Multi-outil', desc: 'No Naru\'s Sky : laser de minage continu. Pas d\'éblouissement, pas de ralentissement… et un troll miné rapporte 2 Narouuuz. Pour l\'hyperpropulseur.', icon: '🔫', col: '#55efc4', dmg: 0.21, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 360, mining: true },
   honteux:    { name: '!honteux', desc: 'La commande du chat. Le troll touché est MARQUÉ !honteux (4 s) : il prend +50 % de dégâts et tes tirs suivants foncent vers lui.', icon: '😳', col: '#ff9ff3', dmg: 1.2, delay: 0.42, speed: 560, size: 7, count: 1, mark: true },
@@ -1074,7 +1074,7 @@ function newPlayer() {
 
 function startGame() {
   if (!charOk(charKey)) charKey = 'naru';
-  P = newPlayer(); P.char = charKey; P.weapon = CH().weapon; CH().apply(P); applyMastery(); // remet les armes à leurs valeurs d'origine
+  P = newPlayer(); P.char = charKey; P.unarmed = true; CH().apply(P); applyMastery(); // l'arme vient du Potichapon (salle de départ) // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
   potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name) && !(swapOf() && swapOf().poti === pc.name))); // le perso joué ne se libère pas lui-même zatoBeaten = false; propHinted = new Set();
   rollPlanet(); // No Naru's Sky : nouvelle planète
@@ -1091,6 +1091,7 @@ function startGame() {
   if (P.char !== 'naru') { chat(pick([`aujourd'hui c'est ${CH().name} aux manettes ?!`, `${CH().name} en jeu, Naru en spectateur`, `GL ${CH().name} !`])); }
   if (swapOf() && swapOf().poti && !swapOf().boss) talk(swapOf().lines); // VinsGecko : l'échange dès le début
   if (P.louAlly) allies.push({ name: 'Potichat', col: '#dfe6e9', x: cx(P), y: cy(P), cd: 1 });
+  room.gacha = { x: W / 2 + 150, y: (ROWS - 1) * TILE, t: 0, st: 'spin', k: pick(startPool()) }; // le Potichapon tourne tout seul
 }
 
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
@@ -1176,6 +1177,7 @@ function startFloor() {
 
 // from : côté par lequel on entre dans la salle ('L', 'R', 'U' = par le plafond, 'D' = par la trappe du sol)
 function enterRoom(from) {
+  if (P && P.unarmed && room && room.gacha) gachaGive(room.gacha); // parti trop vite : l'arme suit quand même
   decoy = null;
   if (!cell.room) cell.room = genRoom(cell.type, LV(), cell);
   room = cell.room; RC = room.cols; RW = RC * TILE;
@@ -2895,13 +2897,13 @@ function updatePlayer(dt) {
   P.bibiteCd = Math.max(0, (P.bibiteCd || 0) - dt);
   if ((hit('KeyG') || bibiteReq) && P.bibites > 0 && P.bibiteCd <= 0) throwBibite();
   bibiteReq = false;
-  if (wpc.charge) { // La Patience : on charge en maintenant, on tire en relâchant
+  if (wpc.charge && !P.unarmed) { // La Patience : on charge en maintenant, on tire en relâchant
     const full = wpc.charge * RAR(P.rarity).delay * rateK() * (hasPerk('survolte') ? 0.87 : 1);
     if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
       const was = P.charge || 0; P.charge = Math.min(full, was + dt); P.chargeMax = full; P.chargeDir = { x: sx, y: sy }; if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
       if (was < full && P.charge >= full) { floatText(cx(P), P.y - 46, 'Nindô n°6 : prêt', '#ffd93d', 13); burst(cx(P), cy(P), '#ffd93d', 10, 160, 3); }
     } else if (P.charge > 0) firePatience();
-  } else if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
+  } else if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0 && !P.unarmed) {
     const wp = WEAPONS[P.weapon];
     P.fireDelay = wp.delay * RAR(P.rarity).delay * rateK() * (hasPerk('survolte') ? 0.87 : 1) * (P.turret && P.stillT >= 1 ? 0.5 : 1); P.fireCd = P.fireDelay;
     if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
@@ -4496,7 +4498,7 @@ function update(dt) {
   room.hazards = room.hazards.filter(h => !h.dead);
 
   updateFigs(dt, F);
-  updateWeaponFx(dt); updateTalk(dt); kitLevelUpdate(dt);
+  updateWeaponFx(dt); updateTalk(dt); kitLevelUpdate(dt); if (room.gacha) updateGacha(room.gacha, dt);
   if (decoy && (decoy.t -= dt) <= 0) decoy = null;
   if (P.badJokes && state === 'play') { // Zato : ses blagues ratées le figent ½ s, de temps en temps
     P.jokeT = (P.jokeT ?? rand(18, 30)) - dt;
@@ -6274,6 +6276,7 @@ function drawHUD() {
     ctx.fillText(right ? lab + ' ▶' : '◀ ' + lab, right ? W - 14 : 14, y);
   }
   // build : arme, stats, passifs
+  if (P.unarmed) { ctx.fillStyle = 'rgba(14,10,24,.55)'; ctx.fillRect(8, 106, 236, 40); ctx.textAlign = 'left'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('🎰 Le Potichapon tourne…', 18, 122); ctx.font = '11px "Trebuchet MS"'; ctx.fillStyle = '#ddd'; ctx.fillText('ton arme arrive, au hasard', 18, 138); return; }
   const wp = WEAPONS[P.weapon];
   const hy = 106;
   ctx.font = 'bold 12px "Trebuchet MS"'; const hw = Math.max(236, ctx.measureText(weaponLabel(P.weapon, P.rarity)).width + 56);
@@ -6357,6 +6360,7 @@ function render() {
   ctx.translate(-Math.round(camX), 0);
   ctx.drawImage(room.bg, 0, 0);
   if (LV().water) { ctx.fillStyle = 'rgba(190,255,255,.25)'; for (let i = 0; i < 12; i++) { const x = camX + (i * 83 + time * 20) % W, y = H - ((time * 40 + i * 57) % H); ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill(); } }
+  if (room.gacha) drawGacha(room.gacha);
   if (room.wheel) drawWheel(room.wheel); // la roue est au fond : les plateformes passent devant
   drawTiles();
   drawSlopes();
@@ -6536,7 +6540,7 @@ function drawCharPick() {
 }
 function drawCharCard(x, y, w) {
   const c = CHARS[charKey], wp = WEAPONS[c.weapon];
-  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`]];
+  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme fétiche : ${wp.icon} ${wp.name} (l'arme de départ est tirée au hasard)`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`]];
   ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name, x + 10, y + 18);
@@ -6685,6 +6689,54 @@ function drawTitle() {
   drawCommunity(12, 160, 250);
   drawCharCard(W - 262, 304, 250);
   drawVolumeWidget(14, 14);
+}
+
+// ---------- LE POTICHAPON (déc. 2026) ----------
+// Chaque partie commence sans arme : dans la salle de départ, une machine à capsules en forme de tête de potichat
+// tourne toute seule et crache une arme au hasard parmi celles débloquées (commune, niveau 1), qui file droit dans
+// les mains du perso. L'affinité du perso compte toujours… s'il a la chance de tomber sur son arme fétiche.
+const startPool = () => Object.keys(WEAPONS).filter(w => unlocked('weapon', w) && WEAPONS[w].fixedRar === undefined);
+const GACHA_SPIN = 2.3, GACHA_FLY = 0.7; // ~3 s : l'arme arrive quand le nom du niveau s'efface
+function updateGacha(g, dt) {
+  if (g.st === 'done') return;
+  g.t += dt;
+  if (g.st === 'spin' && g.t >= GACHA_SPIN) { g.st = 'fly'; g.t = 0; shake = 3; burst(g.x, g.y - 30, '#ffd93d', 14, 200, 3); chat(pick(['ALLEZ LE POTICHAPON', 'qu\'est-ce qu\'il va avoir ??', 'gacha time', 'pas la Manette pitié KEKW']), pick(['Julien', 'Lolaptite', 'VinsGecko', 'cocoline99'])); }
+  else if (g.st === 'fly' && g.t >= GACHA_FLY) gachaGive(g);
+}
+function gachaGive(g) {
+  if (g.st === 'done' || !P.unarmed) return;
+  g.st = 'done'; P.unarmed = false;
+  P.weapon = g.k; P.rarity = 0; P.wpPerks = []; P.wpXp = 0; applyMastery();
+  const wp = WEAPONS[g.k], fav = affinity();
+  showBanner(`${wp.icon} ${wp.name}`, fav ? `Potichapon : AFFINITÉ ! « ${CH().aff.name} » : ${CH().aff.desc}` : `Potichapon : commune, niveau 1 — ${detailsHint()}`, fav ? '#ffd93d' : '#dfe6e9', 2.8, false, true);
+  burst(cx(P), cy(P), wp.col || '#fff', 22, 240, 4);
+  if (fav) chat(pick(['SON ARME FÉTICHE !!', 'le Potichapon est truqué', 'la chance du débutant', 'c\'était écrit']));
+  else if (Math.random() < 0.5) chat(pick(['on fait avec', 'ça va le faire', 'GL avec ça', 'le hasard a parlé']));
+}
+function drawGacha(g) {
+  const x = g.x, by = g.y, spin = g.st === 'spin', sh = spin ? Math.sin(time * 40) * 2 : 0;
+  ctx.save(); ctx.translate(x + sh, by);
+  // socle
+  ctx.fillStyle = '#d63031'; ctx.beginPath(); ctx.roundRect(-34, -62, 68, 62, 6); ctx.fill();
+  ctx.fillStyle = '#2d3436'; ctx.fillRect(-12, -26, 24, 14); // la trappe à capsules
+  ctx.fillStyle = '#ffd93d'; ctx.font = 'bold 9px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('1 ¤', 0, -42);
+  // manivelle
+  const a = spin ? time * 9 : 0; ctx.strokeStyle = '#b2bec3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(26, -40); ctx.lineTo(26 + Math.cos(a) * 12, -40 + Math.sin(a) * 12); ctx.stroke();
+  ctx.fillStyle = '#dfe6e9'; ctx.beginPath(); ctx.arc(26 + Math.cos(a) * 12, -40 + Math.sin(a) * 12, 4, 0, 7); ctx.fill();
+  // dôme en tête de potichat, rempli de capsules
+  ctx.fillStyle = '#f7a541'; ctx.beginPath(); ctx.moveTo(-30, -96); ctx.lineTo(-24, -126); ctx.lineTo(-8, -104); ctx.fill(); ctx.beginPath(); ctx.moveTo(30, -96); ctx.lineTo(24, -126); ctx.lineTo(8, -104); ctx.fill();
+  ctx.fillStyle = 'rgba(200,235,255,.35)'; ctx.strokeStyle = '#f7a541'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -86, 32, 0, 7); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 9; i++) { const ca = i * 2.1 + (spin ? time * 6 : 0), cr = 8 + (i % 3) * 7; ctx.fillStyle = UCOL[i % UCOL.length]; ctx.beginPath(); ctx.arc(Math.cos(ca) * cr, -80 + Math.sin(ca) * cr * 0.7, 6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-11, -94, 3, 0, 7); ctx.arc(11, -94, 3, 0, 7); ctx.fill(); // les yeux du potichat
+  ctx.restore();
+  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd93d'; ctx.fillText('POTICHAPON', x, by - 134);
+  if (spin) { // les icônes défilent dans la vitrine, comme une machine à sous
+    const ks = startPool(), k = ks[Math.floor(time * 12) % ks.length]; ctx.font = '18px sans-serif'; ctx.fillText(WEAPONS[k].icon, x, by - 150);
+  } else if (g.st === 'fly') { // la capsule file vers le perso et s'ouvre
+    const k = Math.min(1, g.t / GACHA_FLY), sx = x, sy = by - 20, tx = cx(P), ty = cy(P), px = sx + (tx - sx) * k, py = sy + (ty - sy) * k - Math.sin(k * Math.PI) * 90;
+    ctx.fillStyle = '#ff6b9a'; ctx.beginPath(); ctx.arc(px, py, 9, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI); ctx.fill();
+    ctx.font = '16px sans-serif'; ctx.fillText(WEAPONS[g.k].icon, px, py - 14);
+  }
 }
 
 // ---------- NIVEAUX DE L'OBJECTIF COMMUN (déc. 2026) ----------

@@ -70,6 +70,7 @@ function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks 
   fmap = genFloorMap();
   const c = Object.values(fmap.cells).find(q => q.type === 'combat');
   cell = c; enterRoom('L');
+  P.unarmed = false; if (room.gacha) room.gacha.st = 'done'; // pas de Potichapon au banc
   P.weapon = weapon || CHARS[char].weapon; P.rarity = rar; P.wpPerks = perks ? rollPerks(weapon, rar) : []; P.coins = 40; P.wpXp = xp; applyMastery(); // xp : niveau de l'arme (XP_LVL)
   Math.random = seeded(seed * 104729 + 3); // même suite de hasard pour toutes les armes à partir d'ici
   hitsTaken = 0; banner = null; bannerNext = null;
