@@ -88,10 +88,10 @@ Chaque potichat change une **mécanique** de jeu. On en libère environ 2 par é
 | VinsGecko | 🐱 Équipe | **Collectionneur** : 1 troll éliminé sur 5 laisse une figurine qui se bat pour toi (3 au plus) |
 | Valentin | 📢 Chat | **BÈÈH** : quand tu prends un coup, les trolls à l'écran deviennent des moutons 2 s (inoffensifs, +50 % de dégâts reçus) |
 | LyricSkipper | ⏳ Temps | **Quart d'heure béarnais** : en entrant dans une salle de combat, les trolls sont ralentis 3 s (60 %) ; retard ×0,5 |
-| ChesterZedog | 🐱 Équipe | **Concert** : toutes les 20 s, les trolls à l'écran dansent, immobiles, 3 s ; tes alliés tirent des notes à tête chercheuse |
+| ChesterZedog | 🐱 Équipe | **Concert** : toutes les 20 s, les trolls à l'écran dansent, immobiles, 3 s |
 | Acres_Sharingan | 💗 Câlin | **Menu du chef** : chaque salle nettoyée sert gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé (un câlin) |
 | cocoline99 | 💰 Business | **Skymoi ?** : la Naroue ne tombe plus sur un malus, et chaque coffre donne deux récompenses |
-| Titi_Tc59 | 🐱 Équipe | **Voix rétablie** : tes alliés tirent 2× plus vite, et leurs tirs traversent |
+| Titi_Tc59 | 🐱 Équipe | **Voix rétablie** : tes tirs traversent un troll de plus (et tes alliés, s'il y en a, tirent 2× plus vite) |
 | Honoré | 💨 Mobilité | **Grimpeur à la Alain Robert** : double saut et sauts muraux (on glisse contre un mur et on rebondit) |
 | Klorokin | ⏳ Temps | **Pépouze** : après 1 s immobile au sol, mode tourelle : cadence ×2 tant qu'on ne bouge pas |
 | Tonewa2020 | 💰 Business | **Points de chaîne** : +1 Narouuuz par troll, et un câlin tous les 40 Narouuuz ramassés |
@@ -109,7 +109,7 @@ Chaque potichat change une **mécanique** de jeu. On en libère environ 2 par é
 
 **Famille 🎮 Gamer** : 2 membres, l'XP des armes monte ×1,5 ; 3, ×2. **Duos** en plus : *Bal du samedi soir* (Tango + ChesterZedog : les trolls dansent 5 s au lieu de 3, le double 4 s), *Téléthon* (Manonolita + cocoline99 : chaque coffre met 10 € dans la cagnotte).
 
-**Familles** (2 potichats de la même famille, 3 pour plus fort) : 🐱 Équipe (1 ou 2 alliés en plus), 💨 Mobilité (charges de dash rechargées en 1 s / 0,7 s au lieu de 1,3 s), 🔥 Chaos (aura, flaques et éclats +25 % / +50 %), 💗 Câlin (1 ou 2 câlins au début de chaque étage), 💰 Business (boutique de Zato −20 %), ⏳ Temps (trolls 10 % plus lents, tout le temps), 📢 Chat (BAN 1 fois sur 7, moutons 3 s).
+**Familles** (2 potichats de la même famille, 3 pour plus fort) : 🐱 Équipe (+10 % / +20 % de dégâts), 💨 Mobilité (charges de dash rechargées en 1 s / 0,7 s au lieu de 1,3 s), 🔥 Chaos (aura, flaques et éclats +25 % / +50 %), 💗 Câlin (1 ou 2 câlins au début de chaque étage), 💰 Business (boutique de Zato −20 %), ⏳ Temps (trolls 10 % plus lents, tout le temps), 📢 Chat (BAN 1 fois sur 7, moutons 3 s).
 
 **Duos** : *Tag BÈÈH* (VinsGecko + Valentin : les moutons explosent en laine), *Ban en 1v1* (Julien + Lolaptite : une démolition au dash bannit), *Choc thermique* (Foxyes + tchernobyl_7 : les flaques gèlent au lieu de brûler), *Banque du chat* (cocoline99 + Tonewa2020 : chaque coffre donne aussi 10 Narouuuz), *Chèvre des cimes* (Honoré + CrazyGroot : rebondir sur un troll recharge le double saut). Les familles et duos actifs s'affichent à la pause, et un bandeau les annonce quand on les débloque.
 
@@ -127,7 +127,7 @@ Choix sur l'écran d'accueil (C ou clic sur un portrait ; LB / RB à la manette 
 | 🚗 Julien | Ballon de la Croquette League | dash « boost » qui démolit (×4) | −1 cœur | ballon +30 % de taille, +25 % de dégâts |
 | 🔨 Lola | Marteau BAN | dégâts ×1,25, 1 troll sur 8 banni | courte portée (tirs −30 %, katana −15 %, quelle que soit l'arme), pas de dash en l'air | marteaux +50 % de largeur, +15 % de dégâts, 1 sur 5 banni |
 | 🦎 VinsGecko | La Collection | s'accroche aux murs et y grimpe (tenir haut) | vitesse −10 % | une figurine de plus |
-| 🎮 Lou | Manette déconnectée | un potichat allié dès le départ | −1 cœur | un tir sur deux à tête chercheuse (moitié de dégâts) |
+| 🎮 Lou | Manette déconnectée | le passif d'un potichat tiré au hasard dès le départ | −1 cœur | un tir sur deux à tête chercheuse (moitié de dégâts) |
 | 💳 Zato | Terminal sans contact | 30 Narouuuz au départ, une arme de plus chez le marchand | dégâts ×0,85, blagues ratées (figé ½ s) | +25 % de dégâts |
 
 Si le perso joué est aussi un boss, un PNJ ou un potichat, **Naru prend sa place**, avec un échange de répliques dans le chat : Naru au volant de la voiture de Julien, Naru avec la perruque de Lolaptite, Naru à genoux dans la salle de la bague quand on joue Lou, Naru marchand par intérim (et en retard à l'ouverture) quand on joue Zato. Un perso joué ne se libère pas lui-même en potichat.
@@ -211,7 +211,7 @@ Les trolls qui volent tes Narouuuz (Arnaqueur, Aspirateur, Voleur, Facture) les 
 - **Les potichats sortent toujours d'une cage** : 1 par étage en salle de combat, parfois sur un piédestal au trésor (40 %) ou dans un coffre (15 %). Coffres (3 par étage, une clé chacun) : 15 % un potichat, 20 % deux Bibiffles, 20 % une arme **au moins rare**, 45 % un boost. Les **boosts** (coffres, défi, élite, Salle du Temps) sont tous sensibles : +0,5 Attaque (≈ +14 %), +1 Cœur, +1 Dash, Arme améliorée (une rareté et un passif de plus), !câlin.
 - **Piédestaux** : salle au trésor (une arme ; 40 % une cage de potichat, 35 % une Bibiffle), boutique de Zato (**une** arme, gaspacho, une Bibiffle, **une clé de coffre** et un **câlin à emporter** qui encaisse le prochain coup). Prix ×1 / ×1,5 / ×2 selon l'étage, multipliés par la difficulté, et **+15 % à chaque achat chez Zato** pour le reste de la partie), salle de la clé, coffres, récompenses de défi / élite / Salle du Temps, bague de Lou Prems, compagnons des boss.
 - **Bague de Lou Prems** : un bonus et un malus de même poids. Gros (tier 2) : Arme de mariage (une rareté de plus), +2 cœurs max, **« Merci mon chaton »** (Lou-Marine rejoint l'équipe et tire à tes côtés, 2,5× plus fort qu'un potichat), un potichat témoin (sa cage apparaît), contre −1 cœur max, arme rayée (une rareté de moins), −1 saut, ou les invités débarquent (+2 trolls par salle de combat jusqu'à la fin de l'étage suivant). Moyens (tier 1) : voyage de noces (+1 dash et +1 saut), cagnotte (+30 Narouuuz), cadeau de Bibite (+2 Bibiffles et 5 au plus), +2 clés, Lou gère l'agenda (retard −40 %), contre belle-maman (+45 min), le traiteur de Zato (la moitié des Narouuuz), −1 dash, ou la lune de miel (prochaine salle de combat dans le noir). Si tu refuses (touche R), pas de malus : Lou Prems sort un calendrier qui s'effeuille (« JOUR 1 : Pas aujourd'hui », « JOUR 47 : Il admire une plante »… jusqu'à JOUR ∞), retourne son sablier, tape du pied, regarde sa montre, et une araignée finit par tisser sa toile sur sa tête.
-- Le potichat en cage d'une salle de combat est **obligatoire** à libérer (il suffit de passer devant) pour rouvrir les portes de la salle. Il donne son passif et devient un allié qui tire.
+- Le potichat en cage d'une salle de combat est **obligatoire** à libérer (il suffit de passer devant) pour rouvrir les portes de la salle. Il donne son passif et suit Naru, sans tirer (déc. 2026 : seule Lou Prems et le troll capturé à la Pal-sphère tirent avec toi). Les cœurs lâchés par les trolls : 4 % en Facile, 3 % en Normal, 2 % en Lolaptite énervée, jamais sur un troll tué par un allié, et ils disparaissent au bout de 20 s.
 - Plateformes générées pour être toujours atteignables (le double saut vient du potichat Honoré).
 - Jauge de **Retard** : admirer une plante soigne mais coûte +15 min ; toutes les 90 min le chat s'impatiente.
 - Faux chat Twitch qui réagit à la partie.

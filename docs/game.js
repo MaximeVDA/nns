@@ -673,7 +673,7 @@ function julienTaunt(a, dt) {
 
 // --- POTICHATS : chacun donne un passif qui change la façon de jouer. Familles et duos se combinent ---
 const FAMILIES = {
-  team:  { name: 'Équipe', icon: '🐱', col: '#00b894', b2: 'un potichat allié en plus', b3: 'deux potichats alliés en plus' },
+  team:  { name: 'Équipe', icon: '🐱', col: '#00b894', b2: '+10 % de dégâts', b3: '+20 % de dégâts' },
   mob:   { name: 'Mobilité', icon: '💨', col: '#74b9ff', b2: 'charges de dash rechargées en 1 s au lieu de 1,3 s', b3: 'charges de dash rechargées en 0,7 s' },
   chaos: { name: 'Chaos', icon: '🔥', col: '#ff7f50', b2: 'aura, flaques et éclats 25 % plus grands', b3: 'aura, flaques et éclats 50 % plus grands' },
   calin: { name: 'Câlin', icon: '💗', col: '#ff9ff3', b2: 'un câlin au début de chaque étage', b3: 'deux câlins au début de chaque étage' },
@@ -702,21 +702,16 @@ function synergyLines() { // familles et duos actifs, pour la pause
   for (const d of DUOS) if (hasDuo(d.name)) out.push(`🤝 ${d.name} : ${d.desc}`);
   return out;
 }
-const LOOSE_FAMS = ['team']; // familles qui ajoutent des alliés
-function syncBonusAllies() { // famille Équipe : alliés en plus
-  const want = famN('team') >= 3 ? 2 : famN('team') >= 2 ? 1 : 0;
-  while (allies.filter(a => a.bonus).length < want) allies.push({ name: 'Potichat', col: '#dfe6e9', x: cx(P), y: cy(P), cd: 1, bonus: true });
-}
 const POTICHATS = [ // chacun change une mécanique ; fam = famille (2 ou 3 de la même famille = bonus), voir FAMILIES et DUOS
   { name: 'Julien', col: '#e17055', fam: 'mob', perk: '1v1 Rocket League', desc: 'Ton dash devient un boost : il traverse les trolls et les DÉMOLIT (gros dégâts). Pendant le dash, rien ne te touche.', apply: p => { p.demoDash = true; } },
   { name: 'Lolaptite', col: '#fd79a8', fam: 'chat', perk: 'BAN hammer', desc: '1 troll touché sur 10 est BANNI sur-le-champ. Les boss et les élites prennent un gros coup à la place.', apply: p => { p.ban = true; } },
   { name: 'VinsGecko', col: '#00b894', fam: 'team', perk: 'Collectionneur', desc: '1 troll éliminé sur 5 laisse une figurine de sa collection, qui se bat pour toi (3 au plus).', apply: p => { p.figDrop = true; } },
   { name: 'Valentin', col: '#6c5ce7', fam: 'chat', perk: 'BÈÈH', desc: 'Quand tu prends un coup, tous les trolls à l\'écran deviennent des moutons pendant 2 s : inoffensifs, et ils prennent +50 % de dégâts.', apply: p => { p.sheep = true; } },
   { name: 'LyricSkipper', col: '#fdcb6e', fam: 'temps', perk: 'Quart d\'heure béarnais', desc: 'En entrant dans une salle de combat, le temps ralentit 3 s pour les trolls. Et ton retard monte deux fois moins vite.', apply: p => { p.retardMul *= 0.5; p.entrySlow = true; } },
-  { name: 'ChesterZedog', col: '#a29bfe', fam: 'team', perk: 'Concert', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s. Et tes potichats tirent des notes à tête chercheuse.', apply: p => { p.chesterSong = true; p.concert = true; } },
+  { name: 'ChesterZedog', col: '#a29bfe', fam: 'team', perk: 'Concert', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s.', apply: p => { p.chesterSong = true; p.concert = true; } },
   { name: 'Acres_Sharingan', col: '#e67e22', fam: 'calin', perk: 'Menu du chef', desc: 'Chaque salle nettoyée sert un plat : gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé aux crevettes (un câlin).', apply: p => { p.chef = true; } },
   { name: 'cocoline99', col: '#81ecec', fam: 'biz', perk: 'Skymoi ?', desc: 'La Naroue ne tombe plus jamais sur un malus (elle triche), et chaque coffre donne deux récompenses.', apply: p => { p.noMalus = true; p.doubleChest = true; } },
-  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix rétablie', desc: 'Voix retrouvée, troupes motivées : tes potichats alliés tirent 2× plus vite, et leurs tirs traversent les trolls.', apply: p => { p.alliesFast = true; p.alliesPierce = true; } },
+  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix rétablie', desc: 'Voix retrouvée, troupes motivées : tes tirs traversent un troll de plus (et tes alliés, s\'il y en a, tirent 2× plus vite).', apply: p => { p.pierceOne = true; p.alliesFast = true; p.alliesPierce = true; } },
   { name: 'Honoré', col: '#b2bec3', fam: 'mob', perk: 'Grimpeur à la Alain Robert', desc: 'Double saut, et tu t\'accroches aux murs : saute contre un mur pour rebondir dessus. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps = Math.max(p.maxJumps, 2); p.wallJump = true; } },
   { name: 'Klorokin', col: '#55efc4', fam: 'temps', perk: 'Pépouze', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, mode tourelle, cadence de tir ×2 tant que tu restes immobile.', apply: p => { p.turret = true; } },
   { name: 'Tonewa2020', col: '#74b9ff', fam: 'biz', perk: 'Points de chaîne', desc: '+1 Narouuuz par troll, et tous les 40 Narouuuz ramassés, un câlin (cœur bonus).', apply: p => { p.coinBonus++; p.coinShield = true; } },
@@ -892,7 +887,7 @@ const CHARS = {
             apply: p => { p.wallJump = true; p.gecko = true; p.speed *= 0.9; } },
   lou:    { name: 'Lou', icon: '🎮', weapon: 'manette', body: '#a8307a', hair: '#7a4b2a', band: '#ff6b9a', letter: 'L', // comme Lou Prems : longs cheveux châtain → blond, débardeur magenta, jean, grand sourire
             skin: '#f3c9a8', longHair: ['#7a4b2a', '#e2b877'], legs: '#3d4a6b', eyes: 'laugh', mouth: 'open', noBelt: true,
-            plus: 'Un potichat allié dès le départ', minus: '−1 cœur', aff: { name: 'Manette Nalou', desc: 'manette : un tir sur deux à tête chercheuse (qui tape deux fois moins fort)', set: {} },
+            plus: 'Démarre avec le passif d\'un potichat tiré au hasard', minus: '−1 cœur', aff: { name: 'Manette Nalou', desc: 'manette : un tir sur deux à tête chercheuse (qui tape deux fois moins fort)', set: {} },
             apply: p => { p.maxHp -= 2; p.hp -= 2; p.louAlly = true; } },
   zato:   { name: 'Zato', icon: '💳', weapon: 'terminal', body: '#2d6a4f', hair: null, band: '#ffd93d', letter: 'Z', // comme Zato le marchand : tête ronde bleu Discord, grands yeux blancs, tablier vert ¤
             skin: '#5865f2', bodyText: '¤', eyes: 'bot', noBelt: true,
@@ -1099,7 +1094,7 @@ function startGame() {
   chat('ON EST LIVE ! Bienvenue les Potichats <3', 'Naru'); talkQ = [];
   if (P.char !== 'naru') { chat(pick([`aujourd'hui c'est ${CH().name} aux manettes ?!`, `${CH().name} en jeu, Naru en spectateur`, `GL ${CH().name} !`])); }
   if (swapOf() && swapOf().poti && !swapOf().boss) talk(swapOf().lines); // VinsGecko : l'échange dès le début
-  if (P.louAlly) allies.push({ name: 'Potichat', col: '#dfe6e9', x: cx(P), y: cy(P), cd: 1 });
+  if (P.louAlly) { const pc = potiQueue.shift(); if (pc) { pc.apply(P); P.perks.push(pc); rescued++; allies.push({ name: pc.name, col: pc.col, x: cx(P), y: cy(P), cd: 1, mute: true }); chat(`${pc.name} est venu·e avec Lou : « ${pc.perk} »`, 'Lou'); } }
   // le Potichapon tourne tout seul, au milieu de l'écran ; le perso l'attend juste devant, sans pouvoir bouger
   room.gacha = { x: W / 2 + 40, y: (ROWS - 1) * TILE, t: 0, st: 'spin', k: pick(startPool()), lines: shuffle(GACHA_LINES.slice()).slice(0, 2) };
   P.x = W / 2 - 60 - P.w / 2; P.facing = 1; P.safe = { x: P.x, y: P.y }; camX = clamp(cx(P) - W * 0.42, 0, RW - W); familiars.forEach(f => { f.x = P.x; f.y = P.y; });
@@ -2938,12 +2933,12 @@ function firePatience() {
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
 const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1); // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
-function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1) * xpBonus() * (P.weapon === 'batte' ? 1 + 0.1 * (P.stars || 0) : 1); } // xpBonus : niveau de l'arme
+function playerDmg() { return P.dmg * (famN('team') >= 3 ? 1.2 : famN('team') >= 2 ? 1.1 : 1) * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1) * xpBonus() * (P.weapon === 'batte' ? 1 + 0.1 * (P.stars || 0) : 1); } // xpBonus : niveau de l'arme
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
   const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
-    rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
+    rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, pierceN: P.pierceOne ? 1 : 0, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
   if (wp.crit && Math.random() < wp.crit) { b.dmg *= 2; b.crit = true; } // maîtrise : coup critique
   if (wp.wallBounce) b.wb = wp.wallBounce;
   if (wp.glitch && Math.random() < (wp.glitchP || 0.2)) { // Patch 1.0 : le tir se téléporte sur un troll
@@ -3248,6 +3243,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (hasPerk('repoussant') && fromPlayer && !quiet && !e.boss && !e.dead) pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 22, -4);
   if (hasPerk('electrique') && fromPlayer && !quiet && !perkBusy && Math.random() < 0.2) { perkBusy = true; chainZap(e, dmg); perkBusy = false; }
   e.lastFromPlayer = fromPlayer;
+  e.lastByAlly = !!(bulletHit && bulletHit.ally && !bulletHit.meme); // tué par un allié : pas de cœur
   e.lastHurt = time;
   if (e.elite && e.elite.key === 'dedouble' && e.hp > 0) eliteSplit(e);
   if (e.hp <= 0 && !e.dead) killEnemy(e);
@@ -3303,7 +3299,7 @@ function killEnemy(e) {
     for (const o of room.enemies) if (o !== e && !o.dead) { const dd = dist(cx(o), cy(o), cx(e), cy(e)); if (dd < bd) { bd = dd; best = o; } }
     if (best) { const a = Math.atan2(cy(best) - cy(e), cx(best) - cx(e)); bullets.push({ x: cx(e), y: cy(e), vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: playerDmg() * 1.5, r: 8, life: 1.5, rot: 0, hits: new Set(), ally: true, meme: true, homing: true, txt: pick(['KEKW', 'sip', 'mouais', 'POG', 'BÈÈH']) }); }
   }
-  if (!e.boss && Math.random() < 0.06) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0 });
+  if (!e.boss && !e.lastByAlly && Math.random() < ([0.04, 0.03, 0.02][diffIdx] ?? 0.03)) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0, fade: 20 }); // Facile 4 %, Normal 3 %, Lolaptite 2 %
   if (!e.boss && !EDEF[e.type].pack && !EDEF[e.type].nest && e.type !== 'slimette' && Math.random() < BIBITE_DROP) { room.pickups.push({ kind: 'bibite', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -280, w: 14, h: 16, t: 0 }); chat(pick(['UNE BIBIFFLE', 'la bibiffle de Bibite !!', 'ramasse la bibiffle'])); }
   if (!e.boss && !EDEF[e.type].pack && e.type !== 'slimette' && Math.random() < KEY_DROP) { room.pickups.push({ kind: 'key', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -260, w: 18, h: 12, t: 0 }); chat(pick(['il a lâché une clé', 'une clé !!', 'ramasse la clé'])); }
   if (e.boss) {
@@ -4191,7 +4187,7 @@ function update(dt) {
         if (WEAPONS[b.wp] && WEAPONS[b.wp].mark && !e.dead) { if (!(e.markT > 0)) floatText(cx(e), e.y - 18, '!honteux', '#ff9ff3', 13); e.markT = WEAPONS[b.wp].markDur || 4; }
         if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e);
         if (b.ric) b.vy = -300; // petit rebond sur le troll, et il continue
-        if (!b.pierce) b.life = 0;
+        if (!b.pierce) { if (b.pierceN > 0) b.pierceN--; else b.life = 0; } // Titi : traverse un troll
       }
     }
     const ball = room.ball;
@@ -4286,7 +4282,7 @@ function update(dt) {
     a.cd -= dt; julienTaunt(a, dt);
     const ang = time * 1.6 + i * (Math.PI * 2 / allies.length);
     a.x = cx(P) + Math.cos(ang) * 46; a.y = cy(P) - 6 + Math.sin(ang) * 30;
-    if (a.cd <= 0) {
+    if (a.cd <= 0 && !a.mute) {
       let best = null, bd = 320;
       for (const e of room.enemies) { const d = dist(cx(e), cy(e), a.x, a.y); if (d < bd) { bd = d; best = e; } }
       if (best) { a.cd = P.alliesFast ? 0.75 : 1.5; const ang2 = Math.atan2(cy(best) - a.y, cx(best) - a.x); bullets.push({ x: a.x, y: a.y, vx: Math.cos(ang2) * 420, vy: Math.sin(ang2) * 420, dmg: (1.2 + floorIdx * 0.5) * (a.power || 1), r: 4, life: 1.2, rot: 0, hits: new Set(), ally: true, pierce: !!P.alliesPierce, col: a.col, homing: !!P.chesterSong, note: !!P.chesterSong }); }
@@ -4296,6 +4292,7 @@ function update(dt) {
   // ramassables
   for (const p of room.pickups) {
     p.t += dt;
+    if (p.fade !== undefined && (p.fade -= dt) <= 0) { p.dead = true; continue; } // cœur lâché par un troll : 20 s pour le prendre
     const d = dist(p.x, p.y, cx(P), cy(P));
     if (p.kind === 'coin' && d < 90 && p.t > 0.3) { p.vx += (cx(P) - p.x) * 10 * dt; p.vy += (cy(P) - p.y) * 10 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     else { const b = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h, vx: p.vx * 0.98, vy: p.vy }; moveBody(b, dt, Math.min(F.grav, 1400), F.water ? 200 : 900); p.x = b.x + p.w / 2; p.y = b.y + p.h / 2; p.vx = b.onGround ? p.vx * 0.85 : b.vx; p.vy = b.vy; }
@@ -4425,8 +4422,7 @@ function freeCage(c) {
   const before = synergyLines();
   pc.apply(P); P.perks.push(pc);
   burst(c.x + 15, c.y + 15, pc.col, 24, 240);
-  allies.push({ name: pc.name, col: pc.col, x: c.x, y: c.y, cd: 1 });
-  syncBonusAllies();
+  allies.push({ name: pc.name, col: pc.col, x: c.x, y: c.y, cd: 1, mute: true }); // il suit Naru, mais ne tire pas : son passif suffit (déc. 2026)
   const fam = FAMILIES[pc.fam], fresh = synergyLines().filter(l => !before.includes(l));
   const t1 = pc.name + ' rejoint l\'équipe !', s1 = `${fam.icon} ${fam.name}  ·  « ${pc.perk} » : ${pc.desc}` + (fresh.length ? '  ·  NOUVEAU : ' + fresh.join('  ·  ') : '');
   showBanner(t1, s1, pc.col, readTime(t1, s1));
@@ -5671,6 +5667,7 @@ function drawRoomStuff() {
   }
   // pickups
   for (const p of room.pickups) {
+    if (p.fade !== undefined && p.fade < 5 && Math.sin(time * 18) > 0) continue; // il clignote avant de disparaître
     if (p.kind === 'coin') {
       ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 6 * Math.abs(Math.cos(time * 5 + p.x)) + 1, 6, 0, 0, 7); ctx.fill();
       ctx.fillStyle = '#e1a100'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', p.x, p.y + 3);
