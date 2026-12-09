@@ -6367,7 +6367,7 @@ function drawCharPick() {
     const xx = j < 3 ? W / 2 - 205 + j * 36 : W / 2 + 133 + (j - 3) * 36;
     ctx.fillStyle = sel ? 'rgba(255,217,61,.35)' : 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(xx, 292, 15, 0, 7); ctx.fill();
     if (sel) { ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.stroke(); }
-    ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.globalAlpha = ok ? 1 : 0.35; ctx.fillText(ok ? CHARS[k].icon : '🔒', xx, 298); ctx.globalAlpha = 1;
+    if (ok) drawCharMini(k, xx, 292, 26); else { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.35; ctx.fillText('🔒', xx, 298); ctx.globalAlpha = 1; } // tête miniature du perso (verrouillé : un cadenas)
     charRects.push({ k, x: xx, y: 292 });
   });
   ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.textAlign = 'center';
