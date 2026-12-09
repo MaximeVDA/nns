@@ -876,7 +876,7 @@ const CHARS = {
   naru:   { name: 'Naru', icon: '🥷', weapon: 'shuriken', body: '#ff8c1a', hair: '#3b2a20', band: '#25408f', letter: 'N',
             plus: 'Polyvalent : la référence', minus: 'Aucun (c\'est le patron)', aff: { name: 'Ninja du dimanche', desc: 'shuriken : cadence +10 %', mul: { delay: 0.9 } },
             aff2: { weapon: 'katana', name: 'Le vrai Hokage', desc: 'katana : lame +25 % de portée, et le dash tranche ×4 au lieu de ×3', mul: { range: 1.25 }, set: { dashSlash: 4 } }, apply: () => {} },
-  julien: { name: 'Julien', icon: '🚗', weapon: 'ballon', body: '#e17055', hair: '#1e1e1e', band: '#ff8c1a', letter: 'J', // Mr Muscle avec la tête du giga-chad : débardeur blanc, biceps gonflés, cheveux plaqués en banane, mâchoire carrée et barbe courte
+  julien: { name: 'Julien', icon: '🚗', weapon: 'ballon', body: '#e17055', hair: '#1e1e1e', band: '#ff8c1a', letter: 'J', // Mr Muscle avec la tête du giga-chad : débardeur blanc, biceps gonflés, cheveux courts, mâchoire carrée et barbe courte
             skin: '#d9a47e', chad: true, eyes: 'chad', mouth: 'smirk', noBelt: true, body: '#f5f6fa',
             plus: 'Dash « boost » qui DÉMOLIT (×4)', minus: '−1 cœur', aff: { name: '1v1 quand tu veux', desc: 'ballon : 30 % plus gros, +25 % de dégâts', mul: { size: 1.3, dmg: 1.25 } },
             apply: p => { p.demoDash = true; p.maxHp -= 2; p.hp -= 2; } },
@@ -4909,8 +4909,8 @@ function drawNaru() {
   }
   // cheveux
   ctx.fillStyle = nd ? '#ff4fa3' : ch.hair || skin; // Narudjette : cheveux roses (plus vifs que la robe) ; Zato n'en a pas
-  if (!nd && ch.chad) { ctx.beginPath(); ctx.moveTo(-15, hy - 2); ctx.quadraticCurveTo(-17, hy - 20, -2, hy - 24); ctx.quadraticCurveTo(12, hy - 27, 17, hy - 12); ctx.quadraticCurveTo(15, hy - 8, 15, hy - 4); ctx.quadraticCurveTo(8, hy - 13, -2, hy - 12); ctx.quadraticCurveTo(-10, hy - 11, -15, hy - 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-8, hy - 18); ctx.quadraticCurveTo(2, hy - 24, 12, hy - 18); ctx.stroke(); } // banane plaquée en arrière, avec reflet // cheveux plaqués en arrière, avec du volume
-  else if (nd || ch.hair) { ctx.beginPath(); ctx.arc(0, hy - 3, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); }
+  // cheveux courts, à la même hauteur pour tous (Julien n'a plus de banane : il dépassait Naru)
+  if (nd || ch.hair) { ctx.beginPath(); ctx.arc(0, hy - 3, 15, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); }
   if (!nd && ch.geckoSuit) { // capuche de la combinaison, avec ses gros yeux de gecko
     ctx.fillStyle = '#00b894'; ctx.beginPath(); ctx.arc(0, hy - 3, 17.5, Math.PI, 0); ctx.closePath(); ctx.fill(); // le dôme couvre les cheveux
     ctx.fillRect(-17.5, hy - 4, 5, 15); ctx.fillRect(12.5, hy - 4, 5, 15); // les pans de la capuche
