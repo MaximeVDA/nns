@@ -4860,7 +4860,7 @@ function drawNaru() {
   const bob = moving ? Math.abs(Math.sin(p.anim * 14)) * -2 : 0;
   const leg = moving ? Math.sin(p.anim * 14) * 5 : 0;
   const nd = p.skin === 'narudjette', ch = CHARS[p.char || charKey] || CHARS.naru, band = ch.band, plate = unlocked('gold', 'bandeau') ? '#f9ca24' : '#cfd6dd'; // perso joué : couleurs, initiale du bandeau ; le bandeau garde sa couleur (bleu pour Naru), seule la plaque passe en or
-  const skin = (!nd && ch.skin) || '#f2c9a0', hy0 = -33 + bob;
+  const skin = (!nd && ch.skin) || '#f2c9a0', hy0 = -33 + bob; let flexFists = false;
   if (!nd && ch.longHair) { // cheveux longs, derrière la tête et les épaules (Lou, Lola)
     const g = ctx.createLinearGradient(0, hy0 - 14, 0, hy0 + 26); g.addColorStop(0, ch.longHair[0]); g.addColorStop(1, ch.longHair[1]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, hy0, 16, 16, 0, Math.PI, 0); ctx.lineTo(16, hy0 + 24); ctx.quadraticCurveTo(8, hy0 + 28, 4, hy0 + 20); ctx.lineTo(-4, hy0 + 20); ctx.quadraticCurveTo(-8, hy0 + 28, -16, hy0 + 24); ctx.closePath(); ctx.fill();
@@ -4894,12 +4894,13 @@ function drawNaru() {
   else if (p.fireCd > p.fireDelay - 0.1) { ctx.moveTo(4, -17 + bob); ctx.lineTo(15, -17 + bob); }
   else if (!nd && ch.chad) { // au repos : il fait les biceps, des deux bras
     ctx.lineWidth = 6; ctx.stroke(); ctx.beginPath();
-    for (const sd of [-1, 1]) { ctx.moveTo(sd * 13, -19 + bob); ctx.lineTo(sd * 24, -22 + bob); ctx.lineTo(sd * 23, -35 + bob); }
-    ctx.stroke(); ctx.fillStyle = skin; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 19, -24 + bob, 5.5, 4.5, sd * -0.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(sd * 23, -36 + bob, 3.6, 0, 7); ctx.fill(); } // biceps gonflés et poings levés
+    for (const sd of [-1, 1]) { ctx.moveTo(sd * 12, -19 + bob); ctx.lineTo(sd * 23, -21 + bob); ctx.lineTo(sd * 23, -31 + bob); }
+    ctx.stroke(); ctx.fillStyle = skin; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 18, -23 + bob, 5, 4, 0, 0, 7); ctx.fill(); } // biceps gonflés (les poings sont dessinés après le bandeau)
+    ctx.beginPath(); flexFists = true;
   }
   else { ctx.moveTo(6, -18 + bob); ctx.lineTo(9, -11 + bob); }
   if (!nd && ch.chad) ctx.lineWidth = 6;
-  ctx.stroke();
+  if (!flexFists) ctx.stroke();
   // tête (grosse, façon Isaac)
   const hy = -33 + bob;
   ctx.fillStyle = skin; ctx.beginPath(); ctx.arc(0, hy, 15, 0, Math.PI * 2); ctx.fill();
@@ -4927,6 +4928,7 @@ function drawNaru() {
   ctx.strokeStyle = band; ctx.lineWidth = 3;
   const fl = Math.sin(time * 10) * 3;
   ctx.beginPath(); ctx.moveTo(-14, hy - 6); ctx.lineTo(-24, hy - 4 + fl); ctx.moveTo(-14, hy - 6); ctx.lineTo(-22, hy + 2 - fl); ctx.stroke();
+  if (flexFists) { ctx.fillStyle = skin; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 23, -32 + bob, 3.8, 0, 7); ctx.fill(); } } // les deux poings, identiques, devant le nœud
   const eyes = nd ? null : ch.eyes;
   if (eyes === 'laugh') { // Lou : yeux plissés de rire et joues roses
     ctx.strokeStyle = '#3b2314'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(-5, hy + 1, 2.6, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(5, hy + 1, 2.6, Math.PI, 0); ctx.stroke();
