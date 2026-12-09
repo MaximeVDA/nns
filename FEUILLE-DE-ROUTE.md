@@ -73,7 +73,9 @@ Les seuils restent réglables côté serveur si le rythme réel est très diffé
 
 **Ajusté le 09/12/2026 (suite)** : trolls ×1,4 de PV en Facile et ×1,33 en Normal (ils tombaient en ~0,6 s de tir), boss inchangés. Le Quart d'heure béarnais ne perce plus et sa salve se répartit entre les trolls (bonus d'attente ×1,25 au lieu de ×1,4). Le marchand appelle le perso joué par son nom. **Le Jungler** a sa propre IA (buissons, ping, camp à voler, Smite, Flash) au lieu du moteur commun des boss parodiques .
 
-**Boss refaits le 09/12/2026** : les 8 autres boss de l'objectif commun ont chacun leur IA et leur mécanique (voitures du Calendrier, tours du Mouton, leurres de l'Imposteur, capture du DRH, clipping du T-pose, nuage de l'Essaim, tourelles du Mur, génome de la Créature) et des phases selon la difficulté (2 en Facile, 3 au-delà). Au banc (shuriken, étage 1) : 18 à 33 s en Facile, comme les boss d'origine. Naru gagne une 2e affinité : **Katana du Hokage** (lame +25 % de portée, dash qui tranche ×4).
+**Boss refaits le 09/12/2026** : les 8 autres boss de l'objectif commun ont chacun leur IA et leur mécanique (voitures du Calendrier, tours du Mouton, leurres de l'Imposteur, capture du DRH, clipping du T-pose, nuage de l'Essaim, tourelles du Mur, génome de la Créature) et des phases selon la difficulté (2 en Facile, 3 au-delà). Au banc (shuriken, étage 1) : 18 à 33 s en Facile, comme les boss d'origine.
+
+**Armes revues le 09/12/2026** : le shuriken tire deux shurikens l'un au-dessus de l'autre (pardonne la visée). Les 80 maîtrises ont été réécrites à thème : il ne reste que 4 maîtrises « + de projectiles » (Beignets, Figurines, Drone, Lance-croquettes) et aucune « + de cadence ». BazooKat −20 % ; Thé, Téléphone, Marteau BAN, Meule, Pal-sphère, Ballon, Lance-croquettes et Multi-outil renforcés ; Pinceau −7 %. Au banc, le Nv 5 fait gagner 15 à 30 % de temps par salle selon l'arme (dont +24 % de dégâts liés aux niveaux). Naru gagne une 2e affinité : **Katana du Hokage** (lame +25 % de portée, dash qui tranche ×4).
 
 Débloqués en premier : **Julien, Lola (Lolaptite), VinsGecko**. Plus tard : **Lou, Zato**.
 
