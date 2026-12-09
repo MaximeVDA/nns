@@ -6378,7 +6378,7 @@ function drawCharPick() {
 }
 function drawCharCard(x, y, w) {
   const c = CHARS[charKey], wp = WEAPONS[c.weapon];
-  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', `Arme fétiche : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
+  const lines = [['#7bed9f', '+ ' + c.plus], ['#ff7675', '− ' + c.minus], ['#dfe6e9', c.aff2 ? `Armes fétiches : ${wp.icon} ${wp.name} et ${WEAPONS[c.aff2.weapon].icon} ${WEAPONS[c.aff2.weapon].name}` : `Arme fétiche : ${wp.icon} ${wp.name}`], ['#ffd93d', `Affinité « ${c.aff.name} » : ${c.aff.desc}`], ...(c.aff2 ? [['#ffd93d', `Affinité « ${c.aff2.name} » : ${c.aff2.desc}`]] : [])];
   ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
   ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.icon + ' ' + c.name, x + 10, y + 18);
