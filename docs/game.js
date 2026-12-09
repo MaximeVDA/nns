@@ -835,6 +835,43 @@ function submitScore() {
     .then(j => { entry.active = false; entry.sending = false; entry.result = j; boards[D().key] = { status: 'ok', list: j.scores }; })
     .catch(err => { entry.sending = false; entry.err = (typeof err === 'string' ? err : 'Serveur injoignable') + ' — Entrée pour réessayer'; });
 }
+
+// ---------- OBJECTIF COMMUN (paliers) ----------
+// Les potichats sauvés par TOUS les joueurs (parties perdues comprises) s'additionnent sur le serveur.
+// Chaque palier débloque du contenu pour tout le monde. Les seuils viennent du serveur (worker/src/index.js),
+// le contenu de chaque palier est ici. kind : char (personnage), level, weapon, poti.
+const TIERS = [
+  { hint: 'Quelqu\'un réclame un 1v1 depuis 2 mois…', items: [['char', 'julien'], ['level', 'lane'], ['weapon', 'ward']] },
+  { hint: 'Ça sent les 200 Go… et le samedi soir.', items: [['level', 'gta'], ['weapon', 'batte'], ['poti', 'Tango']] },
+  { hint: 'Ne pas énerver. Et pourquoi des moutons ?', items: [['char', 'lola'], ['level', 'glade'], ['weapon', 'pinceau']] },
+  { hint: 'Quelqu\'un est sus. Et la cagnotte s\'ouvre.', items: [['level', 'sus'], ['weapon', 'urgence'], ['poti', 'Manonolita']] },
+  { hint: 'Une collection qui s\'agrandit… et des trucs à capturer.', items: [['char', 'vins'], ['level', 'pal'], ['weapon', 'palsphere']] },
+  { hint: 'Une ville pleine de bugs.', items: [['level', 'nightcite'], ['weapon', 'patch']] },
+  { hint: 'Miaou ?', items: [['level', 'stray'], ['weapon', 'drone']] },
+  { hint: 'Une manette pour deux… et un mur.', items: [['char', 'lou'], ['level', 'armored'], ['weapon', 'lanceCroq']] },
+  { hint: 'Une planète qui ne ressemble à aucune autre.', items: [['level', 'nms'], ['weapon', 'multioutil']] },
+  { hint: '!honteux', items: [['weapon', 'honteux']] },
+  { hint: 'Le marchand veut passer de l\'autre côté du comptoir.', items: [['char', 'zato']] },
+  { hint: '3 000 potichats. Ça mérite de l\'or.', items: [['gold', 'bandeau']] },
+];
+const API_BASE = API.replace(/\/scores$/, '');
+const comm = { status: 'loading', total: +store.get('nns-comm-total') || 0, tiers: JSON.parse(store.get('nns-comm-tiers') || 'null') || [50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500, 3000] };
+// en local, ?palier=N pour tester le contenu débloqué
+const TIER_OVERRIDE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]palier=(\d+)/.test(location.search) ? +RegExp.$1 : null;
+const tiersDone = () => (TIER_OVERRIDE !== null ? TIER_OVERRIDE : comm.tiers.filter(t => comm.total >= t).length);
+function tierOf(kind, key) { return TIERS.findIndex(t => t.items.some(([k, v]) => k === kind && v === key)); }
+function unlocked(kind, key) { const i = tierOf(kind, key); return i < 0 || i < tiersDone(); }
+function fetchCommunity() {
+  fetch(API_BASE + '/community', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
+    .then(j => { comm.status = 'ok'; comm.total = j.total; if (Array.isArray(j.tiers)) comm.tiers = j.tiers; store.set('nns-comm-total', comm.total); store.set('nns-comm-tiers', JSON.stringify(comm.tiers)); })
+    .catch(() => { comm.status = 'off'; });
+}
+let runSent = false;
+function sendRun() { // fin de partie (victoire ou défaite) : les potichats sauvés comptent pour tout le monde
+  if (runSent) return; runSent = true;
+  fetch(API_BASE + '/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rescued, difficulty: D().key, time: Math.round(runTime) }) })
+    .then(r => r.ok ? r.json() : Promise.reject()).then(j => { comm.status = 'ok'; comm.total = j.total; store.set('nns-comm-total', comm.total); }).catch(() => {});
+}
 // saisie clavier du pseudo (écran de victoire)
 addEventListener('keydown', e => {
   if (state !== 'win' || !entry || !entry.active || entry.sending) return;
@@ -958,11 +995,11 @@ function newPlayer() {
 function startGame() {
   P = newPlayer(); applyMastery(); // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
-  potiQueue = shuffle([...POTICHATS]); zatoBeaten = false; propHinted = new Set();
-  levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
+  potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name))); zatoBeaten = false; propHinted = new Set();
+  levels = shuffle(LEVELS.filter(l => unlocked('level', l.key))).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
-  runTime = 0; entry = null;
+  runTime = 0; entry = null; runSent = false;
   chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
@@ -1037,7 +1074,7 @@ function goRoom(dir) {
   cell = n; enterRoom(DIRS[dir][2]);
 }
 function nextFloor() {
-  if (floorIdx === levels.length - 1) { state = 'win'; banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; fetchBoard(D().key); return; }
+  if (floorIdx === levels.length - 1) { state = 'win'; sendRun(); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: true, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; fetchBoard(D().key); return; }
   floorIdx++; startFloor();
 }
 
@@ -1931,7 +1968,7 @@ function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY -
 // Une arme proposée (trésor, boutique). Retomber sur l'arme qu'on porte = la même, une rareté au-dessus.
 // Le shuriken n'est jamais proposé, ni ton arme si elle est déjà épique (les améliorations s'arrêtent là).
 function weaponOffer(exclude = [], bonus = 0) {
-  const pool = Object.keys(WEAPONS).filter(w => w !== 'shuriken' && !exclude.includes(w) && !(w === P.weapon && (P.rarity >= RAR_UP_MAX || WEAPONS[w].fixedRar !== undefined)));
+  const pool = Object.keys(WEAPONS).filter(w => unlocked('weapon', w) && !exclude.includes(w) && !(w === P.weapon && (P.rarity >= RAR_UP_MAX || WEAPONS[w].fixedRar !== undefined)));
   if (pool.includes(P.weapon)) pool.push(P.weapon); // ton arme compte double : environ 1 chance sur 10 de la retrouver (une rareté de plus, jusqu'à épique)
   const rar = rollRarity(bonus);
   let k = pick(pool);
@@ -2643,7 +2680,7 @@ function damagePlayer(n, src) {
     P.revUsed = true; P.hp = Math.min(P.maxHp, 4); P.inv = 2; burst(cx(P), cy(P), '#dff9fb', 40, 320, 5);
     const t1 = 'IMMORTALITÉ PRÊTÉE', s1 = 'ctarwen te prête son immortalité : retour à 2 cœurs. Une fois par étage.'; showBanner(t1, s1, '#dff9fb', 5); chat('pas aujourd\'hui', 'ctarwen');
   }
-  if (P.hp <= 0) { P.hp = 0; state = 'dead'; chat('NOOOON', 'Lolaptite'); chat('le stream a coupé ?', 'Julien'); }
+  if (P.hp <= 0) { P.hp = 0; state = 'dead'; sendRun(); chat('NOOOON', 'Lolaptite'); chat('le stream a coupé ?', 'Julien'); }
 }
 
 function updatePlayer(dt) {
@@ -6301,6 +6338,50 @@ function drawBuild() {
   drawVolumeWidget(W / 2 - 125, H - 84);
 }
 
+
+// ce qu'un palier débloque : icône, nom, effet (pour l'écran d'accueil)
+function unlockInfo([kind, key]) {
+  if (kind === 'weapon' && WEAPONS[key]) return { icon: WEAPONS[key].icon, name: WEAPONS[key].name, desc: WEAPONS[key].desc, what: 'Arme' };
+  if (kind === 'level') { const l = LEVELS.find(q => q.key === key); if (l) return { icon: l.icon || '🗺️', name: l.name, desc: l.desc || 'Un nouveau niveau, avec son boss.', what: 'Niveau' }; }
+  if (kind === 'poti') { const pc = POTICHATS.find(q => q.name === key); if (pc) return { icon: '🐱', name: pc.name, desc: pc.perk + ' : ' + pc.desc, what: 'Potichat' }; }
+  if (kind === 'gold') return { icon: '👑', name: 'Bandeau doré', desc: 'Tous les persos portent un bandeau en or. Merci la commu !', what: 'Cosmétique' };
+  if (kind === 'char' && typeof CHARS !== 'undefined' && CHARS[key]) { const c = CHARS[key]; return { icon: c.icon, name: c.name, desc: `+ ${c.plus}  ·  − ${c.minus}`, what: 'Personnage' }; }
+  return null;
+}
+function drawCommunity(x, y, w) {
+  const done = tiersDone(), next = comm.tiers[done], prev = done ? comm.tiers[done - 1] : 0;
+  const last = done ? TIERS[done - 1].items.map(unlockInfo).filter(Boolean) : [];
+  const h = 112 + (last.length ? 44 : 0);
+  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, h);
+  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#55efc4'; ctx.fillText('🐱 Objectif commun', x + 10, y + 20);
+  ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText(comm.status === 'off' ? 'hors ligne : dernier total connu' : 'les potichats sauvés par tous les joueurs', x + 10, y + 34);
+  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#eee';
+  if (next === undefined) { ctx.fillText(`${comm.total} potichats sauvés : tout est débloqué !`, x + 10, y + 56); }
+  else {
+    ctx.fillText(`${comm.total} / ${next} potichats sauvés`, x + 10, y + 54);
+    const k = clamp((comm.total - prev) / (next - prev), 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(x + 10, y + 61, w - 20, 7); ctx.fillStyle = '#55efc4'; ctx.fillRect(x + 10, y + 61, (w - 20) * k, 7);
+    ctx.font = 'bold 11px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(`Palier ${done + 1} : ❓`, x + 10, y + 84);
+    ctx.font = 'italic 11px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; wrapText('« ' + TIERS[done].hint + ' »', w - 20).slice(0, 2).forEach((l, i) => ctx.fillText(l, x + 10, y + 99 + i * 13));
+  }
+  if (!last.length) return;
+  const ly = y + 122;
+  ctx.font = 'bold 11px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`Débloqué au palier ${done} :`, x + 10, ly);
+  let hover = null;
+  last.forEach((it, i) => { // une icône par nouveauté ; son effet s'affiche au survol
+    const ix = x + 22 + i * 40, iy = ly + 20;
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.arc(ix, iy, 15, 0, 7); ctx.fill();
+    ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(it.icon, ix, iy + 6); ctx.textAlign = 'left';
+    if (dist(mouse.x, mouse.y, ix, iy) < 17) hover = { it, ix, iy };
+  });
+  if (!hover && inputMode !== 'kb') hover = { it: last[Math.floor(time / 3) % last.length], ix: x + 22, iy: ly + 20 }; // à la manette : défile tout seul
+  if (hover) {
+    const t = `${hover.it.what} : ${hover.it.name}`, lines = [t, ...wrapText(hover.it.desc, 260)];
+    ctx.font = '11px "Trebuchet MS"'; const bw = 280, bh = 10 + lines.length * 14, bx = hover.ix - 10, by = hover.iy + 22;
+    ctx.fillStyle = '#fff7d1'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#111'; lines.forEach((l, i) => { ctx.font = (i ? '' : 'bold ') + '11px "Trebuchet MS"'; ctx.fillText(l, bx + 8, by + 16 + i * 14); });
+  }
+}
 function drawBoard(x, y, w, diff, n, highlight) {
   const b = boards[diff.key] || { status: 'loading', list: [] };
   const rows = Math.max(1, Math.min(n, b.list.length));
@@ -6400,12 +6481,13 @@ function drawTitle() {
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
   drawBoard(W - 262, 160, 250, D(), 5);
+  drawCommunity(12, 160, 250);
   drawVolumeWidget(14, 14);
 }
 
 // ---------- boucle ----------
 P = newPlayer(); time = 0;
-fetchBoard(D().key); // classement de l'écran d'accueil, chargé une fois (puis à chaque changement de difficulté / retour au menu)
+fetchCommunity(); fetchBoard(D().key); // classement de l'écran d'accueil, chargé une fois (puis à chaque changement de difficulté / retour au menu)
 let last = performance.now(), acc = 0;
 const STEP = 1 / 60;
 function loop(now) {
@@ -6417,7 +6499,7 @@ function loop(now) {
       if (!boards[D().key] || boards[D().key].status !== 'loading') fetchBoard(D().key);
     }
     if (state === 'title' && hit('Enter', 'Space')) startGame();
-    else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; shake = 0; fetchBoard(D().key); }
+    else if ((state === 'dead' || (state === 'win' && !(entry && entry.active))) && hit('Enter')) { state = 'title'; shake = 0; fetchBoard(D().key); fetchCommunity(); }
     else if (state === 'play' && hit('KeyP', 'Escape')) state = 'pause';
     else if (state === 'pause' && hit('KeyP', 'Escape')) state = 'play';
     if (volMenu() && hit('ArrowUp')) Music.changeVolume(1);

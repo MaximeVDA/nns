@@ -4,6 +4,10 @@
 //  GET  /scores?difficulty=facile   -> { scores: [...] }
 //  POST /scores  {pseudo, difficulty, retard, time, rescued}
 //       -> { ok, id, rank, total, scores }
+//  GET  /community                -> { total, tiers: [seuils] }
+//  POST /run   {rescued, difficulty, time}  -> { ok, total, tiers }
+//       Objectif commun : les potichats sauvés par tous les joueurs (parties perdues comprises)
+//       débloquent du contenu par paliers. Les seuils sont ici : on les règle sans republier le jeu.
 //  Stockage : base D1 « nns-scores » (voir schema.sql).
 // ============================================================
 
@@ -11,6 +15,10 @@ const DIFFS = ['facile', 'normal', 'difficile'];
 const KEEP_PER_DIFF = 100;   // nombre de temps conservés par difficulté
 const TOP = 10;              // nombre de temps renvoyés
 const COOLDOWN = 20;         // secondes minimum entre deux envois d'une même IP
+// paliers de l'objectif commun (potichats sauvés, cumul). Le contenu de chaque palier est dans le jeu (TIERS).
+const TIERS = [50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500, 3000];
+const RUN_MAX = 12;          // une partie ne compte pas plus de 12 potichats (on en sauve 5 à 6)
+const RUN_COOLDOWN = 30;     // secondes minimum entre deux parties envoyées par une même IP
 const ORIGINS = [/^https:\/\/maximevda\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
 const ORDER = 'ORDER BY retard, time, date';
@@ -43,12 +51,37 @@ async function sha(text) {
   return [...new Uint8Array(buf)].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function total(db) {
+  return (await db.prepare('SELECT rescued FROM community WHERE id = 1').first('rescued')) || 0;
+}
+
+async function community(req, db, url) {
+  if (req.method === 'GET' && url.pathname === '/community') return json(req, { total: await total(db), tiers: TIERS });
+  if (req.method !== 'POST' || url.pathname !== '/run') return json(req, { error: 'Méthode non autorisée' }, 405);
+  let input;
+  try { input = await req.json(); } catch { input = null; }
+  if (!input || typeof input !== 'object') return json(req, { error: 'Requête invalide' }, 400);
+  const rescued = int(input.rescued, 0, 30), time = int(input.time, 0, 100000);
+  if (rescued === null || time === null || !DIFFS.includes(String(input.difficulty ?? ''))) return json(req, { error: 'Partie invalide' }, 400);
+  const now = Math.floor(Date.now() / 1000);
+  const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + 'nns-run');
+  const last = await db.prepare('SELECT last FROM cooldown WHERE ip = ?').bind(ip).first('last');
+  if (last && now - last < RUN_COOLDOWN) return json(req, { error: 'Doucement !' }, 429);
+  const n = Math.min(rescued, RUN_MAX);
+  await db.batch([
+    db.prepare('INSERT INTO cooldown (ip, last) VALUES (?, ?) ON CONFLICT(ip) DO UPDATE SET last = excluded.last').bind(ip, now),
+    db.prepare('INSERT INTO community (id, rescued, runs) VALUES (1, ?, 1) ON CONFLICT(id) DO UPDATE SET rescued = rescued + excluded.rescued, runs = runs + 1').bind(n),
+  ]);
+  return json(req, { ok: true, total: await total(db), tiers: TIERS });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
-    if (url.pathname !== '/scores') return json(req, { error: 'Introuvable' }, 404);
     const db = env.DB;
+    if (url.pathname === '/community' || url.pathname === '/run') return community(req, db, url);
+    if (url.pathname !== '/scores') return json(req, { error: 'Introuvable' }, 404);
 
     if (req.method === 'GET') {
       let diff = url.searchParams.get('difficulty') || 'facile';

@@ -15,3 +15,10 @@ CREATE TABLE IF NOT EXISTS cooldown (
   ip   TEXT PRIMARY KEY,
   last INTEGER NOT NULL
 );
+
+-- Objectif commun : potichats sauvés par tous les joueurs (une seule ligne, id = 1)
+CREATE TABLE IF NOT EXISTS community (
+  id      INTEGER PRIMARY KEY CHECK (id = 1),
+  rescued INTEGER NOT NULL DEFAULT 0,
+  runs    INTEGER NOT NULL DEFAULT 0
+);
