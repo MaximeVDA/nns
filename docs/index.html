@@ -12,7 +12,9 @@
 </head>
 <body>
 <canvas id="game" width="960" height="540"></canvas>
-<script src="music.js"></script>
-<script src="game.js"></script>
+<script>
+  // GitHub Pages garde les fichiers 10 min en cache : on ajoute ?v=… pour toujours charger la dernière version publiée
+  for (const f of ['music.js', 'game.js']) { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.async = false; document.body.appendChild(s); }
+</script>
 </body>
 </html>
