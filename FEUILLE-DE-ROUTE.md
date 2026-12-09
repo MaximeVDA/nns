@@ -26,6 +26,8 @@ Ce qui a été décidé avec Maxime le 09/12/2026, avant l'arrivée des premiers
 
 ## Phase 2 — XP des armes
 
+**Faite le 09/12/2026** (seuils 10 / 25 / 45 / 70 XP, maîtrises dans `MASTERY` de `docs/game.js`).
+
 - Niveaux 1 à 5, gagnés par les trolls éliminés avec l'arme ; pastilles sous l'icône.
 - +6 % de dégâts par niveau ; une **maîtrise** propre à l'arme aux niveaux 3 et 5, qui renforce ce qui la rend unique (2 claquettes à la fois, dash du katana ×4, Meule qui se coupe en deux…).
 - L'XP reste attachée à l'arme, même posée sur un piédestal.

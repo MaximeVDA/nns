@@ -251,6 +251,68 @@ function rollRarity(bonus = 0) {
   return 0;
 }
 const RAR = i => RARITY[i || 0];
+// ---------- XP DES ARMES (déc. 2026) ----------
+// Chaque arme gagne de l'XP avec les trolls éliminés pendant qu'on la tient : niveaux 1 à 5, +6 % de dégâts par niveau,
+// et une MAÎTRISE propre à l'arme aux niveaux 3 et 5. L'XP reste attachée à l'arme, même posée sur un piédestal :
+// une commune bien montée peut valoir mieux qu'une rare toute neuve.
+const XP_LVL = [0, 10, 25, 45, 70]; // XP cumulée pour atteindre les niveaux 1 à 5 (troll : 1, nid : 2, élite : 5, boss : 10)
+const XP_DMG = 0.06;
+const wpLevel = xp => XP_LVL.filter(t => (xp || 0) >= t).length;
+const xpBonus = () => (P ? 1 + XP_DMG * (wpLevel(P.wpXp) - 1) : 1);
+// mul : multiplie un champ de l'arme ; set : le remplace. Les maîtrises renforcent ce qui rend l'arme unique.
+const MASTERY = {
+  shuriken:   [{ name: 'Kage bunshin', desc: 'deux shurikens à chaque tir', set: { count: 2, spread: 0.12 } }, { name: 'Shuriken du Hokage', desc: 'ils traversent les trolls et grossissent', set: { pierce: true }, mul: { size: 1.5 } }],
+  chester:    [{ name: 'En duo', desc: 'deux notes à chaque tir', set: { count: 2, spread: 0.22 } }, { name: 'Le refrain', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
+  poulpe:     [{ name: 'Portion XL', desc: 'quatre beignets', set: { count: 4 } }, { name: 'Menu dégustation', desc: 'cinq beignets, plus rapides', set: { count: 5 }, mul: { speed: 1.15 } }],
+  pcCarton:   [{ name: 'Tour gamer', desc: 'projectile 40 % plus gros', mul: { size: 1.4 } }, { name: 'Écran plat', desc: 'traverse les trolls', set: { pierce: true } }],
+  fibre:      [{ name: 'Double brin', desc: 'deux rayons à la fois', set: { count: 2, spread: 0.07 } }, { name: '1 Gbit/s', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
+  claquette:  [{ name: 'La paire', desc: 'deux claquettes à la fois', set: { count: 2, spread: 0.25 } }, { name: 'Pointure 46', desc: 'claquettes 40 % plus grandes', mul: { size: 1.4 } }],
+  banHammer:  [{ name: 'Double ban', desc: 'deux marteaux à la fois', set: { count: 2, spread: 0.22 } }, { name: 'Ban définitif', desc: 'marteaux plus gros et +15 % de dégâts', mul: { size: 1.4, dmg: 1.15 } }],
+  pokemon:    [{ name: 'Booster', desc: 'trois cartes à la volée', set: { count: 3 } }, { name: 'Holo rare', desc: 'quatre cartes à la volée', set: { count: 4, spread: 0.08 } }],
+  fleurFeu:   [{ name: 'Arrosée (enfin)', desc: 'boule de feu 35 % plus grosse', mul: { size: 1.35 } }, { name: 'Le bouquet', desc: 'deux boules de feu', set: { count: 2, spread: 0.15 } }],
+  calin:      [{ name: 'Câlin de groupe', desc: 'électrocute jusqu\'à 6 voisins', set: { chainN: 6 } }, { name: '20 000 volts', desc: 'les voisins prennent 85 % au lieu de 60 %', set: { chainK: 0.85 } }],
+  figurines:  [{ name: 'Édition collector', desc: 'cadence +25 %', mul: { delay: 0.8 } }, { name: 'Vitrine complète', desc: 'deux figurines par lancer', set: { count: 2, spread: 0.2 } }],
+  telephone:  [{ name: 'Batterie gonflée', desc: 'explosion 35 % plus large', mul: { blast: 1.35 } }, { name: 'Charge rapide', desc: 'explose bien plus vite', mul: { fuse: 0.6 } }],
+  cri:        [{ name: 'Cordes vocales', desc: 'portée +35 %', mul: { range: 1.35 } }, { name: 'Le contre-ut', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
+  ringlight:  [{ name: '6 000 lumens', desc: '+15 % de dégâts', mul: { dmg: 1.15 } }, { name: 'Projecteur de plateau', desc: 'brûle encore plus vite', mul: { delay: 0.85 } }],
+  croquettes: [{ name: 'Gamelle pleine', desc: '6 croquettes en orbite', set: { orbit: 6 } }, { name: 'Croquettes premium', desc: 'morsures +50 %', mul: { orbitDmg: 1.5 } }],
+  ballon:     [{ name: 'Ballon gonflé', desc: 'ballon 30 % plus gros', mul: { size: 1.3 } }, { name: 'Double touche', desc: 'deux ballons à la fois', set: { count: 2, spread: 0.3 } }],
+  miniNaroue: [{ name: 'Roue truquée', desc: 'cadence +18 %', mul: { delay: 0.85 } }, { name: 'Jackpot', desc: '+20 % de dégâts', mul: { dmg: 1.2 } }],
+  sip:        [{ name: 'La théière', desc: 'deux tasses à la fois', set: { count: 2, spread: 0.2 } }, { name: 'Thé brûlant', desc: '+25 % de dégâts', mul: { dmg: 1.25 } }],
+  gta6:       [{ name: 'Mise à jour 1.1', desc: 'l\'orbe avance 40 % plus vite', mul: { speed: 1.4 } }, { name: 'Précommande', desc: 'cadence +33 %', mul: { delay: 0.75 } }],
+  patience:   [{ name: 'Zen', desc: 'charge 20 % plus rapide', mul: { charge: 0.8 } }, { name: 'Nindô maîtrisé', desc: 'tir chargé 50 % plus gros', mul: { size: 1.5 } }],
+  katana:     [{ name: 'Affûté (sur Wish)', desc: 'portée de la lame +35 %', mul: { range: 1.35 } }, { name: 'Dash du Hokage', desc: 'le dash tranche ×5', set: { dashSlash: 5 } }],
+  bazookat:   [{ name: 'Portée de chatons', desc: 'deux missiles-chats', set: { count: 2, spread: 0.3 } }, { name: 'MIAOUBOUM XXL', desc: 'explosions 40 % plus larges', mul: { blast: 1.4 } }],
+  bearnais:   [{ name: 'Retard assumé', desc: 'deux tirs à la fois', set: { count: 2, spread: 0.2 } }, { name: 'Quart d\'heure et demi', desc: '+20 % de dégâts', mul: { dmg: 1.2 } }],
+  comte:      [{ name: 'Affiné 24 mois', desc: 'meule plus grosse, +10 % de dégâts', mul: { size: 1.3, dmg: 1.1 } }, { name: 'Double meule', desc: 'deux meules à la fois', set: { count: 2, spread: 0.2 } }],
+  painchoc:   [{ name: 'Feuilletage', desc: 'se coupe trois fois', set: { split: 3 } }, { name: 'Viennoiserie royale', desc: 'deux pains à la fois', set: { count: 2, spread: 0.15 } }],
+  manette:    [{ name: 'Manette pro', desc: 'piège plus gros, +15 % de dégâts', mul: { size: 1.3, dmg: 1.15 } }, { name: 'Reconnexion rapide', desc: 'cadence +33 %', mul: { delay: 0.75 } }],
+  terminal:   [{ name: 'Découvert autorisé', desc: 'à crédit : 60 % des dégâts au lieu de 35 %', set: { broke: 0.6 } }, { name: 'Carte Gold', desc: 'pièces plus grosses, +10 % de dégâts', mul: { size: 1.4, dmg: 1.1 } }],
+  micro:      [{ name: 'La sono', desc: 'ondes 30 % plus larges', mul: { size: 1.3 } }, { name: 'Le rappel', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
+  sablier:    [{ name: 'Sablier XL', desc: 'cadence +25 %', mul: { delay: 0.8 } }, { name: 'La boucle complète', desc: '+25 % de dégâts', mul: { dmg: 1.25 } }],
+  yaourt:     [{ name: 'Pack de deux', desc: 'deux yaourts à la fois', set: { count: 2, spread: 0.15 } }, { name: 'Bio-actif', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
+};
+const WPN_BASE = {}; // valeurs d'origine : les maîtrises ne modifient que l'arme tenue
+function applyMastery() {
+  for (const k in WEAPONS) { const w = WEAPONS[k], b = WPN_BASE[k] || (WPN_BASE[k] = { ...w }); for (const f in w) if (!(f in b)) delete w[f]; Object.assign(w, b); }
+  if (!P) return;
+  const lv = wpLevel(P.wpXp), m = MASTERY[P.weapon], w = WEAPONS[P.weapon]; if (!m || !w) return;
+  m.forEach((t, i) => { if (lv < (i ? 5 : 3)) return; Object.assign(w, t.set || {}); for (const f in t.mul || {}) w[f] = (w[f] || 0) * t.mul[f]; });
+}
+function gainXp(n) {
+  if (!P || state !== 'play') return;
+  const before = wpLevel(P.wpXp); P.wpXp = (P.wpXp || 0) + n; const after = wpLevel(P.wpXp);
+  if (after <= before) return;
+  applyMastery();
+  const m = MASTERY[P.weapon], t = m && (after === 3 ? m[0] : after === 5 ? m[1] : null), wp = WEAPONS[P.weapon];
+  showBanner(`⬆ ${wp.name} — niveau ${after}`, t ? `Maîtrise : ${t.name} (${t.desc})` : `+${Math.round(XP_DMG * 100)} % de dégâts avec cette arme`, '#7bed9f', t ? 3.5 : 2.5, !t, true);
+  burst(cx(P), cy(P), '#7bed9f', 18, 220);
+  if (t) chat(pick(['elle a pris du niveau', 'maîtrise débloquée !', 'fidèle à son arme <3', 'le grind paie']));
+}
+function xpLine(xp) { // « Nv 3 ●●●○○ » (pour les bulles et la pause)
+  const lv = wpLevel(xp); return `Nv ${lv} ` + '●'.repeat(lv) + '○'.repeat(5 - lv);
+}
+
 const weaponLabel = (k, rar) => WEAPONS[k].name + (k === 'shuriken' && !rar ? '' : ' (' + RAR(rar).name + ')');
 
 // --- MARCHAND ZATO : dialogues (« N: » = réplique de Naru) ---
@@ -888,13 +950,13 @@ function newPlayer() {
     speed: 250, dmg: 3.5, rate: 1, fireDelay: 0.36, fireCd: 0, weapon: 'shuriken', rarity: 0, perks: [], companions: [],
     slowShots: false, dashDmg: false, retardMul: 1,
     maxJumps: 1, jumps: 0, maxDashes: 1, dashes: 1, dashT: 0, dashCd: 0,
-    coins: 0, zatoBuys: 0, keys: 0, bibites: 0, coinTally: 0, coinBonus: 0, wpPerks: [], vampK: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
+    coins: 0, zatoBuys: 0, keys: 0, bibites: 0, wpXp: 0, coinTally: 0, coinBonus: 0, wpPerks: [], vampK: 0, skin: 'naru', freeze: 0, coyote: 0, jumpBuf: 0, anim: 0,
     shootDir: { x: 1, y: 0 }, swimCd: 0, dropT: 0, silence: 0,
   };
 }
 
 function startGame() {
-  P = newPlayer();
+  P = newPlayer(); applyMastery(); // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
   potiQueue = shuffle([...POTICHATS]); zatoBeaten = false; propHinted = new Set();
   levels = shuffle(LEVELS.slice()).slice(0, RUN_FLOORS);
@@ -2722,7 +2784,7 @@ function firePatience() {
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
 const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1); // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
-function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1); }
+function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1) * xpBonus(); } // xpBonus : niveau de l'arme
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
@@ -2898,8 +2960,8 @@ function unstickEnemies() {
 function chainZap(src, dmg) {
   const sx = cx(src), sy = cy(src);
   const near = room.enemies.filter(o => o !== src && !o.dead && dist(cx(o), cy(o), sx, sy) < 150)
-    .sort((a, b) => dist(cx(a), cy(a), sx, sy) - dist(cx(b), cy(b), sx, sy)).slice(0, 4);
-  for (const o of near) { zaps.push({ x1: sx, y1: sy, x2: cx(o), y2: cy(o), life: 0.18 }); hurtEnemy(o, dmg * 0.6, 0, true); }
+    .sort((a, b) => dist(cx(a), cy(a), sx, sy) - dist(cx(b), cy(b), sx, sy)).slice(0, WEAPONS.calin.chainN || 4);
+  for (const o of near) { zaps.push({ x1: sx, y1: sy, x2: cx(o), y2: cy(o), life: 0.18 }); hurtEnemy(o, dmg * (WEAPONS.calin.chainK || 0.6), 0, true); }
   burst(sx, sy, '#7fd8ff', 8, 160, 3);
   if (near.length >= 3 && Math.random() < 0.4) chat(pick(['CÂLIN COLLECTIF', 'tout le monde y passe', 'câlin à 10 000 volts']));
 }
@@ -2992,6 +3054,7 @@ function killEnemy(e) {
     return;
   }
   e.dead = true; kills++;
+  gainXp(e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1); // XP de l'arme tenue
   if (e.lastFromPlayer && !e.boss && !EDEF[e.type].nest) { // passifs d'arme à l'élimination
     if (hasPerk('cupide')) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
     if (hasPerk('vampire') && ++P.vampK % 15 === 0 && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Vampirique)', '#ff4757', 13); }
@@ -4441,7 +4504,7 @@ function takePedestal(pd) {
     chat(k === 'kyubi' ? 'KYUBIIII' : 'Biscuit <3'); return;
   }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
-  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || []; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); stats.items++;
+  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; applyMastery(); stats.items++;
   // bandeau court : nom, rareté, icônes des passifs. Le détail (description, passifs, comparaison) est à la pause.
   const wp = WEAPONS[k], R = RAR(P.rarity), icons = perkIcons(P.wpPerks);
   if (k === old && P.rarity > oldRar) {
@@ -4456,7 +4519,7 @@ function takePedestal(pd) {
     chat('MA COLLECTION ?! Tu en prends soin hein', 'VinsGecko'); chat('pas la Bionicle de 2003 surtout', 'VinsGecko');
     if (vinsHere()) floatText(cx(P), P.y - 50, 'VinsGecko veille sur sa collection : figurines +3 s', '#00b894', 13);
   }
-  pd.item = old; pd.rar = oldRar; pd.perks = oldPerks; pd.up = false;
+  pd.item = old; pd.rar = oldRar; pd.perks = oldPerks; pd.xp = oldXp; pd.up = false;
 }
 
 // --- LA NAROUE : boosts de stats (ou malus) ---
@@ -5541,7 +5604,7 @@ function drawRoomStuff() {
       const inf = itemInfo(pd.item);
       if (COMPANIONS[pd.item]) drawSpeech(pd.x + 15, pd.y - 42, COMPANIONS[pd.item].desc, '#fff3d6', 320);
       const wIcons = WEAPONS[pd.item] ? perkIcons(pd.perks) : '';
-      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ ' : '') + (WEAPONS[pd.item] ? inf.name + ' ' + RAR(pd.rar).name + (wIcons ? ' ' + wIcons : '') + '  ·  ' + detailsHint() : inf.kind + ' : ' + inf.name) + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
+      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ ' : '') + (WEAPONS[pd.item] ? inf.name + ' ' + RAR(pd.rar).name + (wIcons ? ' ' + wIcons : '') + (pd.xp ? ' · Nv ' + wpLevel(pd.xp) : '') + '  ·  ' + detailsHint() : inf.kind + ' : ' + inf.name) + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
       if (canSell(pd)) {
         drawBubble(pd.x + 15, pd.y - 40, `[${K('sell')} maintenu] Revendre sur Vinted : +${sellValue(pd)} ¤`, '#ffe9a8');
         if (pd.sell > 0) { // jauge de revente, au-dessus des bulles (Naru cache le piédestal)
@@ -6023,6 +6086,11 @@ function drawHUD() {
   ctx.textAlign = 'left'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = P.rarity ? RAR(P.rarity).col : wp.col; ctx.fillText(weaponLabel(P.weapon, P.rarity), 46, hy + 16);
   ctx.font = '11px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
   ctx.fillText(`ATK ${playerDmg().toFixed(1)}  ·  CAD ${Math.round(100 / rateK())}%`, 46, hy + 32);
+  { // niveau de l'arme : pastilles + barre d'XP
+    const lv = wpLevel(P.wpXp), x0 = 150; ctx.fillStyle = '#7bed9f'; ctx.font = 'bold 10px "Trebuchet MS"'; ctx.fillText('Nv ' + lv, x0, hy + 32);
+    const a = XP_LVL[lv - 1], b = XP_LVL[lv], k = b === undefined ? 1 : ((P.wpXp || 0) - a) / (b - a);
+    ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(x0 + 30, hy + 25, 50, 5); ctx.fillStyle = '#7bed9f'; ctx.fillRect(x0 + 30, hy + 25, 50 * k, 5);
+  }
   if (wpl) { ctx.fillStyle = RAR(P.rarity).col; ctx.fillText(wpl, 46, hy + 46); }
   P.perks.forEach((pc, i) => { drawCatHead(18 + i * 18, hy + 56 + ph, 7, pc.col); });
   if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60 + ph); }
@@ -6137,9 +6205,9 @@ function render() {
 
 // pause près d'une arme posée : on compare l'arme équipée et celle du piédestal
 const nearWeaponPedestal = () => room && room.pedestals.find(pd => !pd.taken && WEAPONS[pd.item] && overlap(P, pd));
-function drawWeaponCard(x, y, w, head, k, rar, perks, extra) {
+function drawWeaponCard(x, y, w, head, k, rar, perks, extra, xp = 0) {
   const wp = WEAPONS[k], R = RAR(rar);
-  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.roundRect(x, y, w, 330, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.roundRect(x, y, w, 392, 12); ctx.fill();
   ctx.strokeStyle = R.col; ctx.lineWidth = 2; ctx.stroke();
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText(head, x + 16, y + 24);
   drawItemIcon(k, x + 34, y + 58, rar);
@@ -6151,18 +6219,22 @@ function drawWeaponCard(x, y, w, head, k, rar, perks, extra) {
   yy += 8; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(perks.length ? 'Passifs' : 'Aucun passif (commune)', x + 16, yy); yy += 16;
   ctx.font = '12px "Trebuchet MS"'; ctx.fillStyle = R.col;
   for (const q of perks) for (const t of wrapText(WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' : ' + WEAPON_PERKS[q].desc, w - 32)) { ctx.fillText(t, x + 16, yy); yy += 15; }
-  if (extra) { ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(extra, x + 16, y + 316); }
+  const lv = wpLevel(xp), m = MASTERY[k];
+  yy += 8; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`${xpLine(xp)}  ·  +${Math.round(XP_DMG * 100 * (lv - 1))} % de dégâts`, x + 16, yy); yy += 16;
+  ctx.font = '12px "Trebuchet MS"';
+  if (m) m.forEach((t, i) => { const ok = lv >= (i ? 5 : 3); ctx.fillStyle = ok ? '#7bed9f' : '#888'; for (const l of wrapText(`${ok ? '✔' : '🔒'} Nv ${i ? 5 : 3} — ${t.name} : ${t.desc}`, w - 32)) { ctx.fillText(l, x + 16, yy); yy += 15; } });
+  if (extra) { ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(extra, x + 16, y + 378); }
 }
 function drawCompare(pd) {
   ctx.fillStyle = 'rgba(8,6,16,.92)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.font = 'bold 26px "Trebuchet MS"'; ctx.fillStyle = '#fff';
-  ctx.fillText('PAUSE — on compare ?', W / 2, 44);
+  ctx.fillText('PAUSE — on compare ?', W / 2, 50);
   const cw = 400, gx = W / 2 - cw - 14;
-  drawWeaponCard(gx, 70, cw, 'TON ARME', P.weapon, P.rarity, P.wpPerks || [], null);
+  drawWeaponCard(gx, 70, cw, 'TON ARME', P.weapon, P.rarity, P.wpPerks || [], null, P.wpXp);
   const extra = pd.price ? `Prix : ${pd.price} Narouuuz` : canSell(pd) ? `Gratuite  ·  revente : +${sellValue(pd)} Narouuuz` : 'Gratuite';
-  drawWeaponCard(W / 2 + 14, 70, cw, pd.up && pd.item === P.weapon ? 'SUR LE PIÉDESTAL — ⬆ AMÉLIORATION' : 'SUR LE PIÉDESTAL', pd.item, pd.rar || 0, pd.perks || [], extra);
+  drawWeaponCard(W / 2 + 14, 70, cw, pd.up && pd.item === P.weapon ? 'SUR LE PIÉDESTAL — ⬆ AMÉLIORATION' : 'SUR LE PIÉDESTAL', pd.item, pd.rar || 0, pd.perks || [], extra, pd.xp || 0);
   ctx.textAlign = 'center'; ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#aaa';
-  ctx.fillText(`${K('pause')} : reprendre  ·  ${K('act')} (en jeu) : ${pd.price ? 'acheter' : 'prendre'}  ·  Éloigne-toi du piédestal pour voir tout ton build`, W / 2, 430);
+  ctx.fillText(`${K('pause')} : reprendre  ·  ${K('act')} (en jeu) : ${pd.price ? 'acheter' : 'prendre'}  ·  Éloigne-toi du piédestal pour voir tout ton build`, W / 2, 488);
 }
 function drawBuild() {
   ctx.fillStyle = 'rgba(8,6,16,.9)'; ctx.fillRect(0, 0, W, H);
@@ -6174,7 +6246,7 @@ function drawBuild() {
   const wp = WEAPONS[P.weapon];
   col(40, 90, '🗡  ARME (trésor / boutique)', '#ffd93d');
   drawItemIcon(P.weapon, 58, 116, P.rarity);
-  ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = P.rarity ? RAR(P.rarity).col : wp.col; ctx.fillText(weaponLabel(P.weapon, P.rarity), 80, 112);
+  ctx.font = 'bold 14px "Trebuchet MS"'; ctx.fillStyle = P.rarity ? RAR(P.rarity).col : wp.col; ctx.fillText(weaponLabel(P.weapon, P.rarity) + '  ·  ' + xpLine(P.wpXp), 80, 112);
   ctx.font = '12px "Trebuchet MS"'; ctx.fillStyle = '#ccc';
   const dl = wrapText(wp.desc, 320); dl.forEach((t, i) => ctx.fillText(t, 80, 128 + i * 14)); // reste dans la colonne de gauche
   const pls = []; (P.wpPerks || []).forEach(q => wrapText(WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' : ' + WEAPON_PERKS[q].desc, 320).forEach(t => pls.push(t)));

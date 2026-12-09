@@ -62,7 +62,7 @@ function botStep() {
   if (w.charge && P.charge && P.chargeMax && P.charge >= P.chargeMax) mouse.down = false; // la Patience : relâcher à pleine charge
 }
 
-function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks = false, maxT = 90 }) {
+function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks = false, maxT = 90, xp = 0 }) {
   Math.random = seeded(seed * 7919 + floor * 131 + diff * 17);
   diffIdx = diff; startGame();
   const L = LEVELS.find(l => l.key === level) || LEVELS[0];
@@ -70,27 +70,28 @@ function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks 
   fmap = genFloorMap();
   const c = Object.values(fmap.cells).find(q => q.type === 'combat');
   cell = c; enterRoom('L');
-  P.weapon = weapon; P.rarity = rar; P.wpPerks = perks ? rollPerks(weapon, rar) : []; P.coins = 40;
+  P.weapon = weapon; P.rarity = rar; P.wpPerks = perks ? rollPerks(weapon, rar) : []; P.coins = 40; P.wpXp = xp; applyMastery(); // xp : niveau de l'arme (XP_LVL)
   Math.random = seeded(seed * 104729 + 3); // même suite de hasard pour toutes les armes à partir d'ici
   hitsTaken = 0; banner = null; bannerNext = null;
   const n0 = room.enemies.length; let t = 0;
+  const xp0 = P.wpXp;
   while (t < maxT && room.enemies.length && state === 'play') {
     botStep(); update(STEP);
     for (const k in pressed) delete pressed[k];
     P.inv = Math.max(0, P.inv); if (P.y > H + 100) { P.y = 0; P.x = 60; P.vy = 0; } // tombé dans un trou : on le remonte
-    t += STEP;
+    t += STEP; if (P.wpXp !== xp0) { P.wpXp = xp0; applyMastery(); } // le niveau reste fixe pendant la mesure
   }
   Math.random = realRandom;
   return { t: +t.toFixed(1), done: !room.enemies.length, foes: n0, hits: +hitsTaken.toFixed(1) };
 }
 
 const LEVEL_KEYS = LEVELS.map(l => l.key);
-function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs = [0], levels: lv = LEVEL_KEYS, reps = 2, perks = false } = {}) {
+function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs = [0], levels: lv = LEVEL_KEYS, reps = 2, perks = false, xp = 0 } = {}) {
   const out = [];
   for (const weapon of weapons) for (const rar of rars) for (const floor of floors) for (const diff of diffs) {
     let t = 0, h = 0, f = 0, n = 0, fail = 0;
     for (const level of lv) for (let s = 1; s <= reps; s++) {
-      const r = runRoom({ weapon, rar: WEAPONS[weapon].fixedRar !== undefined ? Math.max(rar, WEAPONS[weapon].fixedRar) : rar, floor, diff, level, seed: s + level.length * 31, perks });
+      const r = runRoom({ weapon, rar: WEAPONS[weapon].fixedRar !== undefined ? Math.max(rar, WEAPONS[weapon].fixedRar) : rar, floor, diff, level, seed: s + level.length * 31, perks, xp });
       t += r.t; h += r.hits; f += r.foes; n++; if (!r.done) fail++;
     }
     out.push({ weapon, rar, floor, diff, time: +(t / n).toFixed(1), hits: +(h / n).toFixed(1), foes: +(f / n).toFixed(1), fail });
