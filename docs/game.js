@@ -770,7 +770,7 @@ const POTICHATS = [ // chacun change une mécanique ; fam = famille (2 ou 3 de l
   { name: 'ChesterZedog', col: '#a29bfe', fam: 'team', perk: 'Concert', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s.', apply: p => { p.chesterSong = true; p.concert = true; } },
   { name: 'Acres_Sharingan', col: '#e67e22', fam: 'calin', perk: 'Menu du chef', desc: 'Chaque salle nettoyée sert un plat : gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé aux crevettes (un câlin).', apply: p => { p.chef = true; } },
   { name: 'cocoline99', col: '#81ecec', fam: 'biz', perk: 'Skymoi ?', desc: 'La Naroue ne tombe plus jamais sur un malus (elle triche), et chaque coffre donne deux récompenses.', apply: p => { p.noMalus = true; p.doubleChest = true; } },
-  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix rétablie', desc: 'Voix retrouvée, troupes motivées : tes tirs traversent un troll de plus (et tes alliés, s\'il y en a, tirent 2× plus vite).', apply: p => { p.pierceOne = true; p.alliesFast = true; p.alliesPierce = true; } },
+  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix qui porte', desc: 'Voix retrouvée, et elle porte : tes tirs traversent un troll de plus, et frappent le suivant 50 % plus fort.', apply: p => { p.pierceOne = true; } },
   { name: 'Honoré', col: '#b2bec3', fam: 'mob', perk: 'Grimpeur à la Alain Robert', desc: 'Double saut, et tu t\'accroches aux murs : saute contre un mur pour rebondir dessus. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps = Math.max(p.maxJumps, 2); p.wallJump = true; } },
   { name: 'Klorokin', col: '#55efc4', fam: 'temps', perk: 'Pépouze', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, mode tourelle, cadence de tir ×2 tant que tu restes immobile.', apply: p => { p.turret = true; } },
   { name: 'Tonewa2020', col: '#74b9ff', fam: 'biz', perk: 'Points de chaîne', desc: '+1 Narouuuz par troll, et tous les 40 Narouuuz ramassés, un câlin (cœur bonus).', apply: p => { p.coinBonus++; p.coinShield = true; } },
@@ -4274,7 +4274,7 @@ function update(dt) {
         if (WEAPONS[b.wp] && WEAPONS[b.wp].mark && !e.dead) { if (!(e.markT > 0)) floatText(cx(e), e.y - 18, '!honteux', '#ff9ff3', 13); e.markT = WEAPONS[b.wp].markDur || 4; }
         if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e);
         if (b.ric) b.vy = -300; // petit rebond sur le troll, et il continue
-        if (!b.pierce) { if (b.pierceN > 0) b.pierceN--; else b.life = 0; } // Titi : traverse un troll
+        if (!b.pierce) { if (b.pierceN > 0) { b.pierceN--; b.dmg *= 1.5; } else b.life = 0; } // Titi : traverse un troll, et sa voix porte (+50 % sur le suivant)
       }
     }
     const ball = room.ball;
@@ -4372,7 +4372,7 @@ function update(dt) {
     if (a.cd <= 0 && !a.mute) {
       let best = null, bd = 320;
       for (const e of room.enemies) { const d = dist(cx(e), cy(e), a.x, a.y); if (d < bd) { bd = d; best = e; } }
-      if (best) { a.cd = P.alliesFast ? 0.75 : 1.5; const ang2 = Math.atan2(cy(best) - a.y, cx(best) - a.x); bullets.push({ x: a.x, y: a.y, vx: Math.cos(ang2) * 420, vy: Math.sin(ang2) * 420, dmg: (1.2 + floorIdx * 0.5) * (a.power || 1), r: 4, life: 1.2, rot: 0, hits: new Set(), ally: true, pierce: !!P.alliesPierce, col: a.col, homing: !!P.chesterSong, note: !!P.chesterSong }); }
+      if (best) { a.cd = 1.5; const ang2 = Math.atan2(cy(best) - a.y, cx(best) - a.x); bullets.push({ x: a.x, y: a.y, vx: Math.cos(ang2) * 420, vy: Math.sin(ang2) * 420, dmg: (1.2 + floorIdx * 0.5) * (a.power || 1), r: 4, life: 1.2, rot: 0, hits: new Set(), ally: true, pierce: false, col: a.col, homing: !!P.chesterSong, note: !!P.chesterSong }); }
     }
   });
 

@@ -79,7 +79,7 @@ Shuriken (l'arme fétiche de Naru), Le ChesterSong (notes à tête chercheuse), 
 **Retrouver son arme** : ton arme actuelle peut réapparaître (environ 1 fois sur 10) et elle arrive alors **une rareté au-dessus** (« ⬆ AMÉLIORATION »). L'ancienne reste sur le piédestal, à revendre avec R. Une arme déjà épique (ou légendaire) ne réapparaît plus.
 
 ### Potichats (20, chacun libérable une seule fois par partie)
-Chaque potichat change une **mécanique** de jeu. On en libère environ 2 par étage (5 à 6 par partie) : **1 cage par étage** dans une salle de combat, **40 %** de chances d'une cage sur un piédestal dans la salle au trésor, et **15 %** qu'un coffre en contienne une. Ils sortent toujours d'une cage. Chaque potichat libéré devient aussi un allié qui tire.
+Chaque potichat change une **mécanique** de jeu. On en libère environ 2 par étage (5 à 6 par partie) : **1 cage par étage** dans une salle de combat, **40 %** de chances d'une cage sur un piédestal dans la salle au trésor, et **15 %** qu'un coffre en contienne une. Ils sortent toujours d'une cage. Chaque potichat libéré suit Naru, sans tirer : son passif suffit.
 
 | Potichat | Famille | Passif |
 |---|---|---|
@@ -91,7 +91,7 @@ Chaque potichat change une **mécanique** de jeu. On en libère environ 2 par é
 | ChesterZedog | 🐱 Équipe | **Concert** : toutes les 20 s, les trolls à l'écran dansent, immobiles, 3 s |
 | Acres_Sharingan | 💗 Câlin | **Menu du chef** : chaque salle nettoyée sert gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé (un câlin) |
 | cocoline99 | 💰 Business | **Skymoi ?** : la Naroue ne tombe plus sur un malus, et chaque coffre donne deux récompenses |
-| Titi_Tc59 | 🐱 Équipe | **Voix rétablie** : tes tirs traversent un troll de plus (et tes alliés, s'il y en a, tirent 2× plus vite) |
+| Titi_Tc59 | 🐱 Équipe | **Voix qui porte** : tes tirs traversent un troll de plus, et frappent le suivant 50 % plus fort |
 | Honoré | 💨 Mobilité | **Grimpeur à la Alain Robert** : double saut et sauts muraux (on glisse contre un mur et on rebondit) |
 | Klorokin | ⏳ Temps | **Pépouze** : après 1 s immobile au sol, mode tourelle : cadence ×2 tant qu'on ne bouge pas |
 | Tonewa2020 | 💰 Business | **Points de chaîne** : +1 Narouuuz par troll, et un câlin tous les 40 Narouuuz ramassés |
