@@ -3182,6 +3182,8 @@ function fireShots(x, y, dx, dy) {
 function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (e.intangible) return;
   if (e.elite && e.elite.key === 'blinde') dmg *= 0.5;
+  if (e.armor) { dmg *= 0.35; if (Math.random() < 0.15) floatText(cx(e), e.y - 14, pick(['BLINDÉ', 'détruis les tours/tourelles !']), '#dfe6e9', 11); }
+  if (e.type === 'leurreSus' && fromPlayer && !e.dead && !e.hitOnce) { e.hitOnce = true; leurreHit(e); }
   if (e.markT > 0) dmg *= 1.5; // !honteux
   if (!e.elite && fromPlayer && room.enemies.some(o => o.elite && o.elite.key === 'modo' && !o.dead && dist(cx(o), cy(o), cx(e), cy(e)) < 170)) { // protégé par le modo
     dmg *= 0.25; if (Math.random() < 0.25) floatText(cx(e), e.y - 14, 'protégé par le modo', '#4d96ff', 11);
@@ -3927,6 +3929,14 @@ function updateEnemy(e, dt) {
     case 'julien': bossJulien(e, dt, F); break;
     case 'pooorc': bossPooorc(e, dt, F); break;
     case 'jungler': bossJungler(e, dt, F); break;
+    case 'calendrier': bossCalendrier(e, dt, F); break;
+    case 'moutonArchi': bossMouton(e, dt, F); break;
+    case 'imposteur': bossImposteur(e, dt, F); break;
+    case 'drh': bossDrh(e, dt, F); break;
+    case 'tposeGeant': bossTpose(e, dt, F); break;
+    case 'essaim': bossEssaim(e, dt); break;
+    case 'mur': bossMur(e, dt); break;
+    case 'creature': bossCreature(e, dt, F); break;
     default: if (EDEF[e.type].kit) (e.boss ? kitBoss : kitAI)(e, dt, F); // niveaux de l'objectif commun
   }
 
@@ -3934,7 +3944,7 @@ function updateEnemy(e, dt) {
   if (e.type === 'leviathan') {
     for (const s of [{ x: e.x, y: e.y, r: 22 }, ...e.segs.map(s => ({ x: s.x, y: s.y, r: 15 }))])
       if (dist(s.x, s.y, px, py) < s.r + 12) { damagePlayer(2, s.x); break; }
-  } else if (!e.intangible && !(e.spawnT > 0) && overlap(P, e) && !demolish(e) && !stomp(e)) {
+  } else if (!e.intangible && !(e.spawnT > 0) && !EDEF[e.type].harmless && overlap(P, e) && !demolish(e) && !stomp(e)) {
     const was = P.inv;
     damagePlayer(e.boss ? 2 : 1, ex);
     if (P.thorns && was <= 0 && P.inv > 0) { hurtEnemy(e, 6, 0); e.slow = 2; floatText(ex, e.y - 16, '!honteux', '#e17055', 13); }
@@ -4474,7 +4484,7 @@ function update(dt) {
     else if (b.kind === 'cheese') {
       if (solid(Math.floor(b.x / TILE), Math.floor((b.y + b.r) / TILE)) && b.vy > 0) { b.y = Math.floor((b.y + b.r) / TILE) * TILE - b.r; b.vy = -Math.max(220, Math.abs(b.vy) * 0.6); }
       if (solid(Math.floor((b.x + Math.sign(b.vx) * b.r) / TILE), Math.floor(b.y / TILE))) b.life = 0;
-    } else if (b.kind === 'joke' || b.kind === 'corbeau' || b.kind === 'scythe') { // tirs à tête chercheuse (lents)
+    } else if (b.kind === 'joke' || b.kind === 'corbeau' || b.kind === 'scythe' || b.homing) { // tirs à tête chercheuse (lents)
       const a = Math.atan2(cy(P) - b.y, cx(P) - b.x); b.vx += Math.cos(a) * 140 * dt; b.vy += Math.sin(a) * 140 * dt;
       const sp = Math.hypot(b.vx, b.vy), mx = b.kind === 'joke' ? 105 : b.kind === 'corbeau' ? 150 : 175; if (sp > mx) { b.vx *= mx / sp; b.vy *= mx / sp; }
     } else if (b.kind === 'peel') { // la peau de banane reste par terre
@@ -4485,6 +4495,7 @@ function update(dt) {
     if (b.y < -50 || b.y > H + 50) b.life = 0;
     if (b.life > 0 && dist(b.x, b.y, cx(P), cy(P)) < b.r + 11) {
       if (b.slow && P.inv <= 0) { P.slowT = b.slow; P.slowIcon = b.icon || '🐌'; }
+      if (b.capture && P.inv <= 0 && P.dashT <= 0) { P.freeze = 0.8; floatText(cx(P), P.y - 30, 'CAPTURÉ !', '#ff7675', 15); chat(pick(['il s\'est fait capturer KEKW', 'Naru le Pal', 'CDI signé'])); }
       if (b.retard && P.inv <= 0 && P.dashT <= 0) { retard += b.retard; floatText(cx(P), P.y - 24, `+${b.retard} min (reporté)`, '#ff4757', 12); } // le Calendrier des reports
       damagePlayer(bossRef ? 2 : 1, b.x); b.life = 0;
     }
@@ -4984,6 +4995,8 @@ function drawEnemy(e) {
   if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) { ctx.globalAlpha = 0.75; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12; } // à travers le décor : on le voit quand même venir
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
+  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx }[e.type];
+  if (BFX) { ctx.save(); ctx.globalAlpha = 1; BFX(e); ctx.restore(); }
   if (e.type === 'jungler') { drawJunglerFx(e); if (e.hidden) { ctx.restore(); return; } } // caché dans un buisson : on ne voit que les feuilles qui bougent
   switch (e.type) {
     case 'banni': {
@@ -5640,7 +5653,7 @@ function drawEnemy(e) {
       if (e.st === 'stun') { ctx.fillStyle = '#ffd93d'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) ctx.fillText('★', x + Math.cos(time * 6 + k * 2) * 20, e.y - 6 + Math.sin(time * 6 + k * 2) * 5); }
       break;
     }
-    default: if (EDEF[e.type].kit) kitDraw(e);
+    default: if (e.type === 'essaim') drawEssaimBody(e); else if (e.type === 'mur') drawMurBody(e); else if (EDEF[e.type].kit) kitDraw(e);
   }
   ctx.restore();
   // bulle de dialogue
@@ -6119,6 +6132,7 @@ function drawShots() {
       ctx.fillStyle = '#ff4757'; ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeText(b.txt, 0, 0); ctx.fillText(b.txt, 0, 0);
     } else if (b.kind === 'hammer') {
       ctx.rotate(b.rot); ctx.fillStyle = '#8d6e63'; ctx.fillRect(-2, -2, 4, 16); ctx.fillStyle = '#b2bec3'; ctx.fillRect(-9, -9, 18, 9);
+    } else if (b.kind === 'sphere') { ctx.fillStyle = '#ff7675'; ctx.beginPath(); ctx.arc(0, 0, b.r, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI); ctx.fill(); ctx.fillStyle = '#2d3436'; ctx.fillRect(-b.r, -1.5, b.r * 2, 3); ctx.beginPath(); ctx.arc(0, 0, 3, 0, 7); ctx.fill();
     } else if (b.kind === 'wave') {
       ctx.fillStyle = 'rgba(162,155,254,.85)'; ctx.beginPath(); ctx.ellipse(0, 0, 14, 12, 0, Math.PI, 0); ctx.fill();
     } else if (b.kind === 'bubble') {
@@ -6889,6 +6903,320 @@ function drawJunglerFx(e) {
   ctx.restore();
 }
 
+// ---------- BOSS DES NIVEAUX PARODIQUES : une mécanique chacun, et des phases (déc. 2026) ----------
+// Facile : 2 phases ; Normal : 3 ; Lolaptite énervée : 3, plus nombreuses et plus rapides (BK).
+const FY = (ROWS - 1) * TILE; // le sol des salles de boss
+const BK = () => [0.85, 1, 1.3][diffIdx] || 1; // intensité selon le mode
+const BCD = t => t / BK(); // temps de recharge selon le mode
+function bossPhase(e, names) { // renvoie la phase en cours ; l'annonce à chaque changement (½ s d'invulnérabilité pour la lisibilité)
+  const r = e.hp / e.maxHp, n = diffIdx === 0 ? 2 : 3;
+  const p = n === 2 ? (r > 0.5 ? 1 : 2) : (r > 0.66 ? 1 : r > 0.33 ? 2 : 3);
+  if (!e.phase) e.phase = 1;
+  if (p > e.phase) {
+    e.phase = p; e.phaseNew = true; e.transT = 0.6; e.intangible = true; shake = 8;
+    showBanner(`PHASE ${p}/${n} — ${names[p - 1]}`, '', '#fcee0a', 2, true, true);
+    burst(cx(e), cy(e), '#fcee0a', 22, 260, 4);
+  } else e.phaseNew = false;
+  if (e.transT > 0) { e.transT -= STEP; if (e.transT <= 0 && !e.hidden && !e.keepGhost) e.intangible = false; }
+  return e.phase;
+}
+const walkToX = (e, tx, spd) => { const d = tx - cx(e); e.dir = Math.sign(d) || e.dir; e.vx = Math.abs(d) > 8 ? Math.sign(d) * spd : 0; };
+const keepRange = (e, spd, near = 150, far = 230) => { const dx = cx(P) - cx(e); e.dir = Math.sign(dx) || 1; e.vx = (Math.abs(dx) > far ? 1 : Math.abs(dx) < near ? -0.7 : 0) * e.dir * spd; };
+const rectHitP = (x, y, w, h) => cx(P) > x && cx(P) < x + w && P.y + P.h > y && P.y < y + h;
+
+// === GTA 6 : LE CALENDRIER DES REPORTS ===
+// Pages « REPORTÉ » (+1 min de retard), circulation qui traverse l'arène (saute !), étoiles de recherche
+// qui font venir les flics. En Normal et plus : quand il devrait mourir, il… reporte sa mort (une fois).
+function bossCalendrier(e, dt, F) {
+  const ph = bossPhase(e, ['Annonce officielle', 'Trailer 2 : la circulation', 'Sortie imminente™']);
+  if (!e.cars) { e.cars = []; e.t = 1; e.stars = 0; }
+  if (e.phaseNew) { e.stars = ph - 1; e.say = ph === 2 ? 'Trailer 2 ! Regardez les voitures !' : 'Bientôt™. Très bientôt™.'; e.sayLife = 1.8; }
+  // déplacement : il saute comme une page qu'on tourne
+  e.vx *= 0.92; if (e.onGround && Math.random() < dt * 0.7) { e.vy = -600; e.vx = clamp((cx(P) - cx(e)) * 1.1, -320, 320); }
+  moveBody(e, dt, F.grav);
+  // voitures : flèche d'alerte, puis la voiture traverse au ras du sol
+  for (const c of e.cars) {
+    c.warn -= dt;
+    if (c.warn <= 0) { c.x += c.dir * c.spd * dt; if (!c.hit && rectHitP(c.x - 46, FY - 34, 92, 34)) { c.hit = true; damagePlayer(2, c.x); floatText(cx(P), P.y - 30, 'PRIORITÉ À DROITE', '#ff6b9a', 13); } }
+  }
+  e.cars = e.cars.filter(c => c.warn > 0 || (c.x > -140 && c.x < W + 140));
+  // étoiles : des flics arrivent de temps en temps
+  if (e.stars > 0 && (e.copT = (e.copT ?? 4) - dt) <= 0) { e.copT = BCD(8 / e.stars); if (room.enemies.filter(q => !q.dead && q.type === 'flic').length < e.stars + 1) { spawnEnemy(room, 'flic', pick([60, W - 90]), FY - EDEF.flic.h); chat(pick(['⭐ RECHERCHÉ', 'les flics !!', 'GTA moment'])); } }
+  if (e.t > 0) return;
+  const r = Math.random();
+  if (ph >= 2 && r < 0.4) { // circulation : 1 à 3 voitures
+    const n = Math.min(3, Math.round(ph * BK() - 0.4));
+    for (let i = 0; i < n; i++) { const dir = Math.random() < 0.5 ? 1 : -1; e.cars.push({ dir, x: dir > 0 ? -100 : W + 100, spd: rand(620, 760), warn: 0.9 + i * 0.7, col: pick(['#ff6b9a', '#55efc4', '#ffd93d', '#74b9ff']) }); }
+    e.say = 'Circulation dense !'; e.sayLife = 1; e.t = BCD(2.4);
+  } else if (r < 0.7) { bossRain('text', Math.round(6 * BK()), { txt: 'REPORTÉ', retard: 1 }); e.say = 'Reporté à 2027 !'; e.sayLife = 1.3; e.t = BCD(1.9); }
+  else { bossFan(e, 'text', ph >= 3 ? 7 : 5, 320, { txt: '$' }); e.say = 'Précommandes !'; e.sayLife = 1; e.t = BCD(1.5); }
+}
+function drawCalendrierFx(e) {
+  for (const c of e.cars || []) {
+    if (c.warn > 0) { const x = c.dir > 0 ? 40 : W - 40; ctx.fillStyle = `rgba(255,71,87,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(c.dir > 0 ? '⮕' : '⬅', x, FY - 16); continue; }
+    ctx.save(); ctx.translate(c.x, FY); ctx.scale(c.dir, 1);
+    ctx.fillStyle = c.col; ctx.beginPath(); ctx.roundRect(-46, -26, 92, 18, 5); ctx.fill(); ctx.beginPath(); ctx.roundRect(-24, -38, 46, 14, 5); ctx.fill();
+    ctx.fillStyle = '#9ad0f5'; ctx.fillRect(-18, -35, 16, 9); ctx.fillRect(2, -35, 16, 9);
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-28, -7, 7, 0, 7); ctx.arc(28, -7, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff59d'; ctx.fillRect(42, -22, 5, 6); ctx.restore();
+  }
+  if (e.stars > 0) { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⭐'.repeat(e.stars), cx(e), e.y - 30); }
+}
+
+// === TINY GLADE : LE MOUTON ARCHITECTE ===
+// Il construit : des piliers qui sortent du sol (attention au repère), puis des tours de guet qui le protègent
+// (il est blindé tant qu'elles tiennent). Pépouze : il fait des pauses café où il encaisse ×1,5.
+function bossMouton(e, dt, F) {
+  const ph = bossPhase(e, ['Fondations', 'Tours de guet', 'Rénovation totale']);
+  if (!e.pillars) { e.pillars = []; e.t = 1.2; }
+  if (e.phaseNew && ph >= 2) { // il pose des tours et s'abrite
+    const n = ph === 2 ? 2 : Math.round(2 * BK()) + (diffIdx === 2 ? 1 : 0);
+    e.towers = []; for (let i = 0; i < n; i++) { const x = [5 * TILE, W - 6 * TILE, W / 2 - 15][i % 3], tw = spawnEnemy(room, 'tourGuet', x, (i === 2 ? 11 : 14) * TILE - EDEF.tourGuet.h); if (tw) e.towers.push(tw); }
+    e.say = 'Il manque une tour. Voilà.'; e.sayLife = 1.6; floatText(cx(e), e.y - 40, 'BLINDÉ tant que les tours tiennent', '#f3d9a4', 13);
+  }
+  e.armor = !!(e.towers && e.towers.some(t => !t.dead));
+  // piliers : repère au sol, puis le pilier sort d'un coup et reste un moment
+  for (const p of e.pillars) {
+    p.t -= dt;
+    if (p.t <= 0 && !p.up) { p.up = true; shake = 4; if (rectHitP(p.x - 18, FY - 140, 36, 140)) { damagePlayer(2, p.x); P.vy = -520; } }
+  }
+  e.pillars = e.pillars.filter(p => p.t > -3.5);
+  if (e.coffee > 0) { e.coffee -= dt; e.vx = 0; e.markT = Math.max(e.markT || 0, 0.2); moveBody(e, dt, F.grav); if (e.coffee <= 0) { e.say = 'Bon. Au boulot.'; e.sayLife = 1; } return; }
+  keepRange(e, 110, 160, 260); moveBody(e, dt, F.grav);
+  if (e.t > 0) return;
+  const r = Math.random();
+  if (r < 0.45) { // une rangée de piliers qui avance vers Naru
+    const n = Math.round((ph >= 3 ? 4 : 3) * BK()), dir = Math.sign(cx(P) - cx(e)) || 1;
+    for (let i = 0; i < n; i++) e.pillars.push({ x: clamp(cx(e) + dir * (70 + i * 64), 40, W - 40), t: 0.7 + i * 0.22 });
+    e.say = 'Fondations !'; e.sayLife = 1; e.t = BCD(2);
+  } else if (r < 0.7) { bossRain('rock', Math.round(6 * BK())); e.say = 'Livraison de tuiles !'; e.sayLife = 1.2; e.t = BCD(1.8); }
+  else if (r < 0.85 && ph >= 2) { lob(e, 3, 'rock'); e.say = 'Ciment frais !'; e.sayLife = 1; e.t = BCD(1.5); }
+  else { e.coffee = diffIdx === 2 ? 1.6 : 2.6; e.say = '☕ Pause pépouze.'; e.sayLife = 2; chat(pick(['il fait une pause KEKW', 'tape-le maintenant !', 'Nindô n°6'])); e.t = BCD(2.2); }
+}
+function drawMoutonFx(e) {
+  for (const p of e.pillars || []) {
+    if (!p.up) { ctx.fillStyle = `rgba(243,217,164,${0.35 + 0.35 * Math.sin(time * 16)})`; ctx.fillRect(p.x - 18, FY - 6, 36, 6); continue; }
+    const k = Math.min(1, -p.t * 8), h = 140 * k, a = p.t < -3 ? (p.t + 3.5) * 2 : 1;
+    ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#c8b28a'; ctx.fillRect(p.x - 18, FY - h, 36, h);
+    ctx.fillStyle = '#a8916a'; for (let y = FY - h + 12; y < FY; y += 22) ctx.fillRect(p.x - 18, y, 36, 3);
+    ctx.fillStyle = '#7bc96f'; ctx.fillRect(p.x - 20, FY - h - 4, 40, 6); ctx.globalAlpha = 1;
+  }
+  if (e.coffee > 0) { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☕', cx(e) + 30, e.y - 6 + Math.sin(time * 3) * 3); }
+  if (e.armor) { ctx.strokeStyle = 'rgba(243,217,164,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(e), cy(e), Math.max(e.w, e.h) * 0.75, 0, 7); ctx.stroke(); }
+}
+
+// === AMONG US : L'IMPOSTEUR ===
+// Phase 1 : il passe par les conduits et frappe au couteau. Phase 2 : il se cache parmi des membres d'équipage
+// identiques (taper un innocent le soigne un peu). Phase 3 : sabotage des lumières.
+function bossImposteur(e, dt, F) {
+  const ph = bossPhase(e, ['Conduits', 'Parmi nous', 'Sabotage : lumières']);
+  if (e.st === 'idle' || !e.st) { e.st = 'walk'; e.t = 1; }
+  if (e.phaseNew && ph >= 2) e.disguiseT = 0;
+  if (ph >= 3 && (e.saboT = (e.saboT ?? 0) - dt) <= 0) { e.saboT = BCD(9); room.blackout = 4.5; room.blackoutTxt = '💡✖  SABOTAGE : LUMIÈRES'; chat(pick(['les lumières !!', 'je vois rien', 'SUS'])); }
+  switch (e.st) {
+    case 'walk':
+      keepRange(e, 120, 120, 220); moveBody(e, dt, F.grav);
+      if (e.t <= 0) {
+        const r = Math.random();
+        if (ph >= 2 && (e.disguiseT -= 1) <= 0 && r < 0.5) { // il se fond dans l'équipage
+          e.disguiseT = 3; e.noHat = true; const n = Math.round((ph >= 3 ? 4 : 3) * BK());
+          for (let i = 0; i < n; i++) { const d2 = spawnEnemy(room, 'leurreSus', clamp(rand(80, W - 120), 40, W - 80), FY - EDEF.leurreSus.h); if (d2) d2.dir = Math.random() < 0.5 ? -1 : 1; }
+          e.x = clamp(rand(80, W - 120), 40, W - 80); burst(cx(e), cy(e), '#e74c3c', 10, 160, 3);
+          e.st = 'hide'; e.t = BCD(5); e.say = ''; chat(pick(['lequel ??', 'c\'est le rouge', 'non c\'est l\'autre rouge']));
+        } else if (r < 0.55) { e.st = 'vent'; e.t = 0.5; e.keepGhost = true; e.intangible = true; burst(cx(e), FY, '#9aa5b1', 10, 140, 3); e.say = '*vent*'; e.sayLife = 0.8; }
+        else if (r < 0.8) { bossDash(e, 'KILL (cooldown fini)'); e.st = 'tele'; }
+        else { bossFan(e, 'dart', Math.round(4 * BK()), 360); e.say = 'Sabotage !'; e.sayLife = 1; e.t = BCD(1.5); }
+      }
+      break;
+    case 'vent': // il ressort d'un conduit près de Naru
+      if (e.t <= 0) { e.x = clamp(cx(P) + pick([-130, 130]) - e.w / 2, 40, W - 40 - e.w); e.y = FY - e.h; e.intangible = false; e.keepGhost = false; e.st = 'tele'; e.t = 0.5; e.dir = Math.sign(cx(P) - cx(e)) || 1; e.say = 'Coucou.'; e.sayLife = 0.8; burst(cx(e), FY, '#9aa5b1', 10, 140, 3); }
+      break;
+    case 'tele': e.vx = 0; moveBody(e, dt, F.grav); if (e.t <= 0) { e.st = 'dash'; e.t = 0.7; } break;
+    case 'dash': e.vx = e.dir * 520; moveBody(e, dt, F.grav); if (e.t <= 0 || e.hitWall) { e.st = 'walk'; e.t = BCD(1.2); } break;
+    case 'hide': // il marche comme les leurres ; il se trahit en frappant, ou quand le temps est écoulé
+      e.vx = e.dir * 35; moveBody(e, dt, F.grav); if (e.hitWall || (e.onGround && !groundAhead(e))) e.dir *= -1;
+      if (e.t <= 0 || e.lastHurt > time - 0.05) {
+        e.noHat = false; e.say = 'SUS ? Moi ?'; e.sayLife = 1.2; floatText(cx(e), e.y - 30, 'ඞ IMPOSTEUR', '#e74c3c', 15);
+        for (const q of room.enemies) if (q.type === 'leurreSus' && !q.dead) { q.dead = true; q.hp = 0; burst(cx(q), cy(q), '#e74c3c', 8, 120, 3); }
+        e.st = 'tele'; e.t = 0.4; e.dir = Math.sign(cx(P) - cx(e)) || 1;
+      }
+      break;
+  }
+}
+function leurreHit(q) { // taper un innocent : l'imposteur récupère un peu de vie
+  const b = room.enemies.find(x => x.type === 'imposteur' && !x.dead);
+  floatText(cx(q), q.y - 20, 'C\'était un innocent…', '#9aa5b1', 12);
+  if (b) b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.03);
+}
+
+// === PALMONDE : LE DRH DES PALS ===
+// Pal-sphères qui CAPTURENT Naru (figé 1 s), chaîne de production (le tapis roulant te déporte,
+// détruis les ouvriers pour l'arrêter), puis la vague de licenciements : il te lance ses Pals.
+function bossDrh(e, dt, F) {
+  const ph = bossPhase(e, ['Entretien d\'embauche', 'Chaîne de production', 'Plan social']);
+  if (!e.init) { e.init = true; e.t = 1; e.beltDir = 1; }
+  if (e.phaseNew && ph === 2) { // il lance la production
+    const n = Math.round(2 * BK()); for (let i = 0; i < n; i++) spawnEnemy(room, 'ouvrier', [120, W - 150, W / 2][i % 3], FY - EDEF.ouvrier.h);
+    e.say = 'Au travail ! La chaîne tourne.'; e.sayLife = 1.8;
+  }
+  const workers = room.enemies.filter(q => q.type === 'ouvrier' && !q.dead).length;
+  e.belt = ph >= 2 && workers > 0;
+  if (e.belt) { e.beltT = (e.beltT || 0) + dt; if (e.beltT > 5) { e.beltT = 0; e.beltDir *= -1; } if (P.onGround && P.y + P.h >= FY - 2) P.x = clamp(P.x + e.beltDir * 110 * dt, 32, W - 32 - P.w); }
+  keepRange(e, 85, 160, 260); moveBody(e, dt, F.grav);
+  if (e.t > 0) return;
+  const r = Math.random();
+  if (r < 0.35) { // Pal-sphère de capture
+    const a = Math.atan2(cy(P) - cy(e), cx(P) - cx(e)), n = ph >= 3 ? 2 : 1;
+    for (let i = 0; i < n; i++) { const a2 = a + (i - (n - 1) / 2) * 0.25; ebullets.push({ x: cx(e), y: cy(e), vx: Math.cos(a2) * 380, vy: Math.sin(a2) * 380 - 120, r: 9, kind: 'sphere', life: 3, g: 500, capture: 1 }); }
+    e.say = 'Contrat signé !'; e.sayLife = 1; e.t = BCD(1.6);
+  } else if (r < 0.6) { bossRain('ticket', Math.round(7 * BK())); e.say = 'Fiches de paie !'; e.sayLife = 1.2; e.t = BCD(1.8); }
+  else if (r < 0.8 && ph >= 3) { // licenciements : il lance ses Pals
+    const n = Math.round(3 * BK()); for (let i = 0; i < n; i++) { const pal = spawnEnemy(room, pick(['lamballe', 'chikipi', 'pengu']), clamp(cx(e), 60, W - 90), e.y); if (pal) { pal.vy = -500; pal.vx = (cx(P) - cx(e)) * rand(0.8, 1.4); } }
+    e.say = 'Vous êtes TOUS licenciés !'; e.sayLife = 1.4; e.t = BCD(2.4);
+  } else { bossWave(e, 'CONTRAT', '#74b9ff', 1.5, '📄', 'Signé : CDD de 3 s, tu ralentis'); e.say = 'Signez ici.'; e.sayLife = 1; e.t = BCD(1.7); }
+}
+function drawDrhFx(e) {
+  if (!e.belt) return;
+  ctx.fillStyle = 'rgba(40,40,40,.55)'; ctx.fillRect(32, FY - 6, W - 64, 6);
+  ctx.fillStyle = '#ffd93d'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  for (let x = 60 + ((time * 110 * e.beltDir) % 60 + 60) % 60; x < W - 40; x += 60) ctx.fillText(e.beltDir > 0 ? '›' : '‹', x, FY - 9);
+}
+
+// === CYBERPUNK : LE BUG T-POSE GÉANT ===
+// Ses bras en T font mal. Il traverse le sol et ressort sous Naru (repère qui clignote), laisse des zones
+// « texture manquante » (rose et noir) qui brûlent, tourne comme un hélico au patch 2.0, et se duplique au hotfix.
+function bossTpose(e, dt, F) {
+  const ph = bossPhase(e, ['Version day one', 'Patch 2.0', 'Hotfix 2.0.1']);
+  if (!e.zones) { e.zones = []; e.t = 1.2; e.st = 'walk'; e.spin = 0; }
+  for (const z of e.zones) { z.t -= dt; if (z.t < 4.2 && rectHitP(z.x, FY - 8, z.w, 12) && (P.zoneCd = (P.zoneCd || 0) - dt) <= 0) { P.zoneCd = 0.7; damagePlayer(1, z.x + z.w / 2); floatText(cx(P), P.y - 26, 'TEXTURE MANQUANTE', '#ff4fd8', 11); } }
+  e.zones = e.zones.filter(z => z.t > 0);
+  if (e.phaseNew && ph === 3) { const n = Math.round(2 * BK()); for (let i = 0; i < n; i++) spawnEnemy(room, 'glitch', clamp(cx(e) + (i ? 120 : -120), 50, W - 80), FY - EDEF.glitch.h); e.say = 'Hotfix : duplication corrigée. Presque.'; e.sayLife = 1.8; }
+  // le patch 2.0 le fait tourner : bras-hélices
+  e.spin = ph >= 2 ? (e.spin + dt * (diffIdx === 2 ? 4 : 3)) : 0;
+  if (ph >= 2) { const L2 = e.w / 2 + 6, ca = Math.cos(e.spin), sa = Math.sin(e.spin), ex = cx(e), ey = cy(e) - 6;
+    for (const s of [-1, 1]) { const ax = ex + ca * L2 * s, ay = ey + sa * L2 * s, t = clamp(((cx(P) - ex) * (ax - ex) + (cy(P) - ey) * (ay - ey)) / (L2 * L2), 0, 1);
+      if (dist(cx(P), cy(P), ex + (ax - ex) * t, ey + (ay - ey) * t) < 16) { damagePlayer(2, ex); break; } } }
+  switch (e.st) {
+    case 'walk':
+      keepRange(e, ph >= 2 ? 95 : 70, 140, 240); moveBody(e, dt, F.grav);
+      if (e.t <= 0) {
+        const r = Math.random();
+        if (r < 0.35) { e.st = 'clip'; e.t = 0.6; e.keepGhost = true; e.intangible = true; e.say = '*tombe sous la map*'; e.sayLife = 1; }
+        else if (r < 0.65) { const n = Math.round((ph >= 3 ? 3 : 2) * BK()); for (let i = 0; i < n; i++) { const w = rand(80, 130); e.zones.push({ x: clamp(cx(P) + rand(-260, 260) - w / 2, 40, W - 40 - w), w, t: 5 + 0.9 }); } e.say = 'Texture non chargée'; e.sayLife = 1; e.t = BCD(2); }
+        else if (r < 0.85) { bossRing(e, 'zap', Math.round(10 * BK()), 210); e.say = 'ERREUR 0xDAY0NE'; e.sayLife = 1.2; e.t = BCD(1.7); }
+        else { bossRain('text', Math.round(6 * BK()), { txt: 'BUG' }); e.say = 'Collision désactivée'; e.sayLife = 1.1; e.t = BCD(1.8); }
+      }
+      break;
+    case 'clip': // sous le sol : un repère suit Naru, puis il ressort d'un coup
+      e.y = FY + 40; e.vx = e.vy = 0; e.mark = cx(P);
+      if (e.t <= 0) { e.st = 'rise'; e.t = 0.8; e.markX = cx(P); }
+      break;
+    case 'rise':
+      if (e.t <= 0) { e.x = clamp(e.markX - e.w / 2, 32, W - 32 - e.w); e.y = FY - e.h; e.intangible = false; e.keepGhost = false; shake = 9; burst(e.markX, FY, '#ff4fd8', 16, 240, 4); if (Math.abs(cx(P) - e.markX) < e.w / 2 + 10 && P.y + P.h > FY - 90) { damagePlayer(2, e.markX); P.vy = -560; } e.st = 'walk'; e.t = BCD(1.2); e.mark = null; }
+      break;
+  }
+}
+function drawTposeFx(e) {
+  for (const z of e.zones || []) { // damier rose et noir
+    const a = z.t > 4.2 ? 0.5 + 0.5 * Math.sin(time * 20) : Math.min(1, z.t);
+    ctx.globalAlpha = a; for (let x = z.x, i = 0; x < z.x + z.w; x += 10, i++) { ctx.fillStyle = i % 2 ? '#ff4fd8' : '#111'; ctx.fillRect(x, FY - 10, Math.min(10, z.x + z.w - x), 10); } ctx.globalAlpha = 1;
+  }
+  if (e.st === 'clip' || e.st === 'rise') { const x = e.st === 'rise' ? e.markX : cx(P); ctx.fillStyle = `rgba(255,79,216,${0.4 + 0.4 * Math.sin(time * 24)})`; ctx.fillRect(x - e.w / 2, FY - 8, e.w, 8); ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚠ CLIPPING', x, FY - 16); }
+}
+
+// === STRAY : L'ESSAIM ===
+// Un vrai essaim de Zurks : un nuage qui te suit et fond sur toi. Plus il perd de vie, moins il compte de Zurks.
+// Phase 2 : il se divise (des Zurks s'en détachent). Phase 3 : les néons grésillent et s'éteignent.
+function bossEssaim(e, dt) {
+  const ph = bossPhase(e, ['Le nuage', 'La division', 'Les néons s\'éteignent']);
+  if (!e.swarm) { e.swarm = Array.from({ length: 34 }, () => ({ x: cx(e) + rand(-40, 40), y: cy(e) + rand(-30, 30), vx: 0, vy: 0, o: rand(0, 7) })); e.st = 'hover'; e.t = 1.5; }
+  if (e.phaseNew && ph >= 2) { const n = Math.round((ph === 2 ? 3 : 4) * BK()); for (let i = 0; i < n; i++) { const z = spawnEnemy(room, 'zurk', cx(e) + rand(-30, 30), cy(e)); if (z) { z.vx = rand(-300, 300); z.vy = rand(-300, 0); } } e.say = 'ZUUUUURK'; e.sayLife = 1.4; }
+  if (ph >= 3 && (e.neonT = (e.neonT ?? 0) - dt) <= 0) { e.neonT = BCD(8); room.blackout = 3.5; room.blackoutTxt = '💡✖  LES NÉONS GRÉSILLENT'; }
+  const px = cx(P), py = cy(P);
+  if (e.st === 'hover') { // il tourne autour de Naru, en hauteur
+    const tx = px + Math.sin(time * 0.8) * 220, ty = Math.max(90, py - 170);
+    e.x += clamp(tx - cx(e), -1, 1) * 150 * dt; e.y += clamp(ty - cy(e), -1, 1) * 110 * dt;
+    if (e.t <= 0) {
+      const r = Math.random();
+      if (r < 0.5) { e.st = 'aim'; e.t = 0.7; e.say = 'Zurk zurk…'; e.sayLife = 0.8; }
+      else if (r < 0.8) { bossRain('egg', Math.round(6 * BK()), { r: 7 }); e.say = 'Ponte !'; e.sayLife = 1; e.t = BCD(1.8); }
+      else { bossRing(e, 'spine', Math.round(10 * BK()), 200); e.say = 'Zurk !'; e.sayLife = 1; e.t = BCD(1.6); }
+    }
+  } else if (e.st === 'aim') { if (e.t <= 0) { const a = Math.atan2(py - cy(e), px - cx(e)); e.vx = Math.cos(a) * 480; e.vy = Math.sin(a) * 480; e.st = 'dive'; e.t = 0.9; } }
+  else if (e.st === 'dive') { e.x += e.vx * dt; e.y += e.vy * dt; if (e.t <= 0 || e.y > FY - e.h) { e.st = 'hover'; e.t = BCD(1.3); } }
+  e.x = clamp(e.x, 32, W - 32 - e.w); e.y = clamp(e.y, 50, FY - e.h); e.dir = px > cx(e) ? 1 : -1;
+  // chaque Zurk suit le centre, avec un peu de désordre ; le nuage rétrécit avec la vie
+  const alive = Math.max(8, Math.round(34 * e.hp / e.maxHp)), spread = e.st === 'aim' ? 18 : 34;
+  e.swarm.forEach((z, i) => { const tx = cx(e) + Math.cos(time * 3 + z.o) * spread, ty = cy(e) + Math.sin(time * 2.4 + z.o * 1.3) * spread * 0.7;
+    z.vx += (tx - z.x) * 9 * dt; z.vy += (ty - z.y) * 9 * dt; z.vx *= 0.9; z.vy *= 0.9; z.x += z.vx * dt * 6; z.y += z.vy * dt * 6; z.hide = i >= alive; });
+}
+function drawEssaimBody(e) {
+  for (const z of e.swarm || []) { if (z.hide) continue; ctx.fillStyle = '#6ab04c'; ctx.beginPath(); ctx.ellipse(z.x, z.y, 6, 4.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffeaa7'; ctx.fillRect(z.x - 3, z.y - 2, 2, 2); ctx.fillRect(z.x + 1, z.y - 2, 2, 2); }
+  if (e.st === 'aim') { ctx.strokeStyle = 'rgba(255,71,87,.6)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(cx(e), cy(e)); ctx.lineTo(cx(P), cy(P)); ctx.stroke(); ctx.setLineDash([]); }
+}
+
+// === ARMORED CROQUETTE VI : LE MUR ===
+// Un mur géant à droite. Ses tourelles le protègent en phase 1 : détruis-les pour exposer le cœur.
+// Phase 2 : le Mur avance et réduit l'arène, de nouvelles tourelles tirent. Phase 3 : le cœur balaie la salle au laser.
+function bossMur(e, dt) {
+  const ph = bossPhase(e, ['Les tourelles', 'Le Mur avance', 'Le cœur à nu']);
+  if (!e.init) { e.init = true; e.x = W - e.w - 34; e.y = FY - e.h; e.x0 = e.x; e.t = 1.5; murTurrets(e, 3); }
+  if (e.phaseNew) { murTurrets(e, ph === 2 ? 2 : Math.round(2 * BK())); e.say = ph === 2 ? 'Le Mur avance. Le Mur a le temps.' : 'Cœur exposé. Ça ne change rien.'; e.sayLife = 1.8; }
+  const turrets = room.enemies.filter(q => q.type === 'murTourelle' && !q.dead);
+  e.armor = turrets.length > 0 && ph === 1; // ensuite, les tourelles ne font plus que tirer
+  if (ph >= 2) e.x = Math.max(W - 420, e.x - dt * (diffIdx === 2 ? 14 : 9)); // il avance (sans écraser l'arène)
+  for (const q of turrets) { q.x = e.x - q.w + 4; if ((q.cd = (q.cd ?? rand(0.5, 2)) - dt) <= 0) { q.cd = BCD(rand(2.6, 3.4)); const a = Math.atan2(cy(P) - cy(q), cx(P) - cx(q)); ebullets.push({ x: cx(q), y: cy(q), vx: Math.cos(a) * 320, vy: Math.sin(a) * 320, r: 7, kind: 'orb', life: 3 }); } }
+  if (P.x + P.w > e.x) { P.x = e.x - P.w; P.vx = Math.min(P.vx, 0); }
+  if (e.t > 0) return;
+  const r = Math.random();
+  if (ph >= 3 && r < 0.4) { // laser : deux lignes qui balaient
+    beamAt(cy(P), 'L A S E R', '255,120,60', 'rgba(40,10,0,.92)', '#ffb142'); if (diffIdx > 0) beamAt(cy(P) + pick([-110, 110]), 'L A S E R', '255,120,60', 'rgba(40,10,0,.92)', '#ffb142', 1.3);
+    e.say = 'Cœur : surcharge.'; e.sayLife = 1.2; e.t = BCD(2);
+  } else if (r < 0.6) { bossRain('rock', Math.round(7 * BK())); e.say = 'Barrage d\'artillerie'; e.sayLife = 1.2; e.t = BCD(1.8); }
+  else if (r < 0.8) { for (let i = 0; i < Math.round(3 * BK()); i++) ebullets.push({ x: e.x, y: e.y + 30 + i * 30, vx: -160, vy: -260, r: 8, kind: 'flare', life: 4, homing: true }); e.say = 'Missiles !'; e.sayLife = 1; e.t = BCD(1.8); }
+  else { ebullets.push({ x: e.x, y: FY - 10, vx: -360, vy: 0, r: 10, kind: 'wave', life: 4 }); e.say = 'Onde de choc'; e.sayLife = 1; e.t = BCD(1.4); shake = 6; }
+}
+function murTurrets(e, n) {
+  const ys = [e.y - 30, e.y + 14, e.y + 58, e.y - 74].slice(0, Math.min(4, n)); // à hauteur de tir, jamais dans le sol
+  for (const y of ys) { const q = spawnEnemy(room, 'murTourelle', e.x - 26, y); if (q) { q.pinned = true; } }
+}
+function drawMurBody(e) {
+  const x = e.x, y = e.y - 60, w = e.w + 40, h = e.h + 60;
+  ctx.fillStyle = '#3d3d3d'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#4b4b4b'; for (let yy = y; yy < y + h; yy += 24) for (let xx = x + ((yy / 24) % 2 ? 0 : 18); xx < x + w; xx += 36) ctx.fillRect(xx + 2, yy + 2, 32, 20);
+  ctx.fillStyle = '#e17055'; ctx.fillRect(x, y, 6, h);
+  const open = !e.armor; ctx.fillStyle = open ? '#ff7675' : '#636e72'; ctx.beginPath(); ctx.arc(x + w / 2, cy(e), open ? 22 + Math.sin(time * 8) * 3 : 18, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(open ? 'CŒUR' : '🔒', x + w / 2, cy(e) + 4);
+}
+
+// === NO NARU'S SKY : LA CRÉATURE PROCÉDURALE ===
+// Un génome tiré au hasard à chaque phase (couleur, forme, deux capacités parmi six), et à la fin
+// elle se scinde en rejetons. Chaque combat est différent.
+const GENES = {
+  sauteur: { name: 'Sauteuse', act: (e, F) => { if (e.onGround) { e.vy = -700; e.vx = clamp((cx(P) - cx(e)) * 1.3, -380, 380); e.landWave = true; } } },
+  cracheur: { name: 'Cracheuse', act: e => { bossFan(e, pick(['zap', 'orb', 'ember', 'petal']), Math.round(5 * BK()), 340); } },
+  epineux: { name: 'Épineuse', act: e => { bossRing(e, 'spine', Math.round(11 * BK()), 210); } },
+  fouisseur: { name: 'Fouisseuse', act: e => { e.st = 'burrow'; e.t = 0.7; e.keepGhost = true; e.intangible = true; } },
+  pondeur: { name: 'Pondeuse', act: e => { if (room.enemies.filter(q => !q.dead && !q.boss).length < 5) for (let i = 0; i < Math.round(2 * BK()); i++) spawnEnemy(room, pick(['bestiole', 'flotteur']), clamp(cx(e) + rand(-80, 80), 50, W - 80), e.y); } },
+  planeur: { name: 'Planeuse', act: e => { e.st = 'glide'; e.t = 2.2; bossRain('petal', Math.round(6 * BK()), { r: 7 }); } },
+};
+function rollGenome(e) {
+  const keys = shuffle(Object.keys(GENES)); e.genes = keys.slice(0, 2); e.rcol = `hsl(${randi(0, 360)},70%,60%)`;
+  e.shapeOv = pick(['round', 'box', 'tall']); e.say = 'Génome : ' + e.genes.map(g => GENES[g].name).join(' + '); e.sayLife = 2.2;
+  floatText(cx(e), e.y - 40, '🧬 ' + e.genes.map(g => GENES[g].name).join(' + '), '#e056fd', 14);
+}
+function bossCreature(e, dt, F) {
+  const ph = bossPhase(e, ['Spécimen n°1', 'Mutation', 'Scission']);
+  if (!e.genes) { rollGenome(e); e.t = 1.5; e.st = 'walk'; }
+  if (e.phaseNew) { rollGenome(e); if (ph === 3) { const n = Math.round(2 * BK()); for (let i = 0; i < n; i++) { const q = spawnEnemy(room, 'rejeton', clamp(cx(e) + (i % 2 ? 60 : -60), 50, W - 80), e.y); if (q) { q.vy = -400; q.vx = (i % 2 ? 1 : -1) * 200; q.rcol = e.rcol; } } e.say = 'Scission !'; e.sayLife = 1.5; } }
+  if (e.st === 'burrow') { e.y = FY + 30; e.vx = 0; e.markX = cx(P); if (e.t <= 0) { e.x = clamp(e.markX - e.w / 2, 32, W - 32 - e.w); e.y = FY - e.h; e.vy = -520; e.intangible = false; e.keepGhost = false; e.st = 'walk'; e.t = BCD(1); shake = 8; burst(e.markX, FY, e.rcol || '#e056fd', 14, 220, 4); if (Math.abs(cx(P) - e.markX) < 50 && P.y + P.h > FY - 80) damagePlayer(2, e.markX); } return; }
+  if (e.st === 'glide') { e.vy = Math.min(e.vy, 60); e.vx = clamp((cx(P) - cx(e)) * 1.2, -200, 200); moveBody(e, dt, F.grav * 0.25); if (e.t <= 0) { e.st = 'walk'; e.t = BCD(1); } return; }
+  const wasAir = !e.onGround;
+  if (e.onGround) keepRange(e, 120, 120, 220); else e.vx *= 0.995;
+  moveBody(e, dt, F.grav);
+  if (wasAir && e.onGround && e.landWave) { e.landWave = false; groundWaves(e, 300); shake = 6; }
+  if (e.t <= 0) { const g = GENES[pick(e.genes)]; g.act(e, F); if (e.st === 'walk') e.t = BCD(1.6); }
+}
+
 // ---------- LE POTICHAPON (déc. 2026) ----------
 // Chaque partie commence sans arme : dans la salle de départ, une machine à capsules en forme de tête de potichat
 // tourne toute seule et crache une arme au hasard parmi celles débloquées (commune, niveau 1), qui file droit dans
@@ -6998,6 +7326,11 @@ const KIT = {
   crabeNms:   { hp: 12, w: 30, h: 20, coin: 2, ai: 'charge', args: [40, 380, 380, 0.8], look: { col: '#ff7979', shape: 'round', hat: '🦀' }, say: ['Clac clac', 'Crabe procédural'] },
   planteNms:  { hp: 16, w: 24, h: 36, coin: 2, ai: 'turret', shoot: { cd: 1.9, spd: 300, kind: 'petal' }, look: { col: '#badc58', shape: 'tall', hat: '🌵' }, say: ['Pfiou', 'Toxique'] },
   flotteur:   { hp: 8, w: 24, h: 22, coin: 2, fly: true, ai: 'dive', args: [150, 400, 150], look: { col: '#7ed6df', shape: 'round', hat: '🪼' }, say: ['Flotte…', 'Gravité ?'] },
+  // --- invoqués par les boss (refaits en déc. 2026) ---
+  tourGuet:    { hp: 14, w: 30, h: 46, coin: 0, ai: 'turret', shoot: { cd: 2.2, spd: 300, kind: 'rock' }, look: { col: '#c8b28a', shape: 'box', hat: '🏰' }, say: ['Tour de guet !', 'Je protège le chef', 'Bâtie avec amour'] },
+  leurreSus:   { hp: 6, w: 40, h: 50, coin: 0, ai: 'leurre', harmless: true, look: { col: '#c0392b', shape: 'bean' }, say: ['Pas moi.', 'J\'étais à l\'électricité', 'Je fais mes tâches'] },
+  murTourelle: { hp: 10, w: 26, h: 26, coin: 0, ai: 'pinned', look: { col: '#636e72', shape: 'box', hat: '🎯' }, say: ['Cible acquise', 'Protégez le Mur'] },
+  rejeton:     { hp: 10, w: 28, h: 24, coin: 1, ai: 'hop', args: [[0.5, 1.1], [150, 260], [300, 500]], look: { col: '#e056fd', shape: 'round', hat: '🧬', random: true }, say: ['Grrlbz', 'Kwiik', 'Mini-moi !'] },
 };
 // boss : look, déplacement (move : walk, fly, jump, static), attaques (choisies au hasard ; la 2e moitié de vie accélère)
 const KIT_BOSS = {
@@ -7043,13 +7376,13 @@ const KIT_BOSS = {
       e => { bossDash(e, 'Miaou ? MIAM.'); },
       e => { bossRing(e, 'spine', 12, 200); e.say = 'Zurk !'; e.sayLife = 1; e.t = 1.5; },
       e => { bossRain('egg', 8, { r: 7 }); e.say = 'Ponte !'; e.sayLife = 1; e.t = 1.7; }] },
-  mur: { hp: 175, w: 70, h: 120, title: 'LE MUR', sub: '« Personne ne passe. Surtout pas en retard. »', move: 'static', spd: 0,
+  mur: { hp: 150, w: 70, h: 120, title: 'LE MUR', sub: '« Personne ne passe. Surtout pas en retard. »', move: 'static', spd: 0,
     look: { col: '#4b4b4b', shape: 'box', hat: '🧱' }, attacks: [
       e => { bossRain('rock', 9); e.say = 'Barrage d\'artillerie'; e.sayLife = 1.2; e.t = 1.6; },
       e => { groundWaves(e, 360); bossFan(e, 'orb', 3, 300); e.say = 'Onde de choc'; e.sayLife = 1; e.t = 1.5; shake = 8; },
       e => { if (!bossSummon(e, 'scout', 2, 'Escadrille !', 6)) bossRing(e, 'orb', 10, 220); e.t = 1.8; },
       e => { bossFan(e, 'flare', 7, 300); e.say = 'Missiles !'; e.sayLife = 1; e.t = 1.4; }] },
-  creature: { hp: 145, w: 56, h: 50, title: 'LA CRÉATURE PROCÉDURALE', sub: '« Générée à partir de 18 quintillions de bugs. »', move: 'jump', spd: 170,
+  creature: { hp: 130, w: 56, h: 50, title: 'LA CRÉATURE PROCÉDURALE', sub: '« Générée à partir de 18 quintillions de bugs. »', move: 'jump', spd: 170,
     look: { col: '#e056fd', shape: 'round', hat: '🦑', random: true }, attacks: [
       e => { bossRing(e, pick(['zap', 'orb', 'spine', 'petal']), 12, 200); e.say = 'Mutation !'; e.sayLife = 1; e.t = 1.5; },
       e => { if (!bossSummon(e, pick(['bestiole', 'flotteur']), 2, 'Faune locale !', 6)) bossRain('rock', 7); e.t = 1.8; },
@@ -7085,7 +7418,7 @@ const KIT_LEVELS = [
     enemies: ['sentiNms', 'bestiole', 'bestiole', 'crabeNms', 'planteNms', 'flotteur'], combo: ['bestiole', 'sentiNms'], boss: 'creature',
     sign: ['🪐 NO NARU\'S SKY', '#e056fd'], tag: 'Planète différente à chaque partie. Gravité comprise.', deco: 'nms', random: true },
 ];
-for (const [k, d] of Object.entries(KIT)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: d.coin, fly: !!d.fly, phase: !!d.phase, pack: d.pack, say: d.say, kit: true };
+for (const [k, d] of Object.entries(KIT)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: d.coin, fly: !!d.fly, phase: !!d.phase, pack: d.pack, say: d.say, kit: true, harmless: !!d.harmless };
 for (const [k, d] of Object.entries(KIT_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: 0, boss: true, fly: d.move === 'fly', title: d.title, sub: d.sub, kit: true };
 LEVELS.push(...KIT_LEVELS);
 Object.assign(ZATO.level, {
@@ -7148,6 +7481,8 @@ function kitAI(e, dt, F) {
       if (e.t <= 0 && dist(ex, ey, px, py) < 560) { e.t = rand(d.shoot.cd, d.shoot.cd + 0.6); shoot(d.shoot); }
       break;
     }
+    case 'pinned': e.vx = e.vy = 0; break; // tourelle fixée au Mur (c'est le Mur qui tire)
+    case 'leurre': e.vx = e.dir * 35; moveBody(e, dt, F.grav); if (e.hitWall || (e.onGround && !groundAhead(e))) e.dir *= -1; break;
     case 'sus': { // innocent tant que Naru est loin ; de près, l'imposteur se révèle et fonce
       if (!e.reveal && dist(ex, ey, px, py) < 150) { e.reveal = true; e.say = 'SUS !'; e.sayLife = 1; floatText(ex, e.y - 20, 'ඞ IMPOSTEUR', '#e74c3c', 13); }
       if (e.reveal) aiCharge(e, dt, F, ...d.args);
@@ -7182,10 +7517,11 @@ function kitBoss(e, dt, F) {
 
 // --- dessin : un corps (forme + couleur), des yeux qui regardent Naru, un accessoire ---
 function kitDraw(e) {
-  const d = KIT[e.type] || KIT_BOSS[e.type], L = d.look, x = cx(e), y = cy(e), w = e.w, h = e.h, bob = e.onGround || EDEF[e.type].fly ? Math.sin(e.anim * 6) * 1.5 : 0;
+  const d = KIT[e.type] || KIT_BOSS[e.type], L = e.shapeOv ? { ...d.look, shape: e.shapeOv } : e.type === 'leurreSus' ? KIT_BOSS.imposteur.look : d.look, x = cx(e), y = cy(e), w = e.w, h = e.h, bob = e.onGround || EDEF[e.type].fly ? Math.sin(e.anim * 6) * 1.5 : 0;
   let col = L.col; if (L.random) col = e.rcol || (e.rcol = `hsl(${randi(0, 360)},70%,60%)`);
   ctx.save(); ctx.translate(x, y + bob);
   if (L.glitch && Math.random() < 0.08) ctx.translate(rand(-5, 5), 0);
+  if (e.spin) ctx.rotate(e.spin); // patch 2.0 : bras-hélices
   if (L.ghost) ctx.globalAlpha *= 0.6;
   if (e.type === 'crewmate' || e.type === 'crewBleu') { if (e.reveal) ctx.translate(rand(-1, 1), 0); }
   ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
@@ -7205,7 +7541,7 @@ function kitDraw(e) {
     ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-s * 1.3 + ox + e.dir, ey, s / 2, 0, 7); ctx.arc(s * 1.3 + ox + e.dir, ey, s / 2, 0, 7); ctx.fill();
     if (e.st === 'tele' || e.reveal) { ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-s * 2.4, ey - s - 2); ctx.lineTo(-s * 0.4, ey - s); ctx.moveTo(s * 2.4, ey - s - 2); ctx.lineTo(s * 0.4, ey - s); ctx.stroke(); }
   }
-  if (L.hat) { const fs = Math.max(12, Math.min(w, h) * (e.boss ? 0.55 : 0.6)); ctx.font = `${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = 1; ctx.fillText(L.hat, 0, -h / 2 + (e.boss ? 2 : 4)); }
+  if (L.hat && !e.noHat && e.type !== 'leurreSus') { const fs = Math.max(12, Math.min(w, h) * (e.boss ? 0.55 : 0.6)); ctx.font = `${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = 1; ctx.fillText(L.hat, 0, -h / 2 + (e.boss ? 2 : 4)); }
   if (e.shield) { ctx.fillStyle = 'rgba(116,185,255,.7)'; ctx.fillRect(e.dir > 0 ? w / 2 - 2 : -w / 2 - 4, -h / 2 + 4, 6, h - 8); }
   ctx.restore();
 }

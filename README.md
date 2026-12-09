@@ -158,14 +158,16 @@ Sur l'écran d'accueil, le panneau **Objectif commun** montre la progression et 
 | ARK : Survie Approximative (volcan, fougères) | ARK | **Le Rex alpha** |
 | *Débloqués par l'objectif commun :* | | |
 | La Lane du milieu | Predecessor | Le Jungler qui ne gank jamais (farm son camp — vole-le pour le faire tilter —, se cache dans les buissons, ping « ! » avant de ganker, Smite ; à mi-vie, Flash dans ton dos) |
-| GTA 6 : encore reporté (tuer vite fait venir la police) | GTA 6 | Le Calendrier des reports (chaque « REPORTÉ » ajoute 1 min de retard) |
-| Tiny Glade pépouze | Tiny Glade | Le Mouton architecte |
-| Le Vaisseau Sus (des trolls innocents… jusqu'à ce qu'on s'approche) | Among Us | L'Imposteur |
-| Palmonde | Palworld | Le DRH des Pals |
-| Night Cité 1.0 (trolls qui traversent les murs) | Cyberpunk 2077 | Le Bug T-pose géant (patch 2.0 à mi-vie) |
-| Stray : la ville des chats (le perso joué devient un chat) | Stray | L'Essaim |
-| Armored Croquette VI (mechas à bouclier) | Armored Core VI | Le Mur |
-| No Naru's Sky (planète, couleurs et gravité au hasard à chaque partie) | No Man's Sky | La Créature procédurale |
+| GTA 6 : encore reporté (tuer vite fait venir la police) | GTA 6 | Le Calendrier des reports (pages « REPORTÉ » = +1 min de retard ; voitures qui traversent l'arène, étoiles de recherche qui font venir les flics) |
+| Tiny Glade pépouze | Tiny Glade | Le Mouton architecte (piliers qui sortent du sol ; blindé tant que ses tours de guet tiennent ; pauses café où il encaisse plus) |
+| Le Vaisseau Sus (des trolls innocents… jusqu'à ce qu'on s'approche) | Among Us | L'Imposteur (passe par les conduits ; se cache parmi des membres d'équipage identiques — taper un innocent le soigne ; sabotage des lumières) |
+| Palmonde | Palworld | Le DRH des Pals (Pal-sphères qui te capturent ; chaîne de production qui te déporte tant que les ouvriers travaillent ; licenciements : il te lance ses Pals) |
+| Night Cité 1.0 (trolls qui traversent les murs) | Cyberpunk 2077 | Le Bug T-pose géant (passe sous le sol et ressort sous toi ; zones « texture manquante » ; bras-hélices au patch 2.0 ; se duplique au hotfix) |
+| Stray : la ville des chats (le perso joué devient un chat) | Stray | L'Essaim (un vrai nuage de Zurks qui fond sur toi et rétrécit avec sa vie ; se divise ; les néons s'éteignent) |
+| Armored Croquette VI (mechas à bouclier) | Armored Core VI | Le Mur (géant fixe protégé par ses tourelles, il avance et réduit l'arène, puis son cœur balaie la salle au laser) |
+| No Naru's Sky (planète, couleurs et gravité au hasard à chaque partie) | No Man's Sky | La Créature procédurale (génome tiré au hasard à chaque phase : forme, couleur et 2 capacités parmi 6 ; se scinde à la fin) |
+
+Chaque boss de ces niveaux a ses **phases** (annoncées à l'écran) : 2 en Facile, 3 en Normal et en Lolaptite énervée, où elles sont plus nombreuses et plus rapides.
 - **Chaque étage est un labyrinthe de 12 salles** sur une grille : départ, salles de combat, trésor, boutique de Zato, La Naroue et le boss (toujours au bout d'une branche, à au moins 3 salles du départ). Les salles sont reliées par :
 - **Salle de défi** (une par étage, « ⚑ DÉFI ») : les portes se verrouillent et 3 vagues de trolls du niveau arrivent (4 au dernier étage ; la dernière vague contient le duo de synergie en double). Récompense : une fois sur deux une arme au moins rare, un boost de stat, 10 à 20 Narouuuz, une clé et un cœur.
 - **La Salle du Temps** (« ⌛ SALLE DU TEMPS », une seule fois par partie, à un étage au hasard, comme Lou Prems) : dans le décor du niveau, les portes se verrouillent et un chrono démarre (~4,5 s par troll + 10 s) : il faut éliminer tous les trolls (7 à 11 selon l'étage) avant la fin. Un an là-dedans, une minute dehors : le retard est figé tant que le chrono tourne. Réussite : une arme au moins rare, un boost, 15 à 27 Narouuuz, une clé et un cœur ; si plus d'un tiers du chrono reste, un 2e boost et 10 Narouuuz de plus. Échec : les trolls s'en vont en riant, +15 min de retard, rien à gagner.
