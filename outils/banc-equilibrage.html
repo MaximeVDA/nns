@@ -1,0 +1,104 @@
+<!doctype html><meta charset="utf-8"><title>Banc d'essai — équilibrage</title>
+<style>body{font:13px monospace;background:#111;color:#ddd}canvas{display:none}</style>
+<canvas id="game" width="960" height="540"></canvas>
+<pre id="o">Chargement…</pre>
+<script>
+// ============================================================
+//  Banc d'essai de l'équilibrage (hors jeu, rien n'est affiché).
+//  Ouvrir via le serveur de dev, depuis la racine du dépôt :
+//    python3 -m http.server 8137   puis   http://127.0.0.1:8137/outils/banc-equilibrage.html
+//  Un robot joue des salles de combat : il vise le troll le plus proche, s'en approche
+//  selon la portée de son arme et ne cherche pas à esquiver. On mesure :
+//    - le temps pour vider la salle (puissance de l'arme) ;
+//    - les coups qu'il aurait reçus, en demi-cœurs (pression des trolls) — Naru reste
+//      invulnérable pour aller au bout, mais les fenêtres d'invulnérabilité sont respectées.
+//  Les tirages sont reproductibles (graine fixe par salle) : chaque arme affronte les mêmes salles.
+//  Depuis la console : bench({ weapons, rars, floors, diffs, levels, reps }) -> lignes de résultats.
+// ============================================================
+window.requestAnimationFrame = () => 0; // pas de boucle d'affichage : le banc appelle update() lui-même
+</script>
+<script>// toujours la version actuelle du jeu (pas celle du cache)
+document.write('<script src="../docs/music.js?v=' + Date.now() + '"><\/script><script src="../docs/game.js?v=' + Date.now() + '"><\/script>');</script>
+<script>
+function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const realRandom = Math.random;
+let hitsTaken = 0;
+damagePlayer = function (n) { // compte les coups sans les appliquer
+  if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
+  hitsTaken += n * D().dmg; P.inv = P.invulnTime;
+};
+const RANGE = k => { const w = WEAPONS[k]; return w.melee ? 45 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
+
+function botStep() {
+  for (const k in keys) delete keys[k];
+  let best = null, bd = 1e9;
+  for (const e of room.enemies) { if (e.dead) continue; const d = dist(cx(e), cy(e), cx(P), cy(P)); if (d < bd) { bd = d; best = e; } }
+  if (!best) { mouse.down = false; return; }
+  const dx = cx(best) - cx(P), dy = cy(best) - cy(P);
+  const r = RANGE(P.weapon);
+  if (Math.abs(dx) > r) keys[dx > 0 ? 'KeyD' : 'KeyA'] = true;
+  if ((dy < -60 || (P.vx === 0 && Math.abs(dx) > r)) && P.onGround) { keys.Space = true; pressed.Space = true; }
+  // coincé (relief, tour, colline) : au bout de 1,5 s sans approcher, on le pose près de sa cible.
+  // Le banc mesure l'arme, pas le pilotage du robot.
+  if (Math.abs(dx) > r + 30 || dy < -90) {
+    if (bd < (botStep.bd || 1e9) - 6) { botStep.bd = bd; botStep.stuck = 0; } else botStep.stuck = (botStep.stuck || 0) + STEP;
+    if (botStep.stuck > 1.5) {
+      const side = dx > 0 ? -1 : 1, x = clamp(cx(best) + side * Math.min(r, 140), 50, RW - 80);
+      P.x = x - P.w / 2; P.y = Math.min(floorAt(x) - P.h, best.y); P.vx = P.vy = 0;
+      if (bodyInSolid(P)) unstick(P);
+      botStep.stuck = 0; botStep.bd = 1e9;
+    }
+  } else { botStep.stuck = 0; botStep.bd = 1e9; }
+  // cible qui ne perd pas de vie (bouclier de face, tir bloqué) : au bout de 2 s, on passe de l'autre côté
+  if (best !== botStep.tgt || best.hp < botStep.hp - 1e-6) { botStep.tgt = best; botStep.hp = best.hp; botStep.noDmg = 0; }
+  else if ((botStep.noDmg += STEP) > 2) {
+    const side = best.shield ? -(best.dir || 1) : (dx > 0 ? 1 : -1), x = clamp(cx(best) + side * Math.min(r, 90), 50, RW - 80);
+    P.x = x - P.w / 2; P.y = Math.min(floorAt(x) - P.h, best.y); P.vx = P.vy = 0;
+    if (bodyInSolid(P)) unstick(P);
+    botStep.noDmg = 0;
+  }
+  mouse.x = cx(best) - camX; mouse.y = cy(best); mouse.down = true;
+  const w = WEAPONS[P.weapon];
+  if (w.charge && P.charge && P.chargeMax && P.charge >= P.chargeMax) mouse.down = false; // la Patience : relâcher à pleine charge
+}
+
+function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks = false, maxT = 90 }) {
+  Math.random = seeded(seed * 7919 + floor * 131 + diff * 17);
+  diffIdx = diff; startGame();
+  const L = LEVELS.find(l => l.key === level) || LEVELS[0];
+  levels = [L, L, L]; floorIdx = floor;
+  fmap = genFloorMap();
+  const c = Object.values(fmap.cells).find(q => q.type === 'combat');
+  cell = c; enterRoom('L');
+  P.weapon = weapon; P.rarity = rar; P.wpPerks = perks ? rollPerks(weapon, rar) : []; P.coins = 40;
+  Math.random = seeded(seed * 104729 + 3); // même suite de hasard pour toutes les armes à partir d'ici
+  hitsTaken = 0; banner = null; bannerNext = null;
+  const n0 = room.enemies.length; let t = 0;
+  while (t < maxT && room.enemies.length && state === 'play') {
+    botStep(); update(STEP);
+    for (const k in pressed) delete pressed[k];
+    P.inv = Math.max(0, P.inv); if (P.y > H + 100) { P.y = 0; P.x = 60; P.vy = 0; } // tombé dans un trou : on le remonte
+    t += STEP;
+  }
+  Math.random = realRandom;
+  return { t: +t.toFixed(1), done: !room.enemies.length, foes: n0, hits: +hitsTaken.toFixed(1) };
+}
+
+const LEVEL_KEYS = LEVELS.map(l => l.key);
+function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs = [0], levels: lv = LEVEL_KEYS, reps = 2, perks = false } = {}) {
+  const out = [];
+  for (const weapon of weapons) for (const rar of rars) for (const floor of floors) for (const diff of diffs) {
+    let t = 0, h = 0, f = 0, n = 0, fail = 0;
+    for (const level of lv) for (let s = 1; s <= reps; s++) {
+      const r = runRoom({ weapon, rar: WEAPONS[weapon].fixedRar !== undefined ? Math.max(rar, WEAPONS[weapon].fixedRar) : rar, floor, diff, level, seed: s + level.length * 31, perks });
+      t += r.t; h += r.hits; f += r.foes; n++; if (!r.done) fail++;
+    }
+    out.push({ weapon, rar, floor, diff, time: +(t / n).toFixed(1), hits: +(h / n).toFixed(1), foes: +(f / n).toFixed(1), fail });
+  }
+  return out;
+}
+function table(rows) {
+  return rows.map(r => [r.weapon.padEnd(11), 'rar' + r.rar, 'ét' + (r.floor + 1), ['F', 'N', 'L'][r.diff], ('t=' + r.time).padStart(7), ('coups=' + r.hits).padStart(10), ('trolls=' + r.foes).padStart(11), r.fail ? ' ÉCHECS ' + r.fail : ''].join('  ')).join('\n');
+}
+document.getElementById('o').textContent = 'Prêt. Console : table(bench({ weapons: ["shuriken"], floors: [0, 1, 2] }))';
+</script>
