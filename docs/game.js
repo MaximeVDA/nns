@@ -6563,7 +6563,7 @@ function drawCommunity(x, y, w) {
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#55efc4'; ctx.fillText('🐱 Objectif commun', x + 10, y + 20);
   ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText(comm.status === 'off' ? 'hors ligne : dernier total connu' : 'les potichats sauvés par tous les joueurs', x + 10, y + 34);
   ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#eee';
-  if (next === undefined) { ctx.fillText(`${comm.total} potichats sauvés : tout est débloqué !`, x + 10, y + 56); }
+  if (next === undefined) { ctx.fillText(`${comm.total} potichats sauvés`, x + 10, y + 54); ctx.fillStyle = '#ffd93d'; ctx.fillText('🎉 Tout est débloqué !', x + 10, y + 74); } // sur deux lignes : tient dans le panneau étroit
   else {
     ctx.fillText(`${comm.total} / ${next} potichats sauvés`, x + 10, y + 54);
     const k = clamp((comm.total - prev) / (next - prev), 0, 1);
@@ -6585,7 +6585,7 @@ function drawAchievements(x, y, w) {
     const gx = x + 10 + (t % per) * ((w - 14) / per), gy = y + 28 + Math.floor(t / per) * rowH + 8;
     ctx.font = 'bold 9px "Trebuchet MS"'; ctx.fillStyle = '#888'; ctx.textAlign = 'left'; ctx.fillText(t + 1, gx, gy + 4);
     TIERS[t].items.map(unlockInfo).filter(Boolean).forEach((it, i) => {
-      const ix = gx + 18 + i * 16, iy = gy;
+      const ix = gx + (t >= 9 ? 22 : 18) + i * 16, iy = gy; // numéros à deux chiffres : un peu plus de place
       ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(it.icon, ix, iy + 5);
       all.push({ it, ix, iy }); if (dist(mouse.x, mouse.y, ix, iy) < 10) hover = { it, ix, iy };
     });
