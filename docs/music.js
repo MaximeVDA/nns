@@ -280,6 +280,155 @@ const Music = (() => {
       drumVol: 0.55,
     },
 
+    // --- niveaux de l'objectif commun (déc. 2026) : thèmes originaux, un par parodie ---
+    // La Lane du milieu — marche héroïque de MOBA
+    lane: {
+      bpm: 120, swing: 0, vol: 0.85,
+      chords: ['E2 G2 B2', 'C2 E2 G2', 'D2 F#2 A2', 'B1 D#2 F#2'],
+      parts: c => [
+        ['pulse', melody(`
+          E5 - - . B4 . E5 . G5 - F#5 . E5 - D5 .
+          C5 - - . G4 . C5 . E5 - D5 . C5 - B4 .
+          D5 - - . A4 . D5 . F#5 - E5 . D5 - A4 .
+          B4 - - . D#5 - - . F#5 - - . B5 - - -`), 0.12],
+        ['bass', fromChords(c, '0 . 0 0 . 0 . 0 0 . 0 0 . 2 . 0', -1), 0.4],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.08],
+      ],
+      drums: { k: 'x...x...x...x.x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.55,
+    },
+    // GTA 6 — synthwave de bord de mer, coucher de soleil reporté
+    gta: {
+      bpm: 104, swing: 0.04, vol: 0.85,
+      chords: ['F2 A2 C3', 'D2 F2 A2', 'Bb1 D2 F2', 'C2 E2 G2'],
+      parts: c => [
+        ['pluck', melody(`
+          A4 - C5 - F5 - - . E5 - C5 - A4 - - .
+          A4 - D5 - F5 - - . A5 - G5 - F5 - - .
+          D5 - F5 - Bb5 - - . A5 - F5 - D5 - - .
+          E5 - - - G5 - - - C6 - - - . . . .`), 0.24],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.1],
+        ['arp', fromChords(c, '0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1', 1), 0.05],
+        ['bass', fromChords(c, '0 . 0 . 0 . 0 . 0 . 0 . 0 . 2 .', -1), 0.38],
+      ],
+      drums: { k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.' },
+      drumVol: 0.5,
+    },
+    // Tiny Glade — boîte à musique pépouze
+    glade: {
+      bpm: 84, swing: 0.1, vol: 0.9,
+      chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
+      parts: c => [
+        ['pluck', melody(`
+          E5 - G5 - C6 - - . B5 - G5 - E5 - - .
+          C5 - E5 - A5 - - . G5 - E5 - C5 - - .
+          A4 - C5 - F5 - - . E5 - C5 - A4 - C5 -
+          B4 - - - D5 - - - G5 - - - . . . .`), 0.3],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.09],
+        ['arp', fromChords(c, '. . 0 . . . 1 . . . 2 . . . 1 .', 1), 0.05],
+        ['bass', fromChords(c, '0 - - - . . 2 - 0 - - - . . . .', -1), 0.32],
+      ],
+      drums: { k: 'x.......x.......', s: '................', h: '....x.......x...' },
+      drumVol: 0.3,
+    },
+    // Le Vaisseau Sus — basse qui rôde, tout le monde est suspect
+    sus: {
+      bpm: 112, swing: 0, vol: 0.85,
+      chords: ['A1 C2 E2', 'A1 C2 E2', 'F1 A1 C2', 'E1 G#1 B1'],
+      parts: c => [
+        ['sine', melody(`
+          A4 - - . . . C5 - B4 - - . . . . .
+          A4 - - . . . E5 - D#5 - - . . . . .
+          F4 - - . A4 - - . C5 - - . B4 - A4 -
+          G#4 - - - - - - - E4 - - - - - - -`), 0.22],
+        ['bass', fromChords(c, '0 . . 0 . . 0 . 0 . . 0 . . 2 .', 0), 0.42],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 1), 0.06],
+      ],
+      drums: { k: 'x.....x...x.....', s: '....x.......x...', h: 'x...x...x...x...' },
+      drumVol: 0.5,
+    },
+    // Palmonde — ritournelle d'usine joyeuse (trop joyeuse)
+    pal: {
+      bpm: 128, swing: 0.06, vol: 0.85,
+      chords: ['G2 B2 D3', 'E2 G2 B2', 'C2 E2 G2', 'D2 F#2 A2'],
+      parts: c => [
+        ['pulse', melody(`
+          G5 . D5 . B4 . D5 . G5 . A5 . B5 - G5 .
+          E5 . B4 . G4 . B4 . E5 . F#5 . G5 - E5 .
+          C5 . E5 . G5 . E5 . C6 . B5 . A5 - G5 .
+          F#5 . A5 . D6 - - . C6 - - . A5 - - -`), 0.12],
+        ['bass', fromChords(c, '0 . 2 . 0 . 2 . 0 . 2 . 0 . 2 .', -1), 0.38],
+        ['pluck', fromChords(c, '. 1 . 2 . 1 . 2 . 1 . 2 . 1 . 2', 1), 0.08],
+      ],
+      drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.xxx.xxx.xxx.xx' },
+      drumVol: 0.5,
+    },
+    // Night Cité — synthé sombre et nerveux, quelques notes « buggées »
+    nightcite: {
+      bpm: 126, swing: 0, vol: 0.85,
+      chords: ['C#2 E2 G#2', 'A1 C#2 E2', 'B1 D#2 F#2', 'G#1 C2 D#2'],
+      parts: c => [
+        ['pulse', melody(`
+          C#5 . C#5 . E5 . C#5 . G#5 - - . F#5 . E5 .
+          A4 . A4 . C#5 . A4 . E5 - - . D#5 . C#5 .
+          B4 . B4 . D#5 . B4 . F#5 - - . E5 . D#5 .
+          C5 - - . D#5 - - . G#5 - - . C6 - B5 -`), 0.11],
+        ['bass', fromChords(c, '0 0 . 0 0 . 0 0 0 0 . 0 0 . 2 0', -1), 0.4],
+        ['arp', fromChords(c, '0 2 1 2 0 2 1 2 0 2 1 2 0 2 1 2', 1), 0.05],
+      ],
+      drums: { k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx' },
+      drumVol: 0.55,
+    },
+    // Stray — ville néon mélancolique, piano de gouttière
+    stray: {
+      bpm: 92, swing: 0.08, vol: 0.9,
+      chords: ['D2 F2 A2', 'Bb1 D2 F2', 'F2 A2 C3', 'C2 E2 G2'],
+      parts: c => [
+        ['pluck', melody(`
+          A4 - - . D5 - - . F5 - E5 - D5 - - .
+          F4 - - . Bb4 - - . D5 - C5 - Bb4 - - .
+          C5 - - . F5 - - . A5 - G5 - F5 - - .
+          E5 - - - G5 - - - E5 - - - . . . .`), 0.3],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.1],
+        ['bass', fromChords(c, '0 - - . . . 0 - 2 - - . . . . .', -1), 0.34],
+      ],
+      drums: { k: 'x.......x..x....', s: '....x.......x...', h: '..x...x...x...x.' },
+      drumVol: 0.4,
+    },
+    // Armored Croquette — métal de hangar, riff lourd
+    armored: {
+      bpm: 140, swing: 0, vol: 0.85,
+      chords: ['E2 G2 B2', 'E2 G2 B2', 'C2 E2 G2', 'D2 F#2 A2'],
+      parts: c => [
+        ['pulse', melody(`
+          E5 . E5 . G5 . E5 . A5 . G5 . E5 . D5 .
+          E5 . E5 . B5 - - . A5 . G5 . F#5 . E5 .
+          C5 . C5 . E5 . C5 . G5 . E5 . C5 . B4 .
+          D5 - - . F#5 - - . A5 - - . D6 - - -`), 0.11],
+        ['bass', fromChords(c, '0 0 0 . 0 0 0 . 0 0 0 . 0 . 2 .', -1), 0.42],
+        ['pluck', fromChords(c, '0 . . . 0 . . . 0 . . . 0 . 0 .', 0), 0.1],
+      ],
+      drums: { k: 'x.x.x.x.x.x.x.x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.6,
+    },
+    // No Naru's Sky — nappes spatiales et arpèges qui flottent
+    nms: {
+      bpm: 96, swing: 0, vol: 0.9,
+      chords: ['F2 A2 C3', 'Ab2 C3 Eb3', 'Db2 F2 Ab2', 'C2 E2 G2'],
+      parts: c => [
+        ['sine', melody(`
+          C5 - - - F5 - - - A5 - - - G5 - - -
+          Eb5 - - - Ab5 - - - C6 - - - Bb5 - - -
+          F5 - - - Ab5 - - - Db6 - - - C6 - - -
+          G5 - - - - - - - E5 - - - - - - -`), 0.2],
+        ['pad', fromChords(c, '0 - - - - - - - - - - - - - - -', 0), 0.12],
+        ['arp', fromChords(c, '0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1', 1), 0.06],
+        ['bass', fromChords(c, '0 - - - - - - - 0 - - - - - - -', -1), 0.3],
+      ],
+      drums: { k: 'x...............', s: '........x.......', h: '..x...x...x...x.' },
+      drumVol: 0.3,
+    },
+
     // Boss — ninja en panique, gamme in-sen, tout à fond
     boss: {
       bpm: 166, swing: 0, vol: 0.85,
@@ -316,6 +465,7 @@ const Music = (() => {
     zims:        [-1.7, 0.5, 2.9],
     tombeau:     [-2.2, -0.1, 3.9],
     ark:         [0.7, 3.7, -1.2],
+    lane: [3.7, 3.0, 0.1], gta: [1.1, 2.1, 4.9], glade: [-0.2, 0.8, 3.8], sus: [0.0, 0.6, 1.2], pal: [2.4, 3.0, -1.3], nightcite: [4.4, 3.7, 0.2], stray: [0.7, 1.1, 4.9], armored: [1.2, 1.4, -1.4], nms: [-0.5, 0.7, 1.1],
     boss:        [-2.7, 0.6, -4.4],
   };
 

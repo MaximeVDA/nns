@@ -1077,6 +1077,7 @@ function startGame() {
   P = newPlayer(); P.char = charKey; P.weapon = CH().weapon; CH().apply(P); applyMastery(); // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
   potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name) && !(swapOf() && swapOf().poti === pc.name))); // le perso joué ne se libère pas lui-même zatoBeaten = false; propHinted = new Set();
+  rollPlanet(); // No Naru's Sky : nouvelle planète
   levels = shuffle(LEVELS.filter(l => unlocked('level', l.key))).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // la Salle du Temps : pareil, une seule fois par partie
@@ -2528,6 +2529,7 @@ function bgSign(b, text, x, y, glow, col, size = 26) {
 }
 function bgChunk(b, F, type, ox) {
   const first = (ox / W) % 2 === 0 && type !== 'boss' && type !== 'naroue';
+  if (F.deco) { kitBg(b, F, first); return; } // niveaux de l'objectif commun
   if (F.key === 'station') {
     // station spatiale décrépite : cloisons, conduits d'aération, écrans verts, néons qui grésillent
     b.globalAlpha = 0.35; b.strokeStyle = '#4d5d53'; b.lineWidth = 3;
@@ -3225,6 +3227,7 @@ function killEnemy(e) {
   e.dead = true; kills++;
   gainXp(e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1); // XP de l'arme tenue
   if (P.collecte !== undefined) addCollecte(1);
+  kitOnKill(e);
   if (P.weapon === 'batte' && e.lastFromPlayer && (P.stars || 0) < 5) { P.stars = (P.stars || 0) + 1; floatText(cx(P), P.y - 30, '★'.repeat(P.stars), '#ffd93d', 14); if (P.stars === 5) chat(pick(['5 ÉTOILES', 'la police arrive', 'wanted level max'])); }
   if (P.weapon === 'multioutil' && P.beamT > 0 && e.lastFromPlayer && !e.boss) for (let k = 0; k < 2; k++) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-120, 120), vy: rand(-300, -150), w: 10, h: 10, t: 0 }); // Multi-outil : minage
   if (e.lastFromPlayer && !e.boss && !EDEF[e.type].nest) { // passifs d'arme à l'élimination
@@ -3913,6 +3916,7 @@ function updateEnemy(e, dt) {
     case 'leviathan': bossLeviathan(e, dt); break;
     case 'julien': bossJulien(e, dt, F); break;
     case 'pooorc': bossPooorc(e, dt, F); break;
+    default: if (EDEF[e.type].kit) (e.boss ? kitBoss : kitAI)(e, dt, F); // niveaux de l'objectif commun
   }
 
   // contact
@@ -4462,6 +4466,7 @@ function update(dt) {
     if (b.y < -50 || b.y > H + 50) b.life = 0;
     if (b.life > 0 && dist(b.x, b.y, cx(P), cy(P)) < b.r + 11) {
       if (b.slow && P.inv <= 0) { P.slowT = b.slow; P.slowIcon = b.icon || '🐌'; }
+      if (b.retard && P.inv <= 0 && P.dashT <= 0) { retard += b.retard; floatText(cx(P), P.y - 24, `+${b.retard} min (reporté)`, '#ff4757', 12); } // le Calendrier des reports
       damagePlayer(bossRef ? 2 : 1, b.x); b.life = 0;
     }
   }
@@ -4491,7 +4496,7 @@ function update(dt) {
   room.hazards = room.hazards.filter(h => !h.dead);
 
   updateFigs(dt, F);
-  updateWeaponFx(dt); updateTalk(dt);
+  updateWeaponFx(dt); updateTalk(dt); kitLevelUpdate(dt);
   if (decoy && (decoy.t -= dt) <= 0) decoy = null;
   if (P.badJokes && state === 'play') { // Zato : ses blagues ratées le figent ½ s, de temps en temps
     P.jokeT = (P.jokeT ?? rand(18, 30)) - dt;
@@ -4834,6 +4839,7 @@ function drawNaru() {
   const p = P;
   if (p.freeze > 0 && p.pushT) { drawPushups(p); return; }
   if (p.inv > 0 && Math.floor(p.inv * 20) % 2 === 0) return;
+  if (state !== 'title' && levels && LV() && LV().cat) { drawCatNaru(p); return; } // Stray : en chat
   const x = cx(p), y = p.y + p.h, crit = state === 'play' && lowLife();
   if (crit) { // halo rouge qui bat, comme un cœur
     const k = 0.5 + 0.5 * Math.sin(time * 14);
@@ -5552,6 +5558,7 @@ function drawEnemy(e) {
       if (e.st === 'stun') { ctx.fillStyle = '#ffd93d'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) ctx.fillText('★', x + Math.cos(time * 6 + k * 2) * 20, e.y - 6 + Math.sin(time * 6 + k * 2) * 5); }
       break;
     }
+    default: if (EDEF[e.type].kit) kitDraw(e);
   }
   ctx.restore();
   // bulle de dialogue
@@ -6674,6 +6681,329 @@ function drawTitle() {
   drawCharCard(W - 262, 304, 250);
   drawVolumeWidget(14, 14);
 }
+
+// ---------- NIVEAUX DE L'OBJECTIF COMMUN (déc. 2026) ----------
+// Neuf parodies débloquées par paliers (voir TIERS). Chaque troll a un comportement de base (ai) choisi
+// parmi ceux du jeu, une allure (look : couleur, forme, accessoire) et ses répliques ; chaque boss a ses
+// attaques et ses phrases. Le reste (salles, élites, boutique…) marche comme pour les autres niveaux.
+// ai : walk (patrouille ; shoot = tir droit), charge, hop, dive (volant qui pique), float (volant qui tire),
+//      lob (tir en cloche), turret (immobile, tir visé), sus (innocent… jusqu'à ce qu'on s'approche)
+const KIT = {
+  // --- La Lane du milieu (Predecessor) ---
+  sbire:      { hp: 5, w: 20, h: 22, coin: 1, pack: 3, ai: 'walk', spd: 70, chase: true, look: { col: '#5dade2', shape: 'round', hat: '🪖' }, say: ['Pour la lane !', 'On push !', 'Last hit moi pas'] },
+  sbireMage:  { hp: 7, w: 22, h: 26, coin: 2, ai: 'walk', spd: 40, shoot: { cd: 2.2, spd: 300, kind: 'orb' }, look: { col: '#8e44ad', shape: 'tall', hat: '🔮' }, say: ['Boule de feu (petite)', 'Je farm', 'Mana insuffisant'] },
+  tourelle:   { hp: 26, w: 30, h: 44, coin: 3, ai: 'turret', shoot: { cd: 1.6, spd: 360, kind: 'orb' }, look: { col: '#7f8c8d', shape: 'box', hat: '🗼' }, say: ['Tower dive ? Non.', 'Cible verrouillée', 'Recule.'] },
+  jungleCamp: { hp: 12, w: 30, h: 24, coin: 2, ai: 'charge', args: [30, 360, 340, 0.7], look: { col: '#27ae60', shape: 'round', hat: '🍃' }, say: ['GRR', 'Mon camp !', 'Pas de smite ?'] },
+  ganker:     { hp: 9, w: 22, h: 30, coin: 2, ai: 'hop', args: [[0.6, 1.2], [180, 300], [380, 520]], look: { col: '#2c3e50', shape: 'tall', hat: '🗡️' }, say: ['Gank !', 'Surprise', 'T\'as pas de ward ?'] },
+  // --- GTA 6 : encore reporté ---
+  flic:       { hp: 11, w: 22, h: 30, coin: 2, ai: 'charge', args: [50, 380, 360, 0.8], look: { col: '#2e86de', shape: 'tall', hat: '👮' }, say: ['Plus un geste !', 'Une étoile !', 'Vos papiers'] },
+  taxi:       { hp: 14, w: 40, h: 20, coin: 2, ai: 'charge', args: [40, 480, 420, 1], look: { col: '#f9ca24', shape: 'box', hat: '🚕' }, say: ['Tuuut', 'Course à 80 $', 'Libre !'] },
+  gangster:   { hp: 9, w: 22, h: 28, coin: 2, ai: 'walk', spd: 45, shoot: { cd: 2, spd: 340, kind: 'text', txt: '$' }, look: { col: '#e84393', shape: 'tall', hat: '🕶️' }, say: ['Vice Cité baby', 'Mon flouze', 'Respect'] },
+  mouette:    { hp: 6, w: 26, h: 16, coin: 1, fly: true, ai: 'dive', args: [150, 420, 170], look: { col: '#ecf0f1', shape: 'round', hat: '🐦' }, say: ['Kiaaa', 'Ta frite !', 'MIENNE'] },
+  influenceur:{ hp: 8, w: 22, h: 28, coin: 2, ai: 'lob', spd: 30, lob: { cd: 2.4, n: 2, kind: 'text', txt: '❤' }, look: { col: '#fd79a8', shape: 'tall', hat: '🤳' }, say: ['Abonne-toi', 'Code promo NARU', 'Story !'] },
+  // --- Tiny Glade pépouze ---
+  mouton:     { hp: 10, w: 28, h: 22, coin: 1, ai: 'hop', args: [[0.9, 1.6], [120, 200], [300, 420]], look: { col: '#f5f6fa', shape: 'round', hat: '🐑' }, say: ['Bêêh', 'Pépouze', 'Je broute'] },
+  moutonNoir: { hp: 13, w: 30, h: 24, coin: 2, ai: 'charge', args: [30, 360, 320, 0.8], look: { col: '#2d3436', shape: 'round', hat: '🐏' }, say: ['BÊÊÊH', 'Mouton noir de la famille', 'Je fonce'] },
+  abeille:    { hp: 5, w: 16, h: 14, coin: 1, fly: true, pack: 2, ai: 'dive', args: [170, 400, 140], look: { col: '#f9ca24', shape: 'round', hat: '🐝' }, say: ['Bzz', 'Pollen !'] },
+  tuile:      { hp: 9, w: 24, h: 24, coin: 1, ai: 'walk', spd: 55, look: { col: '#e17055', shape: 'box', hat: '🧱' }, say: ['Je suis une tuile', 'Mal posée', 'Clac'] },
+  nuage:      { hp: 8, w: 34, h: 20, coin: 2, fly: true, ai: 'float', shoot: { cd: 2.2, spd: 260, kind: 'petal' }, look: { col: '#dfe6e9', shape: 'round', hat: '☁️' }, say: ['Il va pleuvoir', 'Pépouze', 'Plic'] },
+  // --- Le Vaisseau Sus ---
+  crewmate:   { hp: 9, w: 22, h: 26, coin: 2, ai: 'sus', args: [40, 460, 360, 0.7], look: { col: '#e74c3c', shape: 'bean', hat: '' }, say: ['Je fais mes tâches', 'Pas moi !', 'SUS', 'J\'étais à l\'élec'] },
+  crewBleu:   { hp: 9, w: 22, h: 26, coin: 2, ai: 'sus', args: [40, 460, 360, 0.7], look: { col: '#3498db', shape: 'bean', hat: '' }, say: ['Je l\'ai vu venter', 'Skip', 'SUS'] },
+  ventouse:   { hp: 7, w: 22, h: 18, coin: 1, ai: 'hop', args: [[0.5, 1], [200, 320], [420, 600]], look: { col: '#95a5a6', shape: 'box', hat: '🕳️' }, say: ['*vent*', 'Clonk', 'J\'étais pas là'] },
+  fantomeSus: { hp: 7, w: 22, h: 26, coin: 2, fly: true, phase: true, ai: 'float', shoot: { cd: 2.6, spd: 240, kind: 'text', txt: '?' }, look: { col: '#bdc3c7', shape: 'bean', hat: '👻', ghost: true }, say: ['Je fais mes tâches de fantôme', 'Bouh (sus)'] },
+  taches:     { hp: 20, w: 28, h: 36, coin: 3, ai: 'turret', shoot: { cd: 1.8, spd: 320, kind: 'text', txt: '✉' }, look: { col: '#34495e', shape: 'box', hat: '📋' }, say: ['Tâche : vider les déchets', 'Envoi des fichiers…'] },
+  // --- Palmonde ---
+  lamballe:   { hp: 8, w: 24, h: 22, coin: 1, ai: 'hop', args: [[0.7, 1.3], [140, 240], [300, 460]], look: { col: '#fff3e0', shape: 'round', hat: '🐑' }, say: ['Lamb !', 'Je veux un congé', '*travaille*'] },
+  pengu:      { hp: 10, w: 22, h: 24, coin: 2, ai: 'charge', args: [40, 440, 400, 0.9], look: { col: '#74b9ff', shape: 'round', hat: '🐧' }, say: ['Glisse !', 'Pengu go', '*plouf*'] },
+  chikipi:    { hp: 7, w: 20, h: 20, coin: 1, ai: 'lob', spd: 50, lob: { cd: 2.6, n: 1, kind: 'egg' }, look: { col: '#ffeaa7', shape: 'round', hat: '🐤' }, say: ['Cot', 'Un œuf !', 'Chiki'] },
+  renardFeu:  { hp: 9, w: 26, h: 22, coin: 2, ai: 'walk', spd: 60, shoot: { cd: 2.2, spd: 330, kind: 'ember' }, look: { col: '#e17055', shape: 'round', hat: '🦊' }, say: ['Fouuuu', 'Je chauffe l\'usine', 'Grr'] },
+  ouvrier:    { hp: 12, w: 24, h: 30, coin: 2, ai: 'walk', spd: 50, chase: true, look: { col: '#a1887f', shape: 'tall', hat: '⛑️' }, say: ['GRÈVE !', 'Heures sup non payées', 'Syndicat des Pals'] },
+  // --- Night Cité 1.0 ---
+  tpose:      { hp: 11, w: 34, h: 30, coin: 2, ai: 'walk', spd: 50, chase: true, phase: true, look: { col: '#bdc3c7', shape: 'tpose', hat: '' }, say: ['*T-pose*', 'Je suis un bug', 'Day one !'] },
+  glitch:     { hp: 7, w: 22, h: 22, coin: 2, fly: true, phase: true, ai: 'float', shoot: { cd: 2, spd: 300, kind: 'zap' }, look: { col: '#00f0ff', shape: 'box', hat: '👾', glitch: true }, say: ['ERR0R', 'NaN', 'undefined'] },
+  gonk:       { hp: 13, w: 26, h: 32, coin: 2, ai: 'charge', args: [40, 420, 380, 0.8], look: { col: '#c0392b', shape: 'tall', hat: '🦾' }, say: ['Choom !', 'Implants !', 'Preem'] },
+  dronecop:   { hp: 8, w: 26, h: 16, coin: 2, fly: true, ai: 'dive', args: [160, 440, 160], look: { col: '#fcee0a', shape: 'box', hat: '🚁' }, say: ['Infraction', 'NCPD', 'Bip'] },
+  pnjMur:     { hp: 9, w: 22, h: 28, coin: 1, ai: 'hop', args: [[1, 2], [100, 180], [300, 420]], look: { col: '#8e44ad', shape: 'tall', hat: '🧍' }, say: ['Je regarde le mur', '…', 'Bonjour bonjour bonjour'] },
+  // --- Stray ---
+  zurk:       { hp: 3, w: 14, h: 12, coin: 1, pack: 3, ai: 'hop', args: [[0.25, 0.6], [180, 300], [250, 420]], look: { col: '#a3cb38', shape: 'round', hat: '' }, say: ['Zurk', 'zurk zurk'] },
+  zurkGros:   { hp: 14, w: 30, h: 26, coin: 2, ai: 'charge', args: [40, 400, 360, 0.8], look: { col: '#6ab04c', shape: 'round', hat: '🦠' }, say: ['ZUUURK', 'Miam'] },
+  sentinelle: { hp: 9, w: 28, h: 22, coin: 2, fly: true, ai: 'float', shoot: { cd: 2.2, spd: 320, kind: 'zap' }, look: { col: '#636e72', shape: 'box', hat: '🔦' }, say: ['Chat détecté', 'Scan…', 'Miaou ?'] },
+  robotSdf:   { hp: 10, w: 22, h: 30, coin: 2, ai: 'walk', spd: 40, look: { col: '#95a5a6', shape: 'tall', hat: '📺' }, say: ['Bip boop', 'Un chat ?!', 'Je suis triste'] },
+  neon:       { hp: 18, w: 26, h: 40, coin: 3, ai: 'turret', shoot: { cd: 1.8, spd: 320, kind: 'zap' }, look: { col: '#e056fd', shape: 'box', hat: '💡' }, say: ['Bzzz', 'Ouvert 24/24'] },
+  // --- Armored Croquette VI ---
+  mecha:      { hp: 16, w: 30, h: 34, coin: 3, ai: 'walk', spd: 35, shield: true, shoot: { cd: 2.2, spd: 360, kind: 'orb' }, look: { col: '#7f8c8d', shape: 'box', hat: '🤖' }, say: ['Bouclier actif', 'Assemblage terminé', 'Rouille ?'] },
+  missileAc:  { hp: 6, w: 22, h: 14, coin: 1, fly: true, ai: 'dive', args: [180, 480, 160], look: { col: '#e74c3c', shape: 'box', hat: '🚀' }, say: ['Lock', 'FIOU'] },
+  tankAc:     { hp: 24, w: 40, h: 28, coin: 3, ai: 'charge', args: [25, 300, 360, 1.1], look: { col: '#556b2f', shape: 'box', hat: '🛡️' }, say: ['Blindé', 'Tracks !', 'Pas de dégâts de face'] },
+  scout:      { hp: 7, w: 20, h: 22, coin: 1, ai: 'hop', args: [[0.4, 0.9], [200, 320], [350, 520]], look: { col: '#bdc3c7', shape: 'round', hat: '📡' }, say: ['Contact !', 'Boost !'] },
+  canon:      { hp: 20, w: 32, h: 30, coin: 3, ai: 'lob', spd: 0, lob: { cd: 2.4, n: 3, kind: 'rock' }, look: { col: '#3d3d3d', shape: 'box', hat: '💣' }, say: ['Feu !', 'Artillerie'] },
+  // --- No Naru's Sky ---
+  sentiNms:   { hp: 9, w: 26, h: 18, coin: 2, fly: true, ai: 'float', shoot: { cd: 2, spd: 320, kind: 'zap' }, look: { col: '#f6e58d', shape: 'round', hat: '🛸' }, say: ['Ressource protégée', 'Minage interdit', 'Bip'] },
+  bestiole:   { hp: 7, w: 22, h: 18, coin: 1, ai: 'hop', args: [[0.5, 1.1], [150, 260], [300, 500]], look: { col: '#e056fd', shape: 'round', hat: '🦐' }, say: ['Mrrp', 'Espèce n°18 446…'] },
+  crabeNms:   { hp: 12, w: 30, h: 20, coin: 2, ai: 'charge', args: [40, 380, 380, 0.8], look: { col: '#ff7979', shape: 'round', hat: '🦀' }, say: ['Clac clac', 'Crabe procédural'] },
+  planteNms:  { hp: 16, w: 24, h: 36, coin: 2, ai: 'turret', shoot: { cd: 1.9, spd: 300, kind: 'petal' }, look: { col: '#badc58', shape: 'tall', hat: '🌵' }, say: ['Pfiou', 'Toxique'] },
+  flotteur:   { hp: 8, w: 24, h: 22, coin: 2, fly: true, ai: 'dive', args: [150, 400, 150], look: { col: '#7ed6df', shape: 'round', hat: '🪼' }, say: ['Flotte…', 'Gravité ?'] },
+};
+// boss : look, déplacement (move : walk, fly, jump, static), attaques (choisies au hasard ; la 2e moitié de vie accélère)
+const KIT_BOSS = {
+  jungler: { hp: 140, w: 44, h: 56, title: 'LE JUNGLER QUI NE GANK JAMAIS', sub: '« J\'arrive. Dans 5 minutes. Après mon camp. »', move: 'walk', spd: 90,
+    look: { col: '#2c3e50', shape: 'tall', hat: '🌿' }, attacks: [
+      e => { if (!bossSummon(e, 'sbire', 3, 'Vague de sbires !', 7)) bossRing(e, 'orb', 8, 200); e.t = 1.8; },
+      e => { bossDash(e, 'GANK ! (enfin)'); },
+      e => { bossFan(e, 'orb', 5, 320); e.say = 'Smite !'; e.sayLife = 1; e.t = 1.4; },
+      e => { e.intangible = true; e.ghostT = 1.2; e.say = 'Je suis dans le jungle…'; e.sayLife = 1.2; e.t = 1.6; }] },
+  calendrier: { hp: 150, w: 56, h: 60, title: 'LE CALENDRIER DES REPORTS', sub: '« Sortie prévue : bientôt™. » (chaque REPORTÉ ajoute 1 min de retard)', move: 'jump', spd: 160,
+    look: { col: '#ecf0f1', shape: 'box', hat: '📅' }, attacks: [
+      e => { bossRain('text', 7, { txt: 'REPORTÉ', retard: 1 }); e.say = 'Reporté à 2027 !'; e.sayLife = 1.3; e.t = 1.8; },
+      e => { bossRing(e, 'text', 10, 190, { txt: '?', retard: 0 }); e.say = 'Date de sortie : ?'; e.sayLife = 1; e.t = 1.5; },
+      e => { if (!bossSummon(e, 'flic', 2, 'Cinq étoiles !', 5)) bossFan(e, 'text', 5, 320, { txt: '$' }); e.t = 1.8; },
+      e => { groundWaves(e, 340); e.say = 'TRAILER 3 !'; e.sayLife = 1; e.t = 1.4; shake = 6; }] },
+  moutonArchi: { hp: 140, w: 58, h: 46, title: 'LE MOUTON ARCHITECTE', sub: '« Il manque une tourelle. Et une autre. Et… »', move: 'jump', spd: 140,
+    look: { col: '#f5f6fa', shape: 'round', hat: '📐' }, attacks: [
+      e => { lob(e, 4, 'rock'); e.say = 'Livraison de tuiles !'; e.sayLife = 1.2; e.t = 1.5; },
+      e => { if (!bossSummon(e, 'mouton', 2, 'Équipe de chantier !', 6)) bossRain('rock', 6); e.t = 1.8; },
+      e => { groundWaves(e, 300); e.say = 'BÊÊÊH-TON ARMÉ'; e.sayLife = 1.1; e.t = 1.4; shake = 6; },
+      e => { bossRain('petal', 9, { r: 7 }); e.say = 'Un petit jardin ?'; e.sayLife = 1.1; e.t = 1.7; }] },
+  imposteur: { hp: 145, w: 40, h: 50, title: 'L\'IMPOSTEUR', sub: '« Ce n\'est pas moi. J\'étais à l\'électricité. »', move: 'walk', spd: 110,
+    look: { col: '#e74c3c', shape: 'bean', hat: '🔪' }, attacks: [
+      e => { e.intangible = true; e.ghostT = 1.4; e.x = rand(80, W - 120); e.say = '*vent*'; e.sayLife = 1; e.t = 1.8; },
+      e => { if (!bossSummon(e, 'crewmate', 2, 'Ils sont avec moi. Enfin, sus.', 5)) bossRing(e, 'dart', 10, 220); e.t = 1.8; },
+      e => { bossDash(e, 'KILL (cooldown fini)'); },
+      e => { bossFan(e, 'dart', 5, 360); e.say = 'Sabotage !'; e.sayLife = 1; e.t = 1.4; }] },
+  drh: { hp: 150, w: 46, h: 58, title: 'LE DRH DES PALS', sub: '« Vos heures sup ne seront pas payées. »', move: 'walk', spd: 80,
+    look: { col: '#34495e', shape: 'tall', hat: '💼' }, attacks: [
+      e => { bossRain('ticket', 8); e.say = 'Fiches de paie !'; e.sayLife = 1.2; e.t = 1.7; },
+      e => { if (!bossSummon(e, 'ouvrier', 2, 'Au travail !', 6)) bossFan(e, 'ticket', 5, 300); e.t = 1.8; },
+      e => { bossWave(e, 'CONTRAT', '#74b9ff', 1.5, '📄', 'Signé : CDD de 3 s, tu ralentis'); e.say = 'Signez ici.'; e.sayLife = 1; e.t = 1.6; },
+      e => { bossDash(e, 'RÉUNION DE 18 H !'); }] },
+  tposeGeant: { hp: 150, w: 70, h: 56, title: 'LE BUG T-POSE GÉANT', sub: '« Patch 2.0 à mi-vie. Promis. »', move: 'walk', spd: 70,
+    look: { col: '#bdc3c7', shape: 'tpose', hat: '⚠️', glitch: true }, phase2: 'PATCH 2.0 ! Il marche enfin… plus vite.', attacks: [
+      e => { bossRing(e, 'zap', 12, 200); e.say = 'ERREUR 0xDAY0NE'; e.sayLife = 1.2; e.t = 1.6; },
+      e => { bossRain('text', 8, { txt: 'BUG' }); e.say = 'Collision désactivée'; e.sayLife = 1.1; e.t = 1.7; },
+      e => { if (!bossSummon(e, 'glitch', 2, 'Spawn raté…', 6)) bossFan(e, 'zap', 5, 340); e.t = 1.8; },
+      e => { e.x = clamp(cx(P) + pick([-160, 160]) - e.w / 2, 40, W - 40 - e.w); e.say = '*téléporté sous la map*'; e.sayLife = 1.1; e.t = 1.2; }] },
+  essaim: { hp: 135, w: 60, h: 44, title: 'L\'ESSAIM', sub: '« Zurk zurk zurk zurk. »', move: 'fly', spd: 130,
+    look: { col: '#6ab04c', shape: 'round', hat: '🦠' }, attacks: [
+      e => { if (!bossSummon(e, 'zurk', 4, 'ZUUURK', 10)) bossRing(e, 'spine', 10, 210); e.t = 1.7; },
+      e => { bossDash(e, 'Miaou ? MIAM.'); },
+      e => { bossRing(e, 'spine', 12, 200); e.say = 'Zurk !'; e.sayLife = 1; e.t = 1.5; },
+      e => { bossRain('egg', 8, { r: 7 }); e.say = 'Ponte !'; e.sayLife = 1; e.t = 1.7; }] },
+  mur: { hp: 175, w: 70, h: 120, title: 'LE MUR', sub: '« Personne ne passe. Surtout pas en retard. »', move: 'static', spd: 0,
+    look: { col: '#4b4b4b', shape: 'box', hat: '🧱' }, attacks: [
+      e => { bossRain('rock', 9); e.say = 'Barrage d\'artillerie'; e.sayLife = 1.2; e.t = 1.6; },
+      e => { groundWaves(e, 360); bossFan(e, 'orb', 3, 300); e.say = 'Onde de choc'; e.sayLife = 1; e.t = 1.5; shake = 8; },
+      e => { if (!bossSummon(e, 'scout', 2, 'Escadrille !', 6)) bossRing(e, 'orb', 10, 220); e.t = 1.8; },
+      e => { bossFan(e, 'flare', 7, 300); e.say = 'Missiles !'; e.sayLife = 1; e.t = 1.4; }] },
+  creature: { hp: 145, w: 56, h: 50, title: 'LA CRÉATURE PROCÉDURALE', sub: '« Générée à partir de 18 quintillions de bugs. »', move: 'jump', spd: 170,
+    look: { col: '#e056fd', shape: 'round', hat: '🦑', random: true }, attacks: [
+      e => { bossRing(e, pick(['zap', 'orb', 'spine', 'petal']), 12, 200); e.say = 'Mutation !'; e.sayLife = 1; e.t = 1.5; },
+      e => { if (!bossSummon(e, pick(['bestiole', 'flotteur']), 2, 'Faune locale !', 6)) bossRain('rock', 7); e.t = 1.8; },
+      e => { groundWaves(e, 320); e.say = 'Gravité instable'; e.sayLife = 1; e.t = 1.4; },
+      e => { bossFan(e, pick(['zap', 'orb', 'ember']), 5, 340); e.say = pick(['Grrlbz', 'Kwiik', 'Hmmm ?']); e.sayLife = 1; e.t = 1.4; }] },
+};
+const KIT_LEVELS = [
+  { key: 'lane', name: 'La Lane du milieu', bg: ['#0f1e2e', '#24435a'], tile: '#3b4a5a', top: '#6ab0de', plat: '#9ad0f5', grav: 1800, music: 'lane',
+    enemies: ['sbire', 'sbire', 'sbireMage', 'tourelle', 'jungleCamp', 'ganker'], combo: ['sbire', 'sbireMage'], boss: 'jungler',
+    sign: ['⚔️ LA LANE DU MILIEU', '#5dade2'], tag: '« Le jungler arrive. Il a dit. »', deco: 'lane' },
+  { key: 'gta', name: 'GTA 6 : encore reporté', bg: ['#2a1440', '#c2577f'], tile: '#4a3b5a', top: '#ff9ff3', plat: '#55efc4', grav: 1800, music: 'gta',
+    enemies: ['flic', 'gangster', 'gangster', 'taxi', 'mouette', 'influenceur'], combo: ['gangster', 'flic'], boss: 'calendrier',
+    sign: ['🌴 VICE CITÉ — SORTIE : BIENTÔT™', '#ff6b9a'], tag: 'Trailer 4 prévu en 2031.', deco: 'gta', wanted: true },
+  { key: 'glade', name: 'Tiny Glade pépouze', bg: ['#2f5a43', '#93c48b'], tile: '#8a6b4a', top: '#7bc96f', plat: '#f3d9a4', grav: 1800, music: 'glade',
+    enemies: ['mouton', 'mouton', 'moutonNoir', 'abeille', 'tuile', 'nuage'], combo: ['mouton', 'nuage'], boss: 'moutonArchi',
+    sign: ['🌸 TINY GLADE PÉPOUZE', '#f3d9a4'], tag: 'Nindô n°6 : on prend son temps. Les moutons aussi.', deco: 'glade', calm: true },
+  { key: 'sus', name: 'Le Vaisseau Sus', bg: ['#0b0f1f', '#28305a'], tile: '#4b5563', top: '#9aa5b1', plat: '#c0392b', grav: 1800, music: 'sus',
+    enemies: ['crewmate', 'crewBleu', 'ventouse', 'fantomeSus', 'taches', 'crewmate'], combo: ['crewmate', 'taches'], boss: 'imposteur',
+    sign: ['🚀 LE VAISSEAU SUS', '#e74c3c'], tag: 'Il y a 1 imposteur parmi nous. Ou 6.', deco: 'sus' },
+  { key: 'pal', name: 'Palmonde', bg: ['#1f4f3a', '#5fa8d3'], tile: '#6b4a2b', top: '#58b368', plat: '#d9a066', grav: 1800, music: 'pal',
+    enemies: ['lamballe', 'lamballe', 'pengu', 'chikipi', 'renardFeu', 'ouvrier'], combo: ['ouvrier', 'renardFeu'], boss: 'drh',
+    sign: ['🏭 PALMONDE', '#58b368'], tag: 'Ce n\'est pas de l\'exploitation, c\'est du team building.', deco: 'pal' },
+  { key: 'nightcite', name: 'Night Cité 1.0', bg: ['#0a0614', '#3a0f4a'], tile: '#2d2d44', top: '#fcee0a', plat: '#00f0ff', grav: 1800, music: 'nightcite',
+    enemies: ['tpose', 'tpose', 'glitch', 'gonk', 'dronecop', 'pnjMur'], combo: ['gonk', 'glitch'], boss: 'tposeGeant',
+    sign: ['🌃 NIGHT CITÉ 1.0', '#fcee0a'], tag: 'Version day one. Les murs sont facultatifs.', deco: 'nightcite' },
+  { key: 'stray', name: 'Stray : la ville des chats', bg: ['#1b1b2f', '#5a3d5c'], tile: '#4a4a5a', top: '#e0a458', plat: '#b0b0c0', grav: 1800, music: 'stray',
+    enemies: ['zurk', 'zurkGros', 'sentinelle', 'robotSdf', 'neon', 'robotSdf'], combo: ['zurk', 'sentinelle'], boss: 'essaim',
+    sign: ['🐈 LA VILLE DES CHATS', '#e0a458'], tag: 'Ici, tu es un chat. Assume.', deco: 'stray', cat: true },
+  { key: 'armored', name: 'Armored Croquette VI', bg: ['#151515', '#4a3b2a'], tile: '#3d3d3d', top: '#e17055', plat: '#b2bec3', grav: 1800, music: 'armored',
+    enemies: ['mecha', 'missileAc', 'tankAc', 'scout', 'scout', 'canon'], combo: ['mecha', 'canon'], boss: 'mur',
+    sign: ['🦾 ARMORED CROQUETTE VI', '#e17055'], tag: 'Le Mur t\'attend. Il a tout son temps.', deco: 'armored' },
+  { key: 'nms', name: 'No Naru\'s Sky', bg: ['#1a0f3a', '#3a7bd5'], tile: '#5a4a7a', top: '#e056fd', plat: '#7ed6df', grav: 1300, music: 'nms',
+    enemies: ['sentiNms', 'bestiole', 'bestiole', 'crabeNms', 'planteNms', 'flotteur'], combo: ['bestiole', 'sentiNms'], boss: 'creature',
+    sign: ['🪐 NO NARU\'S SKY', '#e056fd'], tag: 'Planète différente à chaque partie. Gravité comprise.', deco: 'nms', random: true },
+];
+for (const [k, d] of Object.entries(KIT)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: d.coin, fly: !!d.fly, phase: !!d.phase, pack: d.pack, say: d.say, kit: true };
+for (const [k, d] of Object.entries(KIT_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: 0, boss: true, fly: d.move === 'fly', title: d.title, sub: d.sub, kit: true };
+LEVELS.push(...KIT_LEVELS);
+Object.assign(ZATO.level, {
+  lane: ['Une ward ? 30 Narouuuz. La vision, ça se paie.', 'Je farm les sbires depuis 20 minutes. Toi, tu farm mes prix.'],
+  gta: ['Précommande de GTA 6 : 80 Narouuuz. Livraison : un jour.', 'Une batte rose ? Elle est d\'occasion. Elle a beaucoup servi.'],
+  glade: ['Une tuile, 2 Narouuuz. Un mouton, gratuit, il est venu tout seul.', 'Pépouze, pépouze… les prix aussi. Enfin presque.'],
+  sus: ['Je vends des boutons d\'urgence. Ne les touche pas.', 'Moi ? Sus ? Je suis commerçant. C\'est pire.'],
+  pal: ['Ce Pal travaille pour moi. Il est payé en croquettes.', 'Une Pal-sphère, 25 Narouuuz. Le Pal dedans n\'est pas inclus.'],
+  nightcite: ['Tout est à −50 %. Le patch arrive. Les prix remontent.', 'Ce terminal est un bug. Il marche quand même.'],
+  stray: ['Un chat est passé, il a renversé tout mon stock. Je t\'ai rien dit.', 'Je vends des croquettes au drone. Il les mange pas.'],
+  armored: ['Un réacteur d\'épaule ? Occasion, 3 propriétaires, dont le Mur.', 'Ici on assemble. Toi, tu paies.'],
+  nms: ['Ressources rares : 40 Narouuuz. Ou 18 quintillions de cailloux.', 'Chaque planète a son marchand. Toujours moi.'],
+});
+Object.assign(LOU.level, {
+  lane: ['On se marie au milieu de la lane ? Le jungler sera témoin. S\'il vient.'],
+  gta: ['Notre mariage sortira avant GTA 6. Promis.'],
+  glade: ['Un mariage pépouze, dans un petit jardin. Avec des moutons.'],
+  sus: ['Je te fais confiance. Tu n\'es pas sus. Enfin… un peu.'],
+  pal: ['On adoptera un Pal. Il travaillera pour nous. Non je rigole.'],
+  nightcite: ['Même avec des bugs, c\'est oui. Toi aussi t\'es en version 1.0.'],
+  stray: ['Tu es un chat, je suis une chatte, c\'est le destin.'],
+  armored: ['Notre amour est blindé. Comme le Mur.'],
+  nms: ['Sur cette planète-ci, on dira oui. Sur la suivante aussi.'],
+});
+
+// --- comportements ---
+function kitAI(e, dt, F) {
+  const d = KIT[e.type], px = decoy && !e.boss ? decoy.x : cx(P), py = decoy && !e.boss ? decoy.y : cy(P), ex = cx(e), ey = cy(e);
+  if (d.shield) e.shield = true;
+  const shoot = (s, ang) => { // tir visé (ou droit devant)
+    const a = ang ?? Math.atan2(py - ey, px - ex);
+    ebullets.push({ x: ex + Math.cos(a) * 14, y: ey + Math.sin(a) * 14, vx: Math.cos(a) * s.spd, vy: Math.sin(a) * s.spd, r: 6, kind: s.kind, txt: s.txt, life: 3, g: 0, rot: 0 });
+  };
+  switch (d.ai) {
+    case 'walk': {
+      if (d.chase && e.onGround && Math.abs(px - ex) < 500 && Math.abs(py - ey) < 90) e.dir = Math.sign(px - ex) || e.dir;
+      e.vx = e.dir * d.spd; moveBody(e, dt, F.grav);
+      if (e.hitWall || (e.onGround && !groundAhead(e))) e.dir *= -1;
+      if (d.shoot && e.t <= 0 && Math.abs(py - ey) < 120 && Math.abs(px - ex) < 520) { e.t = rand(d.shoot.cd, d.shoot.cd + 0.8); e.dir = Math.sign(px - ex) || 1; shoot(d.shoot, e.dir > 0 ? 0 : Math.PI); }
+      break;
+    }
+    case 'charge': aiCharge(e, dt, F, ...d.args); break;
+    case 'hop': aiHop(e, dt, F, ...d.args); break;
+    case 'dive': aiDive(e, dt, ...d.args); break;
+    case 'float': {
+      const tx = px + Math.sin(e.anim * 0.5 + (e.hx || 0)) * 180, ty = Math.max(70, py - 150);
+      e.x += clamp(tx - ex, -1, 1) * 110 * dt; e.y += clamp(ty - ey, -1, 1) * 70 * dt; e.dir = px > ex ? 1 : -1;
+      e.x = clamp(e.x, 32, RW - 32 - e.w); e.y = clamp(e.y, 40, H - 80);
+      if (e.t <= 0 && dist(ex, ey, px, py) < 520) { e.t = rand(d.shoot.cd, d.shoot.cd + 0.8); shoot(d.shoot); }
+      break;
+    }
+    case 'lob': {
+      e.vx = e.dir * (d.spd || 0); moveBody(e, dt, F.grav);
+      if (e.hitWall || (e.onGround && !groundAhead(e))) e.dir *= -1;
+      if (e.t <= 0 && Math.abs(px - ex) < 480) { e.t = rand(d.lob.cd, d.lob.cd + 0.8); lob(e, d.lob.n, d.lob.kind, d.lob.txt ? { txt: d.lob.txt } : {}); }
+      break;
+    }
+    case 'turret': {
+      e.vx = 0; moveBody(e, dt, F.grav); e.dir = px > ex ? 1 : -1;
+      if (e.t <= 0 && dist(ex, ey, px, py) < 560) { e.t = rand(d.shoot.cd, d.shoot.cd + 0.6); shoot(d.shoot); }
+      break;
+    }
+    case 'sus': { // innocent tant que Naru est loin ; de près, l'imposteur se révèle et fonce
+      if (!e.reveal && dist(ex, ey, px, py) < 150) { e.reveal = true; e.say = 'SUS !'; e.sayLife = 1; floatText(ex, e.y - 20, 'ඞ IMPOSTEUR', '#e74c3c', 13); }
+      if (e.reveal) aiCharge(e, dt, F, ...d.args);
+      else { e.vx = e.dir * 35; moveBody(e, dt, F.grav); if (e.hitWall || (e.onGround && !groundAhead(e))) e.dir *= -1; }
+      break;
+    }
+  }
+}
+function bossFan(e, kind, n, spd, extra = {}) { // éventail de tirs vers Naru
+  const a0 = Math.atan2(cy(P) - cy(e), cx(P) - cx(e));
+  for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * 0.18; ebullets.push(Object.assign({ x: cx(e), y: cy(e), vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: 7, kind, life: 3.5, g: 0, rot: 0 }, extra)); }
+}
+function bossDash(e, line) { e.st = 'tele'; e.t = 0.55; e.dir = Math.sign(cx(P) - cx(e)) || 1; e.say = line; e.sayLife = 1.2; }
+function kitBoss(e, dt, F) {
+  const d = KIT_BOSS[e.type], rage = e.hp < e.maxHp / 2, k = rage ? 0.7 : 1;
+  if (rage && !e.rageSaid) { e.rageSaid = true; if (d.phase2) { showBanner(d.phase2, '', '#fcee0a', 2, true, true); } e.say = d.phase2 || 'Phase 2 !'; e.sayLife = 1.5; }
+  if (e.ghostT > 0) { e.ghostT -= dt; if (e.ghostT <= 0) e.intangible = false; }
+  if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 1.2; } }
+  else if (e.st === 'charge') {
+    e.vx = e.dir * (rage ? 560 : 460); if (d.move === 'fly') e.vy = clamp(cy(P) - cy(e), -1, 1) * 200;
+    if (e.t <= 0 || e.hitWall) { e.st = 'idle'; e.t = 0.9 * k; if (e.hitWall) { shake = 8; groundWaves(e, 260); } }
+  } else {
+    if (d.move === 'walk') { const dx = cx(P) - cx(e); e.dir = Math.sign(dx) || 1; e.vx = (Math.abs(dx) > 200 ? 1 : Math.abs(dx) < 140 ? -0.6 : 0) * e.dir * d.spd * (rage ? 1.3 : 1); } // garde ses distances : il attaque, il ne colle pas
+    else if (d.move === 'jump') { e.vx *= 0.9; if (e.onGround && Math.random() < dt * 0.8) { e.vy = -620; e.vx = clamp((cx(P) - cx(e)) * 1.2, -d.spd * 2, d.spd * 2); } }
+    else if (d.move === 'fly') { const tx = cx(P) + Math.sin(time * 0.7) * 200, ty = 130 + Math.sin(time * 1.3) * 40; e.vx = clamp(tx - cx(e), -1, 1) * d.spd; e.vy = clamp(ty - cy(e), -1, 1) * 90; }
+    else e.vx = 0;
+    if (e.t <= 0) { pick(d.attacks)(e); if (e.st !== 'tele') e.t *= k; }
+  }
+  if (d.move === 'fly') { e.x += e.vx * dt; e.y += e.vy * dt; e.x = clamp(e.x, 32, W - 32 - e.w); e.y = clamp(e.y, 50, H - 140); e.hitWall = e.x <= 32 || e.x >= W - 32 - e.w; }
+  else moveBody(e, dt, F.grav);
+}
+
+// --- dessin : un corps (forme + couleur), des yeux qui regardent Naru, un accessoire ---
+function kitDraw(e) {
+  const d = KIT[e.type] || KIT_BOSS[e.type], L = d.look, x = cx(e), y = cy(e), w = e.w, h = e.h, bob = e.onGround || EDEF[e.type].fly ? Math.sin(e.anim * 6) * 1.5 : 0;
+  let col = L.col; if (L.random) col = e.rcol || (e.rcol = `hsl(${randi(0, 360)},70%,60%)`);
+  ctx.save(); ctx.translate(x, y + bob);
+  if (L.glitch && Math.random() < 0.08) ctx.translate(rand(-5, 5), 0);
+  if (L.ghost) ctx.globalAlpha *= 0.6;
+  if (e.type === 'crewmate' || e.type === 'crewBleu') { if (e.reveal) ctx.translate(rand(-1, 1), 0); }
+  ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
+  if (L.shape === 'round') { ctx.beginPath(); ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+  else if (L.shape === 'box') { ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 5); ctx.fill(); ctx.stroke(); }
+  else if (L.shape === 'tall') { ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2 + 6, w, h - 6, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -h / 2 + 6, w / 2.4, 0, 7); ctx.fill(); }
+  else if (L.shape === 'bean') { // façon astronaute
+    ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h - 4, [w / 2, w / 2, 4, 4]); ctx.fill(); ctx.stroke();
+    ctx.fillRect(-w / 2, h / 2 - 8, w / 2.6, 8); ctx.fillRect(w / 2 - w / 2.6, h / 2 - 8, w / 2.6, 8);
+    ctx.fillStyle = '#9ad0f5'; ctx.beginPath(); ctx.roundRect(e.dir > 0 ? -2 : -w / 2 + 2, -h / 2 + 5, w / 2 + 2, h / 4, 5); ctx.fill();
+  } else if (L.shape === 'tpose') { // bras à l'horizontale, raides comme un bug
+    ctx.fillRect(-w / 2, -h / 6, w, h / 6); ctx.beginPath(); ctx.roundRect(-w / 6, -h / 2 + 8, w / 3, h - 8, 4); ctx.fill(); ctx.beginPath(); ctx.arc(0, -h / 2 + 6, w / 7, 0, 7); ctx.fill();
+  }
+  if (L.shape !== 'bean') { // yeux
+    const ey = L.shape === 'tall' || L.shape === 'tpose' ? -h / 2 + 5 : -h / 8, s = Math.max(2.5, Math.min(w, h) / 9), ox = e.dir * 2;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-s * 1.3 + ox, ey, s, 0, 7); ctx.arc(s * 1.3 + ox, ey, s, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-s * 1.3 + ox + e.dir, ey, s / 2, 0, 7); ctx.arc(s * 1.3 + ox + e.dir, ey, s / 2, 0, 7); ctx.fill();
+    if (e.st === 'tele' || e.reveal) { ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-s * 2.4, ey - s - 2); ctx.lineTo(-s * 0.4, ey - s); ctx.moveTo(s * 2.4, ey - s - 2); ctx.lineTo(s * 0.4, ey - s); ctx.stroke(); }
+  }
+  if (L.hat) { const fs = Math.max(12, Math.min(w, h) * (e.boss ? 0.55 : 0.6)); ctx.font = `${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = 1; ctx.fillText(L.hat, 0, -h / 2 + (e.boss ? 2 : 4)); }
+  if (e.shield) { ctx.fillStyle = 'rgba(116,185,255,.7)'; ctx.fillRect(e.dir > 0 ? w / 2 - 2 : -w / 2 - 4, -h / 2 + 4, 6, h - 8); }
+  ctx.restore();
+}
+
+// --- gimmicks de niveau ---
+function kitLevelUpdate(dt) {
+  const L = LV(); if (!L || state !== 'play') return;
+  if (L.wanted && room.type !== 'boss') { // GTA : tuer vite fait monter les étoiles ; à 3, la police débarque
+    P.wantedT = Math.max(0, (P.wantedT || 0) - dt * 0.35);
+    if (P.wantedT >= 3 && !room.policeT && room.enemies.some(e => !e.dead)) {
+      room.policeT = 1; P.wantedT = 0;
+      for (let k = 0; k < 2; k++) spawnEnemy(room, 'flic', k ? W - 90 : 60, groundY('flic'));
+      showBanner('★★★ LA POLICE ARRIVE', 'Tu as tué trop vite : deux flics de plus', '#2e86de', 1.6, true, true);
+    }
+  }
+}
+function kitOnKill(e) { const L = LV(); if (L && L.wanted && !e.boss) P.wantedT = (P.wantedT || 0) + 1; }
+function kitBg(b, F, first) {
+  const T = (t, x, y, s, c) => { b.font = `${s}px sans-serif`; b.textAlign = 'center'; b.fillStyle = c || '#fff'; b.fillText(t, x, y); };
+  b.globalAlpha = 0.35;
+  switch (F.deco) {
+    case 'lane': for (let x = 0; x < W; x += 160) { b.fillStyle = '#2c3e50'; b.fillRect(x + 40, 200, 26, 230); b.fillStyle = '#5dade2'; b.fillRect(x + 36, 190, 34, 14); } b.strokeStyle = '#9ad0f5'; b.lineWidth = 3; b.setLineDash([16, 12]); b.beginPath(); b.moveTo(0, 360); b.lineTo(W, 360); b.stroke(); b.setLineDash([]); for (let k = 0; k < 8; k++) T('🌲', rand(20, W - 20), rand(120, 180), 30); break;
+    case 'gta': b.fillStyle = '#ff9f43'; b.beginPath(); b.arc(W / 2, 330, 120, Math.PI, 0); b.fill(); for (let x = 0; x < W; x += 70) { const hh = rand(120, 260); b.fillStyle = '#1e0f2e'; b.fillRect(x, 430 - hh, 60, hh); } for (let k = 0; k < 6; k++) T('🌴', rand(20, W - 20), rand(300, 420), 44); break;
+    case 'glade': for (let k = 0; k < 5; k++) { const x = 80 + k * 200; b.fillStyle = '#f3d9a4'; b.fillRect(x, 300, 90, 120); b.fillStyle = '#c0392b'; b.beginPath(); b.moveTo(x - 10, 300); b.lineTo(x + 45, 250); b.lineTo(x + 100, 300); b.fill(); } for (let k = 0; k < 20; k++) T(pick(['🌸', '🌼', '🌷']), rand(10, W - 10), rand(380, 430), 16); for (let k = 0; k < 4; k++) T('🐑', rand(20, W - 20), rand(330, 400), 22); break;
+    case 'sus': b.strokeStyle = '#9aa5b1'; b.lineWidth = 3; for (let x = 40; x < W; x += 180) { b.strokeRect(x, 150, 140, 260); b.beginPath(); b.arc(x + 70, 220, 26, 0, 7); b.stroke(); } for (let k = 0; k < 4; k++) T('ඞ', rand(30, W - 30), rand(120, 400), 28, '#e74c3c'); for (let k = 0; k < 30; k++) { b.fillStyle = '#fff'; b.fillRect(rand(0, W), rand(30, 120), 2, 2); } break;
+    case 'pal': for (let k = 0; k < 3; k++) { const x = 100 + k * 320; b.fillStyle = '#7f8c8d'; b.fillRect(x, 220, 160, 200); b.fillRect(x + 120, 160, 24, 70); b.fillStyle = '#dfe6e9'; for (let i = 0; i < 3; i++) { b.beginPath(); b.arc(x + 132 + i * 8, 140 - i * 18, 12 + i * 4, 0, 7); b.fill(); } } for (let k = 0; k < 5; k++) T(pick(['🐑', '🐧', '🦊', '🐤']), rand(20, W - 20), rand(400, 430), 20); break;
+    case 'nightcite': for (let x = 0; x < W; x += 60) { const hh = rand(180, 360); b.fillStyle = '#140a24'; b.fillRect(x, 430 - hh, 52, hh); for (let y = 430 - hh + 10; y < 420; y += 16) { b.fillStyle = pick(['#fcee0a', '#00f0ff', '#ff2a6d', '#140a24', '#140a24']); b.fillRect(x + 8 + randi(0, 3) * 10, y, 6, 6); } } break;
+    case 'stray': for (let x = 0; x < W; x += 90) { const hh = rand(200, 330); b.fillStyle = '#2b2b40'; b.fillRect(x, 430 - hh, 84, hh); b.fillStyle = pick(['#e056fd', '#e0a458', '#7ed6df']); b.fillRect(x + 10, 430 - hh + 20, 40, 10); } b.strokeStyle = '#555'; b.lineWidth = 2; for (let k = 0; k < 5; k++) { b.beginPath(); b.moveTo(rand(0, W), 40); b.quadraticCurveTo(rand(0, W), 140, rand(0, W), 60); b.stroke(); } break;
+    case 'armored': for (let k = 0; k < 6; k++) { const x = rand(0, W - 120); b.fillStyle = '#2d2d2d'; b.fillRect(x, rand(200, 300), rand(60, 140), 300); } b.fillStyle = '#e17055'; for (let k = 0; k < 10; k++) b.fillRect(rand(0, W), rand(60, 200), 3, 3); b.fillStyle = 'rgba(255,120,60,.5)'; b.fillRect(0, 410, W, 20); break;
+    case 'nms': { const hue = (F.hue ?? 260); b.fillStyle = `hsl(${hue},60%,55%)`; b.beginPath(); b.arc(W * 0.75, 140, 70, 0, 7); b.fill(); b.fillStyle = `hsl(${(hue + 120) % 360},60%,65%)`; b.beginPath(); b.arc(W * 0.2, 90, 30, 0, 7); b.fill(); for (let k = 0; k < 40; k++) { b.fillStyle = '#fff'; b.fillRect(rand(0, W), rand(20, 260), 2, 2); } for (let k = 0; k < 6; k++) T(pick(['🍄', '🌵', '🪨', '🌿']), rand(20, W - 20), rand(390, 430), 30); break; }
+  }
+  b.globalAlpha = 1;
+  if (first) { bgSign(b, F.sign[0], W / 2, 130, F.sign[1], '#fff', 24); b.fillStyle = '#eee'; b.font = 'italic 13px "Trebuchet MS"'; b.textAlign = 'center'; b.fillText(F.tag, W / 2, 156); }
+}
+// No Naru's Sky : une planète différente à chaque partie (couleurs et gravité)
+function rollPlanet() {
+  const L = LEVELS.find(l => l.key === 'nms'); if (!L) return;
+  const hue = randi(0, 360); L.hue = hue; L.grav = pick([900, 1200, 1500, 1800, 2100]);
+  L.bg = [`hsl(${hue},45%,10%)`, `hsl(${(hue + 40) % 360},45%,30%)`]; L.top = `hsl(${(hue + 180) % 360},60%,60%)`; L.plat = `hsl(${(hue + 90) % 360},55%,65%)`;
+  L.name = 'No Naru\'s Sky : ' + pick(['Planète Pépouze', 'Naru-Prime', 'BFO-7', 'Potichatopia', 'Retardia IV', 'Croquettus Major']) + ` (gravité ${Math.round(L.grav / 18)} %)`;
+}
+// Stray : le perso joué devient un chat (même couleurs)
+function drawCatNaru(p) {
+  const ch = CHARS[p.char || charKey] || CHARS.naru, x = cx(p), y = p.y + p.h, run = Math.abs(p.vx) > 20 ? Math.sin(p.anim * 14) * 3 : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(p.facing, 1);
+  ctx.fillStyle = ch.body; ctx.beginPath(); ctx.ellipse(-2, -12, 15, 9, 0, 0, 7); ctx.fill();
+  ctx.fillRect(-12, -6, 4, 6 + run); ctx.fillRect(6, -6, 4, 6 - run);
+  ctx.strokeStyle = ch.body; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-15, -14); ctx.quadraticCurveTo(-26, -24, -20, -34 + Math.sin(time * 4) * 3); ctx.stroke();
+  ctx.restore();
+  drawCatHead(x + p.facing * 12, y - 24, 11, ch.body);
+  ctx.fillStyle = CHARS[p.char || charKey].band; ctx.fillRect(x + p.facing * 12 - 10, y - 32, 20, 4); // le bandeau, même en chat
+}
+for (const L of KIT_LEVELS) { L.icon = L.sign[0].split(' ')[0]; L.desc = L.tag; }
 
 // ---------- boucle ----------
 P = newPlayer(); time = 0;
