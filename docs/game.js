@@ -201,6 +201,18 @@ const WEAPONS = {
   micro:     { name: 'Le Micro de karaoké', desc: 'Tiré du clip « Karaoké ». Les ondes traversent les murs et s\'élargissent en avançant : de plus en plus larges, de moins en moins justes.', icon: '🎤', col: '#ff9ff3', dmg: 1.54, delay: 0.65, speed: 300, size: 10, count: 1, grow: true },
   sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'Toujours épique. À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti. 22 minutes, version slow-mo.', icon: '⏳', col: '#7fd8ff', dmg: 1.95, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true, fixedRar: 2 },
   yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Toujours épique. Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.75, delay: 0.32, speed: 560, size: 7, count: 1, rich: true, fixedRar: 2 },
+  // --- débloquées par l'objectif commun (une par niveau parodique) ---
+  batte:      { name: 'Batte rose de Vice Cité', desc: 'GTA 6, toujours reporté ; la batte, elle, est livrée. Coup de près en arc large. Chaque troll éliminé donne une étoile de recherche (+10 % de dégâts, 5 au plus)… perdues dès que tu prends un coup.', icon: '🏏', col: '#ff6b9a', dmg: 1.7, delay: 0.5, speed: 700, size: 24, count: 1, melee: true, range: 90, stars: true },
+  patch:      { name: 'Le Patch 1.0', desc: 'Night Cité, version day one. Rafale rapide et buggée : 1 tir sur 5 se téléporte directement sur un troll et fait double dégâts. C\'est pas un bug, c\'est une feature.', icon: '🩹', col: '#fcee0a', dmg: 0.33, delay: 0.13, speed: 820, size: 4, count: 1, glitch: true },
+  ward:       { name: 'Ward de lane', desc: 'La vision gagne les games. Petites balles, et tous les 6 tirs une ward-tourelle se pose et tire toute seule (2 au plus). Le jungler, lui, ne viendra jamais.', icon: '👁️', col: '#74b9ff', dmg: 0.78, delay: 0.3, speed: 620, size: 4, count: 1, ward: true },
+  pinceau:    { name: 'Pinceau de Tiny Glade', desc: 'Pépouze. Un trait de peinture qui traverse les trolls et laisse au sol des fleurs… qui brûlent. Parce que même les fleurs en ont marre des trolls.', icon: '🖌️', col: '#a3cb38', dmg: 0.42, delay: 0.2, speed: 600, size: 6, count: 1, pierce: true, paint: true },
+  lanceCroq:  { name: 'Lance-croquettes d\'épaule', desc: 'Armored Croquette VI : une salve de 4 mini-missiles croquettes à tête chercheuse. Le Mur n\'a qu\'à bien se tenir.', icon: '🦾', col: '#c0843d', dmg: 0.55, delay: 0.75, speed: 380, size: 5, count: 4, spread: 0.32, homing: true },
+  urgence:    { name: 'Bouton d\'urgence', desc: 'Tirs normaux… et tous les 10 tirs, RÉUNION D\'URGENCE : toute la salle prend un gros coup et les trolls restent figés 1 s, le temps de voter.', icon: '🚨', col: '#ff4757', dmg: 0.9, delay: 0.4, speed: 560, size: 7, count: 1, meeting: true },
+  palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancer en cloche, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.0, delay: 0.8, speed: 500, size: 10, count: 1, gravity: 900, capture: true },
+  drone:      { name: 'Drone B-12', desc: 'Stray : le petit drone flotte au-dessus de toi et tire des lasers perçants. Toi, tu fais le chat : tu esquives.', icon: '🛸', col: '#7fd8ff', dmg: 0.55, delay: 0.2, speed: 900, size: 4, count: 1, pierce: true, drone: true },
+  multioutil: { name: 'Multi-outil', desc: 'No Naru\'s Sky : laser de minage continu. Pas d\'éblouissement, pas de ralentissement… et un troll miné rapporte 2 Narouuuz. Pour l\'hyperpropulseur.', icon: '🔫', col: '#55efc4', dmg: 0.21, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 360, mining: true },
+  honteux:    { name: '!honteux', desc: 'La commande du chat. Le troll touché est MARQUÉ !honteux (4 s) : il prend +50 % de dégâts et tes tirs suivants foncent vers lui.', icon: '😳', col: '#ff9ff3', dmg: 1.2, delay: 0.42, speed: 560, size: 7, count: 1, mark: true },
+
 };
 // Équilibrage (novembre 2026) : dégâts réglés d'après des mesures en jeu (cible seule de près/de loin, groupe de 5),
 // pour qu'aucune arme n'écrase les autres : chacune a son point fort (cible seule, groupe, contrôle, utilité).
@@ -290,6 +302,16 @@ const MASTERY = {
   terminal:   [{ name: 'Découvert autorisé', desc: 'à crédit : 60 % des dégâts au lieu de 35 %', set: { broke: 0.6 } }, { name: 'Carte Gold', desc: 'pièces plus grosses, +10 % de dégâts', mul: { size: 1.4, dmg: 1.1 } }],
   micro:      [{ name: 'La sono', desc: 'ondes 30 % plus larges', mul: { size: 1.3 } }, { name: 'Le rappel', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
   sablier:    [{ name: 'Sablier XL', desc: 'cadence +25 %', mul: { delay: 0.8 } }, { name: 'La boucle complète', desc: '+25 % de dégâts', mul: { dmg: 1.25 } }],
+  batte:      [{ name: 'Home run', desc: 'portée +30 %', mul: { range: 1.3 } }, { name: 'Six étoiles', desc: '+15 % de dégâts', mul: { dmg: 1.15 } }],
+  patch:      [{ name: 'Hotfix', desc: 'cadence +20 %', mul: { delay: 0.83 } }, { name: 'Patch 2.0', desc: 'tirs perçants', set: { pierce: true } }],
+  ward:       [{ name: 'Ward de contrôle', desc: 'balles plus grosses, +15 % de dégâts', mul: { size: 1.4, dmg: 1.15 } }, { name: 'Vision totale', desc: 'deux balles à la fois', set: { count: 2, spread: 0.15 } }],
+  pinceau:    [{ name: 'Gros pinceau', desc: 'trait 40 % plus large', mul: { size: 1.4 } }, { name: 'Jardin en fleurs', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
+  lanceCroq:  [{ name: 'Salve étendue', desc: '5 missiles', set: { count: 5 } }, { name: 'Le Mur tombe', desc: '+20 % de dégâts', mul: { dmg: 1.2 } }],
+  urgence:    [{ name: 'Vote rapide', desc: 'cadence +20 %', mul: { delay: 0.83 } }, { name: 'Imposteur éjecté', desc: '+20 % de dégâts', mul: { dmg: 1.2 } }],
+  palsphere:  [{ name: 'Super-sphère', desc: 'sphère 30 % plus grosse', mul: { size: 1.3 } }, { name: 'Ultra-sphère', desc: '+20 % de dégâts, cadence +15 %', mul: { dmg: 1.2, delay: 0.87 } }],
+  drone:      [{ name: 'Batterie neuve', desc: 'cadence +20 %', mul: { delay: 0.83 } }, { name: 'Double drone', desc: 'deux lasers à la fois', set: { count: 2, spread: 0.1 } }],
+  multioutil: [{ name: 'Module de minage', desc: 'portée +35 %', mul: { range: 1.35 } }, { name: 'Laser surchargé', desc: '+20 % de dégâts', mul: { dmg: 1.2 } }],
+  honteux:    [{ name: '!honteux !honteux', desc: 'deux tirs à la fois', set: { count: 2, spread: 0.16 } }, { name: 'Ban de la honte', desc: '+20 % de dégâts', mul: { dmg: 1.2 } }],
   yaourt:     [{ name: 'Pack de deux', desc: 'deux yaourts à la fois', set: { count: 2, spread: 0.15 } }, { name: 'Bio-actif', desc: 'cadence +25 %', mul: { delay: 0.8 } }],
 };
 const WPN_BASE = {}; // valeurs d'origine : les maîtrises ne modifient que l'arme tenue
@@ -2734,6 +2756,7 @@ function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0
 // ---------- joueur ----------
 function damagePlayer(n, src) {
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
+  if (P.stars) { P.stars = 0; floatText(cx(P), P.y - 30, 'étoiles perdues', '#aaa', 11); } // Batte rose : touché, plus d'étoiles
   P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // vraiment ×1,5 en Lolaptite : un coup sur deux coûte un cœur entier, l'autre ½ cœur
   if (P.shield > 0) { // le câlin encaisse en premier
     const a = Math.min(P.shield, n); P.shield -= a; n -= a;
@@ -2775,7 +2798,7 @@ function updatePlayer(dt) {
     if (P.dashT <= 0 && P.vy < 0) P.vy *= 0.35; // fin d'un dash vers le haut : pas de super-saut
     if (Math.random() < 0.8) particles.push({ x: cx(P), y: cy(P) + rand(-10, 10), vx: -dd.x * 60, vy: -dd.y * 60, life: 0.25, max: 0.25, col: P.skin === 'narudjette' ? '#ff8ad8' : '#ff9f1c', size: 6 });
   } else {
-    const target = mx * P.speed * (P.boostT > 0 ? 1.45 : 1) * (P.beamT > 0 ? 0.55 : 1) * (P.charge > 0 ? 0.75 : 1) * (P.slowT > 0 ? 0.5 : 1);
+    const target = mx * P.speed * (P.boostT > 0 ? 1.45 : 1) * (P.beamT > 0 && P.weapon === 'ringlight' ? 0.55 : 1) * (P.charge > 0 ? 0.75 : 1) * (P.slowT > 0 ? 0.5 : 1);
     const acc = P.onGround ? 2600 : 1600;
     P.wallKick = Math.max(0, (P.wallKick || 0) - dt);
     if (P.wallKick <= 0) { if (P.vx < target) P.vx = Math.min(target, P.vx + acc * dt); else if (P.vx > target) P.vx = Math.max(target, P.vx - acc * dt); } // juste après un saut mural, on garde l'élan
@@ -2896,13 +2919,22 @@ function firePatience() {
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
 const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1); // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
-function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1) * xpBonus(); } // xpBonus : niveau de l'arme
+function playerDmg() { return P.dmg * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1) * xpBonus() * (P.weapon === 'batte' ? 1 + 0.1 * (P.stars || 0) : 1); } // xpBonus : niveau de l'arme
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread;
   const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
   const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
     rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
   if (P.shortRange) b.life *= 0.7; // Lola : courte portée
+  if (wp.glitch && Math.random() < 0.2) { // Patch 1.0 : le tir se téléporte sur un troll
+    const t = pick(room.enemies.filter(e => !e.dead && !e.intangible));
+    if (t) { b.x = cx(t) - Math.cos(a) * 20; b.y = cy(t) - Math.sin(a) * 20; b.dmg *= 2; b.r += 2; burst(b.x, b.y, '#fcee0a', 6, 120, 2); if (Math.random() < 0.2) floatText(b.x, b.y - 16, pick(['BUG', 'T-POSE', 'feature']), '#fcee0a', 11); }
+  }
+  if (wp.drone) { // Drone B-12 : le tir part du drone et vise le même point que Naru (le curseur, sinon 300 px devant)
+    const T = P.aimPt && !spread ? P.aimPt : { x: x + Math.cos(a) * 300, y: y + Math.sin(a) * 300 };
+    b.x = cx(P) - P.facing * 18; b.y = P.y - 26; const da = Math.atan2(T.y - b.y, T.x - b.x) + spread; b.vx = Math.cos(da) * wp.speed; b.vy = Math.sin(da) * wp.speed;
+  }
+  if (wp.mark) { const m = room.enemies.find(e => e.markT > 0 && !e.dead); if (m) { b.homing = true; b.target = m; } } // !honteux : vers le troll marqué
   if (P.char === 'lou' && wkey === 'manette' && !spread) { P.altShot = !P.altShot; if (P.altShot) { b.homing = true; b.dmg *= 0.5; } } // Manette Nalou (le tir guidé tape moins fort)
   if (wp.bounce) { // fleur de feu : lancer en cloche qui passe par le point visé (le curseur, sinon 200 px dans la direction du tir)
     b.bounce = true; b.life = 2.2;
@@ -2937,11 +2969,12 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
 }
 // La Ring Light : rayon continu sur toute la ligne, qui chauffe tant qu'on maintient
 function fireBeam(dx, dy, base) {
-  P.beamT = 0.15; P.heat = Math.min(2, (P.heat || 0) + P.fireDelay);
-  const x0 = dx ? cx(P) + dx * 12 : cx(P), y0 = dy ? cy(P) + dy * 12 : P.y + 14, range = WEAPONS.ringlight.range;
+  const ring = P.weapon === 'ringlight'; // le Multi-outil ne chauffe pas : dégâts constants
+  P.beamT = 0.15; P.heat = ring ? Math.min(2, (P.heat || 0) + P.fireDelay) : 0;
+  const x0 = dx ? cx(P) + dx * 12 : cx(P), y0 = dy ? cy(P) + dy * 12 : P.y + 14, range = WEAPONS[P.weapon].range || 300;
   let len = 0; while (len < range && !solid(Math.floor((x0 + dx * len) / TILE), Math.floor((y0 + dy * len) / TILE))) len += 8;
   const x1 = x0 + dx * len, y1 = y0 + dy * len, dmg = base * (1 + P.heat * 0.35);
-  P.beam = { x0, y0, x1, y1, w: 6 + P.heat * 4 };
+  P.beam = { x0, y0, x1, y1, w: 6 + P.heat * 4, col: ring ? null : WEAPONS[P.weapon].col };
   for (const e of room.enemies) { // distance du troll au rayon (marche aussi en diagonale)
     if (e.dead) continue;
     const t = clamp(((cx(e) - x0) * dx + (cy(e) - y0) * dy), 0, len), d = dist(cx(e), cy(e), x0 + dx * t, y0 + dy * t);
@@ -3001,7 +3034,7 @@ function makePuddle(x, y, dmg, kind = 'the') { // le thé du sip, ou les flaques
   const gy = groundBelow(x, y - 4); if (gy === null) return;
   puddles.push({ x, y: gy, w: kind === 'the' ? 96 : 80 * chaosK(), life: 3, tick: 0, dmg, kind });
   while (puddles.length > 6) puddles.shift();
-  burst(x, gy - 4, kind === 'nuke' ? '#c4e538' : kind === 'ice' ? '#a8e6ff' : '#8bc34a', 10, 140, 3);
+  burst(x, gy - 4, kind === 'nuke' ? '#c4e538' : kind === 'ice' ? '#a8e6ff' : kind === 'paint' ? '#ff9ff3' : '#8bc34a', 10, 140, 3);
 }
 const orbitPos = i => { const n = WEAPONS.croquettes.orbit, a = time * 3 + i * Math.PI * 2 / n; return { x: cx(P) + Math.cos(a) * 42, y: cy(P) - 4 + Math.sin(a) * 34 }; };
 // effets d'armes qui vivent dans la salle
@@ -3071,6 +3104,25 @@ function unstickEnemies() {
 }
 
 // Câlin collectif électrique : l'ennemi touché « fait passer » le câlin à ses voisins
+const WARD_T = { name: 'Ward', col: '#74b9ff', dmg: 0.6, cd: 0.55, spd: 620, r: 4, shot: 'disque', ward: true };
+function dropWard(x, y) { // Ward de lane : une tourelle posée (2 au plus)
+  const w = figs.filter(f => f.t.ward); if (w.length >= 2) w[0].life = 0;
+  figs.push({ x: x - 7, y: y - 20, w: 14, h: 20, vx: 0, vy: 0, life: 7, age: 0, cd: 0.3, t: WARD_T, rar: P.rarity });
+  burst(x, y - 10, '#74b9ff', 8, 120, 3); if (Math.random() < 0.15) chat(pick(['ward posée, GG la vision', 'le jungler ne viendra pas', 'on a la vision']));
+}
+function emergencyMeeting(base) { // Bouton d'urgence : toute la salle prend un coup et reste figée 1 s
+  showBanner('🚨 RÉUNION D\'URGENCE', 'Qui est sus ? On vote… tout le monde prend.', '#ff4757', 1.2, true, true); shake = 8;
+  for (const e of room.enemies) if (!e.dead && cx(e) > camX - 40 && cx(e) < camX + W + 40) { hurtEnemy(e, base * 1.6, 0, true, true); if (!e.boss && !e.dead) e.frozen = Math.max(e.frozen || 0, 1); }
+  if (Math.random() < 0.4) chat(pick(['C\'EST ROUGE, ROUGE EST SUS', 'skip vote', 'je vote Naru', 'emergency meeting KEKW']));
+}
+function palImpact(b, e) { // Pal-sphère : éclaboussure, et capture si le troll est assez affaibli
+  for (const o of room.enemies) if (o !== e && !o.dead && dist(cx(o), cy(o), b.x, b.y) < 60) hurtEnemy(o, b.dmg * 0.5, 0, true, true);
+  burst(b.x, b.y, '#74b9ff', 12, 180, 3);
+  if (e.dead || e.boss || e.elite || EDEF[e.type].nest || e.hp > e.maxHp * 0.3 || allies.some(a => a.pal)) return;
+  hurtEnemy(e, e.hp + 1, 0, true, true);
+  allies.push({ name: 'Pal ' + (EDEF[e.type].name || e.type), col: '#74b9ff', x: cx(e), y: cy(e), cd: 1, pal: true });
+  floatText(cx(e), e.y - 20, 'CAPTURÉ !', '#74b9ff', 15); chat(pick(['il bosse pour nous maintenant', 'le DRH va pas aimer', 'contrat signé', 'capture réussie']));
+}
 function chainZap(src, dmg) {
   const sx = cx(src), sy = cy(src);
   const near = room.enemies.filter(o => o !== src && !o.dead && dist(cx(o), cy(o), sx, sy) < 150)
@@ -3105,6 +3157,8 @@ function fireShots(x, y, dx, dy) {
     else if (paid && Math.random() < 0.04) chat(pick(['il tire avec son PEL', 'free money (pour Zato)', 'bip, paiement accepté', 'c\'est mes subs qu\'il dépense là']));
     return;
   }
+  if (wp.ward && (P.wardN = (P.wardN || 0) + 1) % 6 === 0) dropWard(cx(P) + P.facing * 20, P.y + P.h);
+  if (wp.meeting && (P.meetN = (P.meetN || 0) + 1) % 10 === 0) emergencyMeeting(base);
   if (wp.trap) { const mine = bullets.filter(b => b.trap).length + traps.length; if (mine >= 3) { if (traps.length) traps.shift(); else bullets.find(b => b.trap).life = 0; } }
   for (let i = 0; i < n; i++) {
     const spread = n === 1 ? 0 : (i - (n - 1) / 2) * (wp.spread || 0.16);
@@ -3116,6 +3170,7 @@ function fireShots(x, y, dx, dy) {
 function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (e.intangible) return;
   if (e.elite && e.elite.key === 'blinde') dmg *= 0.5;
+  if (e.markT > 0) dmg *= 1.5; // !honteux
   if (!e.elite && fromPlayer && room.enemies.some(o => o.elite && o.elite.key === 'modo' && !o.dead && dist(cx(o), cy(o), cx(e), cy(e)) < 170)) { // protégé par le modo
     dmg *= 0.25; if (Math.random() < 0.25) floatText(cx(e), e.y - 14, 'protégé par le modo', '#4d96ff', 11);
   }
@@ -3170,6 +3225,8 @@ function killEnemy(e) {
   e.dead = true; kills++;
   gainXp(e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1); // XP de l'arme tenue
   if (P.collecte !== undefined) addCollecte(1);
+  if (P.weapon === 'batte' && e.lastFromPlayer && (P.stars || 0) < 5) { P.stars = (P.stars || 0) + 1; floatText(cx(P), P.y - 30, '★'.repeat(P.stars), '#ffd93d', 14); if (P.stars === 5) chat(pick(['5 ÉTOILES', 'la police arrive', 'wanted level max'])); }
+  if (P.weapon === 'multioutil' && P.beamT > 0 && e.lastFromPlayer && !e.boss) for (let k = 0; k < 2; k++) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-120, 120), vy: rand(-300, -150), w: 10, h: 10, t: 0 }); // Multi-outil : minage
   if (e.lastFromPlayer && !e.boss && !EDEF[e.type].nest) { // passifs d'arme à l'élimination
     if (hasPerk('cupide')) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
     if (hasPerk('vampire') && ++P.vampK % 15 === 0 && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Vampirique)', '#ff4757', 13); }
@@ -3349,6 +3406,7 @@ function bossExtra(e) {
 
 let decoy = null; // Tango : double de Naru qui attire les trolls
 function updateEnemy(e, dt) {
+  if (e.markT > 0) e.markT -= dt;
   if (e.burnT > 0) { // brûlure : dégâts par paliers de 0,5 s
     e.burnT -= dt; e.burnAcc = (e.burnAcc || 0) + dt;
     if (Math.random() < 0.3) particles.push({ x: e.x + rand(0, e.w), y: e.y + rand(0, e.h * 0.6), vx: rand(-20, 20), vy: rand(-90, -40), life: 0.4, max: 0.4, col: pick(['#ff7f50', '#ffd93d', '#ff4757']), size: 3 });
@@ -4276,8 +4334,8 @@ function update(dt) {
       if (dist(b.x, b.y, cx(P), cy(P)) < 22) b.life = 0;
     }
     if (b.homing) {
-      let best = null, bd = 260;
-      for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !b.hits.has(e)) { bd = d; best = e; } }
+      let best = b.target && !b.target.dead ? b.target : null, bd = best ? 0 : 260;
+      if (!best) for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !b.hits.has(e)) { bd = d; best = e; } }
       if (best) { const a = Math.atan2(cy(best) - b.y, cx(best) - b.x), sp = Math.hypot(b.vx, b.vy); const ca = Math.atan2(b.vy, b.vx); let da = a - ca; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = ca + clamp(da, -6 * dt, 6 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
     }
     if (b.missile) { // missile-chat : accélère, file vers le troll le plus proche, explose à l'impact
@@ -4357,6 +4415,9 @@ function update(dt) {
         if (b.chain) chainZap(e, b.dmg);
         if (b.deploy) dropFig(b.x, b.y);
         if (b.puddle) makePuddle(b.x, e.y + e.h - 2, playerDmg() * 0.4 * RAR(P.rarity).dmg);
+        if (WEAPONS[b.wp] && WEAPONS[b.wp].paint && !b.painted) { b.painted = true; makePuddle(b.x, e.y + e.h - 2, playerDmg() * 0.3 * RAR(P.rarity).dmg, 'paint'); }
+        if (WEAPONS[b.wp] && WEAPONS[b.wp].mark && !e.dead) { if (!(e.markT > 0)) floatText(cx(e), e.y - 18, '!honteux', '#ff9ff3', 13); e.markT = 4; }
+        if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e);
         if (b.ric) b.vy = -300; // petit rebond sur le troll, et il continue
         if (!b.pierce) b.life = 0;
       }
@@ -6039,8 +6100,8 @@ function drawHazards() {
 function drawPuddles() {
   for (const p of puddles) {
     ctx.globalAlpha = Math.min(1, p.life * 2) * 0.85;
-    ctx.fillStyle = p.kind === 'nuke' ? '#4b6b12' : p.kind === 'ice' ? '#5d8aa8' : '#7d5a2c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, p.w / 2, 7, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = p.kind === 'nuke' ? '#c4e538' : p.kind === 'ice' ? '#a8e6ff' : '#8bc34a'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, p.w / 2 - 6, 4, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = p.kind === 'nuke' ? '#4b6b12' : p.kind === 'ice' ? '#5d8aa8' : p.kind === 'paint' ? '#6ab04c' : '#7d5a2c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, p.w / 2, 7, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = p.kind === 'nuke' ? '#c4e538' : p.kind === 'ice' ? '#a8e6ff' : p.kind === 'paint' ? '#ff9ff3' : '#8bc34a'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, p.w / 2 - 6, 4, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
     for (let k = -1; k <= 1; k++) { const sx = p.x + k * 26, t = (time * 1.5 + k) % 1; ctx.beginPath(); ctx.moveTo(sx, p.y - 8 - t * 20); ctx.quadraticCurveTo(sx + 5, p.y - 14 - t * 20, sx, p.y - 20 - t * 20); ctx.stroke(); }
     ctx.globalAlpha = 1;
@@ -6059,8 +6120,8 @@ function drawWeaponFx() {
   }
   if (P.beam) { // Ring Light
     const b = P.beam;
-    ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#fff3b0'; ctx.shadowBlur = 20;
-    ctx.strokeStyle = 'rgba(255,243,176,.55)'; ctx.lineWidth = b.w * 2; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+    ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = b.col || '#fff3b0'; ctx.shadowBlur = 20;
+    ctx.strokeStyle = b.col ? b.col + '99' : 'rgba(255,243,176,.55)'; ctx.lineWidth = b.w * 2; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = b.w * 0.6; ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
     ctx.restore();
   }
@@ -6310,6 +6371,12 @@ function render() {
   drawSlashFx(false);
   if (P.aura) { ctx.strokeStyle = `rgba(255,217,61,${0.25 + 0.12 * Math.sin(time * 5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(P), cy(P), 90 * chaosK(), 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,217,61,.06)'; ctx.fill(); } // l'aura de Naru
   ctx.save(); if (P.stepVis) ctx.translate(0, P.stepVis); drawNaru(); ctx.restore();
+  if (P.weapon === 'drone') { // Drone B-12 au-dessus de la tête
+    const dx = cx(P) - P.facing * 18, dy = P.y - 26 + Math.sin(time * 5) * 3;
+    ctx.fillStyle = '#dfe6e9'; ctx.beginPath(); ctx.ellipse(dx, dy, 10, 6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7fd8ff'; ctx.beginPath(); ctx.arc(dx + P.facing * 3, dy, 3, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#636e72'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(dx - 12, dy - 7); ctx.lineTo(dx + 12, dy - 7); ctx.stroke();
+  }
   drawSlashFx(true);
   drawShots();
   drawWeaponFx();
