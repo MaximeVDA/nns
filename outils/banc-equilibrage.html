@@ -14,6 +14,7 @@
 //      invulnérable pour aller au bout, mais les fenêtres d'invulnérabilité sont respectées.
 //  Les tirages sont reproductibles (graine fixe par salle) : chaque arme affronte les mêmes salles.
 //  Depuis la console : bench({ weapons, rars, floors, diffs, levels, reps }) -> lignes de résultats.
+//  Boss : benchBoss({ weapons, rars, floors, diffs, xp, dmgAdd }) (dmgAdd : bonus d'Attaque, comme les boosts).
 // ============================================================
 window.requestAnimationFrame = () => 0; // pas de boucle d'affichage : le banc appelle update() lui-même
 </script>
@@ -34,23 +35,31 @@ function botStep() {
   let best = null, bd = 1e9;
   for (const e of room.enemies) { if (e.dead) continue; const d = dist(cx(e), cy(e), cx(P), cy(P)); if (d < bd) { bd = d; best = e; } }
   if (!best) { mouse.down = false; return; }
-  const dx = cx(best) - cx(P), dy = cy(best) - cy(P);
-  const r = RANGE(P.weapon);
+  // boss à mécanique (pilotage « parfait ») : allumer les vases du Pharaon, se placer dans le cercle des abonnés de Lolaptite
+  let mv = best, r = RANGE(P.weapon), goal = null;
+  const ib = room.enemies.find(e => e.boss && !e.dead && e.immune);
+  if (ib) {
+    if (ib.vases && !(ib.openT > 0)) { const v = ib.vases.filter(q => !q.lit).sort((a, b) => Math.abs(a.x - cx(P)) - Math.abs(b.x - cx(P)))[0]; if (v) goal = v; }
+    else if (ib.sub) goal = ib.sub;
+    if (goal) { mv = { x: goal.x - 1, y: goal.y - 24, w: 2, h: 2 }; r = 10; best = ib; bd = dist(goal.x, goal.y - 20, cx(P), cy(P)); }
+  }
+  const dx = cx(mv) - cx(P), dy = cy(mv) - cy(P);
   if (Math.abs(dx) > r) keys[dx > 0 ? 'KeyD' : 'KeyA'] = true;
   if ((dy < -60 || (P.vx === 0 && Math.abs(dx) > r)) && P.onGround) { keys.Space = true; pressed.Space = true; }
   // coincé (relief, tour, colline) : au bout de 1,5 s sans approcher, on le pose près de sa cible.
   // Le banc mesure l'arme, pas le pilotage du robot.
-  if (Math.abs(dx) > r + 30 || dy < -90) {
+  if (Math.abs(dx) > r + 30 || dy < -90 || (goal && Math.abs(dy) > 40)) {
     if (bd < (botStep.bd || 1e9) - 6) { botStep.bd = bd; botStep.stuck = 0; } else botStep.stuck = (botStep.stuck || 0) + STEP;
     if (botStep.stuck > 1.5) {
-      const side = dx > 0 ? -1 : 1, x = clamp(cx(best) + side * Math.min(r, 140), 50, RW - 80);
-      P.x = x - P.w / 2; P.y = Math.min(floorAt(x) - P.h, best.y); P.vx = P.vy = 0;
+      const side = dx > 0 ? -1 : 1, x = clamp(cx(mv) + side * Math.min(r, 140), 50, RW - 80);
+      P.x = x - P.w / 2; P.y = Math.min(floorAt(x) - P.h, mv.y); P.vx = P.vy = 0;
       if (bodyInSolid(P)) unstick(P);
       botStep.stuck = 0; botStep.bd = 1e9;
     }
   } else { botStep.stuck = 0; botStep.bd = 1e9; }
   // cible qui ne perd pas de vie (bouclier de face, tir bloqué) : au bout de 2 s, on passe de l'autre côté
-  if (best !== botStep.tgt || best.hp < botStep.hp - 1e-6) { botStep.tgt = best; botStep.hp = best.hp; botStep.noDmg = 0; }
+  if (goal) botStep.noDmg = 0;
+  else if (best !== botStep.tgt || best.hp < botStep.hp - 1e-6) { botStep.tgt = best; botStep.hp = best.hp; botStep.noDmg = 0; }
   else if ((botStep.noDmg += STEP) > 2) {
     const side = best.shield ? -(best.dir || 1) : (dx > 0 ? 1 : -1), x = clamp(cx(best) + side * Math.min(r, 90), 50, RW - 80);
     P.x = x - P.w / 2; P.y = Math.min(floorAt(x) - P.h, best.y); P.vx = P.vy = 0;
@@ -63,7 +72,7 @@ function botStep() {
   if (w.late) { botStep.lt = ((botStep.lt || 0) + STEP) % 2; if (botStep.lt > 1.5) mouse.down = false; } // quart d'heure béarnais : un joueur tire 1,5 s puis lâche la salve (0,5 s)
 }
 
-function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks = false, maxT = 90, xp = 0, char = 'naru' }) {
+function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks = false, perkList = null, maxT = 90, xp = 0, char = 'naru' }) {
   Math.random = seeded(seed * 7919 + floor * 131 + diff * 17);
   diffIdx = diff; charKey = char; startGame(); // char : personnage joué (CHARS)
   const L = LEVELS.find(l => l.key === level) || LEVELS[0];
@@ -72,7 +81,7 @@ function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks 
   const c = Object.values(fmap.cells).find(q => q.type === 'combat');
   cell = c; enterRoom('L');
   P.unarmed = false; if (room.gacha) room.gacha.st = 'done'; // pas de Potichapon au banc
-  P.weapon = weapon || CHARS[char].weapon; P.rarity = rar; P.wpPerks = perks ? rollPerks(weapon, rar) : []; P.coins = 40; P.wpXp = xp; applyMastery(); // xp : niveau de l'arme (XP_LVL)
+  P.weapon = weapon || CHARS[char].weapon; P.rarity = rar; P.wpPerks = perkList ? perkList.slice() : perks ? rollPerks(weapon, rar) : []; P.coins = 40; P.wpXp = xp; applyMastery(); // xp : niveau de l'arme (XP_LVL)
   Math.random = seeded(seed * 104729 + 3); // même suite de hasard pour toutes les armes à partir d'ici
   hitsTaken = 0; banner = null; bannerNext = null;
   const n0 = room.enemies.length; let t = 0;
@@ -88,6 +97,37 @@ function runRoom({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, perks 
 }
 
 const LEVEL_KEYS = LEVELS.map(l => l.key);
+// Boss : même robot, dans la salle du boss du niveau (les phases et invocations comptent).
+function runBoss({ weapon, rar = 0, floor = 0, diff = 0, level, seed = 1, maxT = 240, xp = 0, char = 'naru', dmgAdd = 0, perks = false, perkList = null } = {}) {
+  Math.random = seeded(seed * 7919 + floor * 131 + diff * 17 + 5);
+  diffIdx = diff; charKey = char; startGame();
+  const L = LEVELS.find(l => l.key === level) || LEVELS[0];
+  levels = [L, L, L]; floorIdx = floor;
+  fmap = genFloorMap(); cell = fmap.boss; enterRoom('L');
+  if (!room.gh) room.gh = Array(room.cols).fill(1); // salle plate : le robot a besoin du relief
+  P.unarmed = false; P.weapon = weapon || CHARS[char].weapon; P.rarity = rar; P.wpPerks = perkList ? perkList.slice() : perks ? rollPerks(weapon, rar) : []; P.wpXp = xp; P.dmg += dmgAdd; applyMastery();
+  Math.random = seeded(seed * 104729 + 11);
+  hitsTaken = 0; banner = null; bannerNext = null; let t = 0; const xp0 = P.wpXp;
+  const alive = () => room.enemies.some(e => e.boss && !e.dead);
+  while (t < maxT && alive() && state === 'play') {
+    botStep(); update(STEP);
+    for (const k in pressed) delete pressed[k];
+    if (P.y > H + 100) { P.y = 0; P.x = 60; P.vy = 0; }
+    t += STEP; if (P.wpXp !== xp0) { P.wpXp = xp0; applyMastery(); }
+  }
+  Math.random = realRandom;
+  return { t: +t.toFixed(1), done: !alive(), hits: +hitsTaken.toFixed(1) };
+}
+function benchBoss({ weapons = ['shuriken'], rars = [0], floors = [0, 1, 2], diffs = [1], levels: lv = LEVEL_KEYS, reps = 1, xp = 0, dmgAdd = 0, perks = false } = {}) {
+  const out = [];
+  for (const weapon of weapons) for (const rar of rars) for (const floor of floors) for (const diff of diffs) {
+    let t = 0, h = 0, n = 0, fail = 0;
+    for (const level of lv) for (let s = 1; s <= reps; s++) { const r = runBoss({ weapon, rar, floor, diff, level, seed: s, xp, dmgAdd, perks }); t += r.t; h += r.hits; n++; if (!r.done) fail++; }
+    out.push({ weapon, rar, floor, diff, time: +(t / n).toFixed(1), hits: +(h / n).toFixed(1), foes: 1, fail });
+  }
+  return out;
+}
+
 function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs = [0], levels: lv = LEVEL_KEYS, reps = 2, perks = false, xp = 0, char = 'naru' } = {}) {
   const out = [];
   for (const weapon of weapons) for (const rar of rars) for (const floor of floors) for (const diff of diffs) {
@@ -100,6 +140,142 @@ function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs
   }
   return out;
 }
+
+// ---------- ÉTALONNAGE DES ARMES (déc. 2026) ----------
+// Règle : à rareté et niveau égaux, toutes les armes se valent ; seuls la rareté (RARITY) et le niveau (LVL_MUL) font la puissance.
+// weaponTime : temps cumulé (salles + boss, 3 étages, CAL_LEVELS) d'une arme à un palier de maîtrise (0 : Nv 1, 1 : Nv 3, 2 : Nv 5),
+// LVL_MUL neutralisé (tout à 1) pour ne mesurer que l'arme. calibrate() ajuste WPN_CAL pour que chaque arme et chaque palier
+// tombent sur le temps médian des armes au palier 0. Asynchrone : calibrate() puis lire CAL.log / CAL.done, résultat dans CAL.out.
+const CAL_LEVELS = ['narubar', 'abysses', 'arene', 'station', 'outer', 'supermarche', 'horde', 'stardoux'];
+const STAGE_XP = [0, 25, 70];
+function weaponTime(k, stage, { perkList = [], floors = [0, 1, 2], levels = CAL_LEVELS, boss = true } = {}) {
+  const keep = LVL_MUL.slice(); LVL_MUL.fill(1);
+  let t = 0;
+  try {
+    for (const floor of floors) for (const level of levels) {
+      t += runRoom({ weapon: k, rar: 0, floor, diff: 1, level, seed: 1 + level.length, xp: STAGE_XP[stage], perkList, maxT: 120 }).t;
+      if (boss) t += runBoss({ weapon: k, rar: 0, floor, diff: 1, level, seed: 1, xp: STAGE_XP[stage], perkList, maxT: 150 }).t;
+    }
+  } finally { LVL_MUL.splice(0, LVL_MUL.length, ...keep); }
+  return t;
+}
+const CAL = { log: [], done: false, out: null };
+const tick = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); // pas de setTimeout : bridé quand l'onglet est caché
+async function calibrate({ weapons = Object.keys(WEAPONS), iters = 3, perkWeapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'] } = {}) {
+  CAL.done = false; CAL.log = [];
+  for (const k of weapons) WPN_CAL[k] = [1, 1, 1];
+  for (const q in WEAPON_PERKS) PERK_VAL[q] = 0;
+  // 1) passifs : gain moyen sur quelques armes de référence (palier 0)
+  const base = {};
+  for (const k of perkWeapons) { base[k] = weaponTime(k, 0); await tick(); }
+  const pv = {};
+  for (const q in WEAPON_PERKS) {
+    const g = [];
+    for (const k of perkWeapons) {
+      const wp = WEAPONS[k];
+      if (WEAPON_PERKS[q].proj && !projPerkOk(wp)) continue;
+      if ((q === 'perforant' && wp.pierce) || (q === 'chercheur' && wp.homing)) continue;
+      g.push(base[k] / weaponTime(k, 0, { perkList: [q] }) - 1); await tick();
+    }
+    pv[q] = g.length ? +Math.max(0, g.reduce((a, b) => a + b, 0) / g.length).toFixed(3) : 0;
+    CAL.log.push('passif ' + q + ' ' + pv[q]);
+  }
+  Object.assign(PERK_VAL, pv);
+  // 2) armes : itérations
+  let target = null;
+  for (let it = 0; it < iters; it++) {
+    const T = {};
+    for (const k of weapons) { T[k] = [0, 1, 2].map(st => weaponTime(k, st)); await tick(); CAL.log.push(`it${it} ${k} ${T[k].map(x => x.toFixed(0)).join('/')}`); }
+    if (!target) { const v = weapons.map(k => T[k][0]).sort((a, b) => a - b); target = v[Math.floor(v.length / 2)]; }
+    for (const k of weapons) WPN_CAL[k] = WPN_CAL[k].map((c, st) => +(c * Math.pow(T[k][st] / target, 1.15)).toFixed(3));
+    CAL.log.push(`it${it} cible ${target.toFixed(0)}`);
+  }
+  // 3) contrôle final
+  const T = {};
+  for (const k of weapons) { T[k] = [0, 1, 2].map(st => weaponTime(k, st)); await tick(); }
+  CAL.out = { WPN_CAL: JSON.parse(JSON.stringify(WPN_CAL)), PERK_VAL: { ...PERK_VAL }, target, final: T };
+  CAL.done = true; return CAL.out;
+}
+
+// Affinage à partir de WPN_CAL actuel (le temps inclut les trajets : un écart de temps sous-estime l'écart de dégâts, d'où k ≈ 2)
+async function refineCal({ weapons = Object.keys(WEAPONS), iters = 2, k = 2, target = CAL.out && CAL.out.target } = {}) {
+  CAL.done = false;
+  let T = {};
+  for (let it = 0; it <= iters; it++) {
+    T = {};
+    for (const w of weapons) { T[w] = [0, 1, 2].map(st => weaponTime(w, st)); await tick(); CAL.log.push(`ref${it} ${w} ${T[w].map(x => (target / x).toFixed(3)).join('/')}`); }
+    if (it === iters) break;
+    for (const w of weapons) WPN_CAL[w] = WPN_CAL[w].map((c, st) => +(c * Math.pow(T[w][st] / target, k)).toFixed(3));
+  }
+  CAL.out = { WPN_CAL: JSON.parse(JSON.stringify(WPN_CAL)), PERK_VAL: { ...PERK_VAL }, target, final: T }; CAL.done = true; return CAL.out;
+}
+
+// ---------- ÉTALONNAGE DES BOSS ----------
+// Chaque boss doit tomber, en moyenne, dans le même temps : mêmes armes (déjà étalonnées), build moyen (rare, Nv 3), étages 1 à 3.
+// calibrateBosses() ajuste BOSS_CAL (PV) vers la médiane des boss ; asynchrone, résultat dans BCAL.out.
+const BOSS_DUO = { rex: ['pteroAlpha'] };
+const BCAL = { log: [], done: false, out: null };
+function bossTime(level, { weapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'], floors = [0, 1, 2], rar = 1, xp = 25 } = {}) {
+  let t = 0, n = 0;
+  for (const f of floors) for (const w of weapons) { t += runBoss({ weapon: w, rar, floor: f, diff: 1, level, seed: 1, xp, maxT: 400 }).t; n++; }
+  return t / n;
+}
+async function calibrateBosses({ iters = 3, levels = LEVEL_KEYS } = {}) {
+  BCAL.done = false; BCAL.log = [];
+  const bossOf = l => LEVELS.find(q => q.key === l).boss;
+  for (const l of levels) { const b = bossOf(l); BOSS_CAL[b] = 1; for (const p of BOSS_DUO[b] || []) BOSS_CAL[p] = 1; }
+  let target = null, T = {};
+  for (let it = 0; it <= iters; it++) {
+    T = {};
+    for (const l of levels) { T[l] = bossTime(l); await tick(); BCAL.log.push(`it${it} ${l} ${T[l].toFixed(1)}`); }
+    if (!target) { const v = levels.map(l => T[l]).sort((a, b) => a - b); target = v[Math.floor(v.length / 2)]; }
+    if (it === iters) break;
+    for (const l of levels) { const b = bossOf(l), c = +clamp(BOSS_CAL[b] * Math.pow(target / T[l], 1.1), 0.3, 3).toFixed(3); BOSS_CAL[b] = c; for (const p of BOSS_DUO[b] || []) BOSS_CAL[p] = c; }
+  }
+  BCAL.out = { BOSS_CAL: { ...BOSS_CAL }, target, final: T }; BCAL.done = true; return BCAL.out;
+}
+
+// ---------- ÉTALONNAGE DES MINI-BOSS ----------
+// Même build moyen que pour les boss ; cible fixe (≈ 40 % d'un boss) : calibrateMinis() ajuste MINI_CAL, résultat dans MCAL.out.
+const MCAL = { log: [], done: false, out: null };
+function runMini({ weapon, rar = 1, floor = 0, diff = 1, level, seed = 1, maxT = 200, xp = 25 } = {}) {
+  Math.random = seeded(seed * 7919 + floor * 131 + diff * 17 + 9);
+  diffIdx = diff; charKey = 'naru'; startGame();
+  const L = LEVELS.find(l => l.key === level) || LEVELS[0];
+  levels = [L, L, L]; floorIdx = floor;
+  fmap = genFloorMap(); cell = Object.values(fmap.cells).find(q => q.type === 'combat' || q.type === 'elite'); cell.type = 'elite'; cell.room = null; enterRoom('L');
+  P.unarmed = false; P.weapon = weapon; P.rarity = rar; P.wpPerks = []; P.wpXp = xp; applyMastery();
+  Math.random = seeded(seed * 104729 + 13);
+  hitsTaken = 0; banner = null; bannerNext = null; let t = 0; const xp0 = P.wpXp;
+  const alive = () => room.enemies.some(e => e.mini && !e.dead);
+  while (t < maxT && alive() && state === 'play') {
+    botStep(); update(STEP);
+    for (const k in pressed) delete pressed[k];
+    if (P.y > H + 100) { P.y = 0; P.x = 60; P.vy = 0; }
+    t += STEP; if (P.wpXp !== xp0) { P.wpXp = xp0; applyMastery(); }
+  }
+  Math.random = realRandom;
+  return { t: +t.toFixed(1), done: !alive(), hits: +hitsTaken.toFixed(1) };
+}
+function miniTime(level, { weapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'], floors = [0, 1, 2] } = {}) {
+  let t = 0, n = 0;
+  for (const f of floors) for (const w of weapons) for (const seed of [1, 2]) { t += runMini({ weapon: w, floor: f, level, seed }).t; n++; }
+  return t / n;
+}
+async function calibrateMinis({ iters = 3, target = 22, levels = LEVEL_KEYS } = {}) {
+  MCAL.done = false; MCAL.log = [];
+  const of = l => MINI_OF[l];
+  for (const l of levels) MINI_CAL[of(l)] = MINI_CAL[of(l)] || 1;
+  let T = {};
+  for (let it = 0; it <= iters; it++) {
+    T = {};
+    for (const l of levels) { T[l] = miniTime(l); await tick(); MCAL.log.push(`it${it} ${l} ${T[l].toFixed(1)}`); }
+    if (it === iters) break;
+    for (const l of levels) MINI_CAL[of(l)] = +clamp(MINI_CAL[of(l)] * Math.pow(target / T[l], 1.1), 0.3, 3).toFixed(3);
+  }
+  MCAL.out = { MINI_CAL: { ...MINI_CAL }, target, final: T }; MCAL.done = true; return MCAL.out;
+}
+
 function table(rows) {
   return rows.map(r => [r.weapon.padEnd(11), 'rar' + r.rar, 'ét' + (r.floor + 1), ['F', 'N', 'L'][r.diff], ('t=' + r.time).padStart(7), ('coups=' + r.hits).padStart(10), ('trolls=' + r.foes).padStart(11), r.fail ? ' ÉCHECS ' + r.fail : ''].join('  ')).join('\n');
 }
