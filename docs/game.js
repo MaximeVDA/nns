@@ -6608,13 +6608,13 @@ function drawAchTip() {
 function drawBoard(x, y, w, diff, n, highlight) {
   const b = boards[diff.key] || { status: 'loading', list: [] };
   const rows = Math.max(1, Math.min(n, b.list.length));
-  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 46 + rows * 18);
+  const bh = 46 + rows * 18; ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, bh);
   ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d';
   ctx.fillText('🏆 Meilleurs temps — ' + diff.name, x + 10, y + 20);
   ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText('(le moins de retard à l\'arrivée)', x + 10, y + 34);
   ctx.font = '12px "Trebuchet MS"';
-  if (b.status === 'off') { ctx.fillStyle = '#aaa'; ctx.fillText('Classement injoignable (' + (b.why || 'hors ligne') + ')', x + 10, y + 54); return; }
-  if (!b.list.length) { ctx.fillStyle = '#aaa'; ctx.fillText(b.status === 'loading' ? 'Chargement…' : 'Aucun temps. Sois le premier !', x + 10, y + 54); return; }
+  if (b.status === 'off') { ctx.fillStyle = '#aaa'; ctx.fillText('Classement injoignable (' + (b.why || 'hors ligne') + ')', x + 10, y + 54); return bh; }
+  if (!b.list.length) { ctx.fillStyle = '#aaa'; ctx.fillText(b.status === 'loading' ? 'Chargement…' : 'Aucun temps. Sois le premier !', x + 10, y + 54); return bh; }
   b.list.slice(0, n).forEach((s, i) => {
     const yy = y + 54 + i * 18, me = highlight && s.id === highlight;
     if (me) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.fillRect(x + 4, yy - 13, w - 8, 17); }
@@ -6623,6 +6623,7 @@ function drawBoard(x, y, w, diff, n, highlight) {
     ctx.textAlign = 'right'; ctx.fillText('+' + fmtRetard(s.retard) + '  🐱' + s.rescued, x + w - 10, yy);
   });
   ctx.textAlign = 'left';
+  return bh;
 }
 
 function drawWin() {
@@ -6703,9 +6704,9 @@ function drawTitle() {
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
   drawAchTip();
-  drawBoard(W - 262, 160, 250, D(), 5);
+  const bh = drawBoard(W - 262, 160, 250, D(), 5);
   drawCommunity(12, 160, 250);
-  drawCharCard(W - 262, 304, 250);
+  drawCharCard(W - 262, 160 + bh + 8, 250); // même écart (8 px) qu'entre l'objectif commun et les succès
   drawVolumeWidget(14, 14);
 }
 
