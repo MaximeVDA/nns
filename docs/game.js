@@ -6706,12 +6706,12 @@ function drawTitle() {
   L.forEach((l, i) => ctx.fillText(l, W / 2, 426 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
-  drawAchTip();
   const SW = 212; // panneaux latéraux étroits : ils n'empiètent plus sur les portraits ni les boutons
   const bh = drawBoard(W - SW - 12, 160, SW, D(), 4); // 4 temps : la fiche perso reste au-dessus de l'aide
   drawCommunity(12, 160, SW);
   drawCharCard(W - SW - 12, 160 + bh + 8, SW); // même écart (8 px) qu'entre l'objectif commun et les succès
   drawVolumeWidget(14, 14);
+  drawAchTip(); // en tout dernier : la bulle passe par-dessus les panneaux
 }
 
 // ---------- LE POTICHAPON (déc. 2026) ----------
