@@ -7013,14 +7013,42 @@ function drawCharPick() {
   ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.fillText(inputMode === 'kb' ? 'C / clic : changer de perso' : 'LB / RB : changer de perso', W / 2 + 150, 326);
   // fiche, à gauche sous l'objectif commun
 }
-function drawCharCard(x, y, w) {
-  const c = CHARS[charKey];
-  const lines = [['#ffd93d', `Talent « ${c.talent} » : ${c.base}`], ...talentLines(c).slice(1).map(([k, t]) => ['#7bed9f', `${k} : ${t}`]), ['#ff7675', '− ' + c.minus], ['#74b9ff', `${FAMILIES[c.fam].icon} Famille ${FAMILIES[c.fam].name} : chaque potichat sauvé fait monter « ${c.fb.name} » (1 → 3). D'abord : ${c.fb.lv[0]}.`]];
-  ctx.font = '10px "Trebuchet MS"'; const wr = lines.map(([col, t]) => [col, wrapText(t, w - 20)]), n = wr.reduce((a, [, l]) => a + l.length, 0);
-  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, 26 + n * 12);
-  ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; drawCharMini(charKey, x + 19, y + 13, 18); ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.name, x + 33, y + 18); // tête miniature, puis le nom
-  let yy = y + 32; ctx.font = '10px "Trebuchet MS"';
-  for (const [col, l] of wr) { ctx.fillStyle = col; for (const t of l) { ctx.fillText(t, x + 10, yy); yy += 12; } }
+function drawCharCard(x, y, w) { // fiche du perso : BONUS (talent), MALUS, puis la famille en bref (survol = détail des 3 niveaux)
+  const c = CHARS[charKey], F = FAMILIES[c.fam], tw = w - 20, sec = [];
+  ctx.font = '10px "Trebuchet MS"';
+  const block = (head, hcol, rows) => sec.push({ head, hcol, rows: rows.flatMap(([col, t, bold]) => { ctx.font = (bold ? 'bold ' : '') + '10px "Trebuchet MS"'; return wrapText(t, tw).map(l => [col, l, bold]); }) });
+  block('✅ BONUS', '#7bed9f', [['#ffd93d', `Talent « ${c.talent} »`, true], ['#eee', c.base], ...talentLines(c).slice(1).map(([k, t]) => ['#c8f7c5', `${k} : ${t}`])]);
+  block('⚠️ MALUS', '#ff7675', [['#ffb3b3', c.minus]]);
+  block(`${F.icon} FAMILLE ${F.name.toUpperCase()}`, '#74b9ff', [['#cfe6ff', `« ${c.fb.name} » : 1 niveau par potichat ${F.name} sauvé (3 au plus)`], ['#7f9fc4', inputMode === 'kb' ? 'ⓘ survole pour le détail' : 'ⓘ détail dans le menu pause']]);
+  const n = sec.reduce((a, q) => a + q.rows.length, 0), h = 30 + sec.length * 19 + n * 12;
+  ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, h);
+  drawCharMini(charKey, x + 19, y + 13, 18); ctx.textAlign = 'left'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText(c.name, x + 33, y + 18); // tête miniature, puis le nom
+  let yy = y + 30;
+  for (const q of sec) {
+    const top = yy - 2;
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(x + 6, yy, w - 12, 1);
+    yy += 12; ctx.font = 'bold 9px "Trebuchet MS"'; ctx.fillStyle = q.hcol; ctx.fillText(q.head, x + 10, yy); yy += 3;
+    for (const [col, l, bold] of q.rows) { yy += 12; ctx.font = (bold ? 'bold ' : '') + '10px "Trebuchet MS"'; ctx.fillStyle = col; ctx.fillText(l, x + 10, yy); }
+    if (q.hcol === '#74b9ff' && mouse.x >= x && mouse.x <= x + w && mouse.y >= top && mouse.y <= yy + 6) { // survol de la famille : bulle détaillée
+      ctx.strokeStyle = '#74b9ff'; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, top + 0.5, w - 7, yy + 5 - top);
+      famTip = { x, y: top, c };
+    }
+    yy += 4;
+  }
+}
+let famTip = null;
+function drawFamTip() { // bulle : les 3 niveaux du bonus de famille, et qui sont les potichats de la famille
+  const tip = famTip; famTip = null; if (!tip) return;
+  const c = tip.c, F = FAMILIES[c.fam], bw = 300, tw = bw - 16;
+  const mem = POTICHATS.filter(pc => pc.fam === c.fam), known = mem.filter(pc => unlocked('poti', pc.name)).map(pc => pc.name), hid = mem.length - known.length;
+  const rows = [['bold 12px', '#1e3799', `${F.icon} Famille ${F.name} — « ${c.fb.name} »`],
+    ['11px', '#333', `Joué avec ${c.name}, chaque potichat ${F.name} sauvé débloque un niveau. Les niveaux s'additionnent.`]];
+  c.fb.lv.forEach((t, i) => rows.push(['bold 11px', '#0a3d62', `${i + 1} potichat${i ? 's' : ''} ${F.name} :`], ['11px', '#111', (i ? '+ ' : '') + t]));
+  rows.push(['italic 11px', '#555', `Potichats ${F.name} : ${known.join(', ') || '—'}${hid ? ` (+ ${hid} à débloquer)` : ''}`]);
+  const lines = rows.flatMap(([f, col, t]) => { ctx.font = f + ' "Trebuchet MS"'; return wrapText(t, tw).map(l => [f, col, l]); });
+  const bh = 12 + lines.length * 14, bx = Math.max(6, tip.x - bw - 8), by = clamp(tip.y - bh / 2, 6, H - bh - 6);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#eaf4ff'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+  lines.forEach(([f, col, l], i) => { ctx.font = f + ' "Trebuchet MS"'; ctx.fillStyle = col; ctx.fillText(l, bx + 8, by + 18 + i * 14); });
 }
 function cycleChar(d) { // ne passe que par les persos débloqués : les autres restent un mystère
   const ok = CHAR_KEYS.filter(charOk), i = Math.max(0, ok.indexOf(charKey));
@@ -7247,6 +7275,7 @@ function drawTitle() {
   drawCharCard(W - SW - 12, 160 + bh + 8, SW); // même écart (8 px) qu'entre l'objectif commun et les succès
   drawVolumeWidget(14, 14);
   drawAchTip(); // en tout dernier : la bulle passe par-dessus les panneaux
+  drawFamTip();
 }
 
 // ---------- LE JUNGLER (boss de la Lane du milieu, refait le 09/12/2026) ----------
