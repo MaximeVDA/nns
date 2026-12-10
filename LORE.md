@@ -8,7 +8,7 @@ Source : serveur Discord « N A R U » (relevé du 13/11/2026). Ton visé : humo
 |---|---|---|
 | **Narudjo / Naru** (héros) | Streameur, toujours en retard (« quart d'heure béarnais »), joue « pépouze », s'arrête pour admirer les plantes, adore les câlins, PC en carton + connexion pourrie, téléphone à 1 %. Règlement = « Les 7 Nindôs » | Héros ninja. Attaque de base : shurikens / « Naruto run » en dash. Passif comique : jauge de **Retard** qui monte |
 | **Lou (Lou-Marine)** | Compagne / co-streameuse (Twitch Lou) | PNJ ou allié de coop ; « Nalou » = jeux en duo |
-| **Kyubi (Kyukyu) & Biscuit (Bibi)** | Les chats de Naru | Familiers à débloquer ; « attaque mimi-queue — c'est très efficace ! » |
+| **Kyubi (Kyukyu) & Biscuit (Bibi)** | Les chats de Naru | Surgissent parfois du décor dans une salle de trolls pour aider (Kyubi griffe, Biscuit lance des shurikens) ; « attaque mimi-queue — c'est très efficace ! » |
 | **Bibite** | Running gag (« la bibiffle de Bibite », récompense de chaîne proposée) | Objet / boss gag — à préciser |
 | **Lolaptite (Lolap)** | Modo très active. « Ne pas énerver Lolap » (message de bienvenue) | Mini-boss : si on l'énerve, elle ban |
 | **Les Câlineurs** | Rôle des modos | Alliés qui soignent par câlin |

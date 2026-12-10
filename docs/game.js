@@ -696,9 +696,12 @@ function zatoGreet() {
 }
 
 // --- COMPAGNONS : récompense de boss ---
+// Kyubi et Biscuit (déc. 2026) : plus sur le piédestal du boss. Dans 1 salle de trolls sur 10, l'un des deux (moitié-moitié)
+// surgit du décor et aide jusqu'à ce que la salle soit nettoyée, puis repart. Kyubi griffe de près, Biscuit tire de loin.
+const CAT_CHANCE = 0.1;
 const COMPANIONS = {
-  kyubi:   { name: 'Kyubi', role: 'griffe les trolls proches', desc: 'Le chasseur : il fonce sur les trolls à moins de 5 cases de toi et les griffe (« attaque mimi-queue ! C\'est très efficace. »), toutes les 0,6 s.', icon: '🐈', col: '#f7a541' },
-  biscuit: { name: 'Biscuit', role: 'tire avec toi', desc: 'Le tireur : à chacun de tes tirs, il tire aussi un shuriken dans la même direction (la moitié de tes dégâts). Entre deux tirs, il dort près de papa.', icon: '🐱', col: '#b08968' },
+  kyubi:   { name: 'Kyubi', role: 'griffe les trolls', desc: 'Le chasseur : il surgit du décor, fonce sur le troll le plus proche et le griffe au corps à corps (« attaque mimi-queue ! C\'est très efficace. »), toutes les 0,5 s, jusqu\'à ce que la salle soit nettoyée.', icon: '🐈', col: '#f7a541' },
+  biscuit: { name: 'Biscuit', role: 'lance des shurikens', desc: 'Le tireur : il surgit du décor, se poste à distance du troll le plus proche et lui lance un shuriken toutes les 0,55 s, jusqu\'à ce que la salle soit nettoyée.', icon: '🐱', col: '#b08968' },
 };
 // --- JULIEN : une fois libéré, il chambre Naru de temps en temps (taquin, façon chat Twitch / Discord) ---
 const JULIEN_PIQUES = [
@@ -1003,7 +1006,7 @@ function submitScore(auto) {
 
 
 // ---------- PERSONNAGES JOUABLES (déc. 2026) ----------
-// Pas des skins : chacun incarne un gameplay avec un TALENT de départ, qui grandit à chaque boss vaincu (boss 1 et 2 ;
+// Pas des skins : chacun incarne un gameplay avec un TALENT de départ, qui grandit d'un niveau à chaque power-up pris sur le piédestal des boss 1 et 2 (on peut aussi le revendre sur Vinted) (
 // le 3e termine la partie), et un malus. Mêmes dégâts et même cadence pour tous ; l'arme vient du Potichapon.
 // Rien ne touche au retard : les temps restent comparables. Si le perso joué est aussi un boss, un PNJ ou un potichat,
 // Naru prend sa place (voir SWAP).
@@ -1044,9 +1047,9 @@ const CH = () => CHARS[(P && P.char) || charKey] || CHARS.naru;
 const charOk = k => k === 'naru' || unlocked('char', k);
 // bonus de famille (déc. 2026) : chaque potichat sauvé de la famille du perso joué fait monter son bonus (3 niveaux)
 const famLv = (k = P && P.char) => (P && CHARS[k] && P.char === k ? Math.min(3, famN(CHARS[k].fam)) : 0);
-const talentLines = (c, lvl = 2) => [['base', c.base], ...(lvl >= 1 ? [[c.up2 ? 'Boss 1' : 'Chaque boss', c.up1]] : []), ...(lvl >= 2 && c.up2 ? [['Boss 2', c.up2]] : [])];
+const talentLines = (c, lvl = 2) => [['base', c.base], ...(lvl >= 1 ? [[c.up2 ? 'Power-up 1' : 'Chaque power-up', c.up1]] : []), ...(lvl >= 2 && c.up2 ? [['Power-up 2', c.up2]] : [])];
 const albumMax = () => [70, 55, 40][P.talent || 0] || 40; // VinsGecko : 70, puis 55, puis 40 vignettes
-const zatoTier = () => !P.zatoCash || !P.talent ? 0 : P.coins >= 100 ? 3 : P.coins >= 60 ? 2 : P.coins >= 30 ? 1 : 0; // paliers de richesse (après le boss 1)
+const zatoTier = () => !P.zatoCash || !P.talent ? 0 : P.coins >= 100 ? 3 : P.coins >= 60 ? 2 : P.coins >= 30 ? 1 : 0; // paliers de richesse (après le power-up 1)
 const zatoDmgK = () => (P && P.zatoCash ? 1 + Math.min(P.coins, 100) / 200 : 1);
 // Naru remplace le perso joué quand celui-ci est aussi un boss, un PNJ ou un potichat. who : qui est remplacé.
 // lines : l'échange de blagues dans le chat, [texte, auteur] ; title/sub : bandeau du boss.
@@ -1227,14 +1230,22 @@ function newPlayer() {
 }
 
 const lumOf = hex => { const n = parseInt(hex.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
-function talentUp() { // à chaque boss vaincu (sauf le dernier), le talent du perso grandit
-  const c = CH(); P.talent = (P.talent || 0) + 1;
-  const lvl = P.talent; let txt = lvl === 1 || !c.up2 ? c.up1 : c.up2;
+function talentNext() { // ce que donnera le prochain niveau du talent (bulle du power-up)
+  const c = CH(), lvl = (P.talent || 0) + 1;
+  return lvl === 1 || !c.up2 ? c.up1 : c.up2;
+}
+function talentUp() { // power-up pris sur le piédestal d'un boss (déc. 2026 : la montée n'est plus automatique)
+  const c = CH(), from = (P.talent || 0) + 1; let txt = talentNext(); P.talent = from;
+  const lvl = P.talent;
   if (P.char === 'naru') { const t = upgradeWeapon(); if (t) txt = t; else { P.dmg += 0.5; txt = 'arme déjà au maximum : +0,5 Attaque'; } }
   else if (P.char === 'julien') { if (lvl === 1) P.jet = true; else { P.fly = true; const x = P.maxJumps - 2; if (x > 0) { P.maxDashes += x; P.dashes += x; txt += ` (tes ${x} saut${x > 1 ? 's' : ''} en plus devien${x > 1 ? 'nent' : 't'} des dashs)`; } } } // en vol, un saut en plus ne sert plus
   else if (P.char === 'lola') { if (lvl === 1) P.elemK = 1.5; else P.elemP = 0.3; }
   else if (P.char === 'lou') { if (lvl === 1) P.louGuard = P.louReady = true; }
-  const t1 = `⭐ Talent « ${c.talent} » — niveau ${lvl + 1}`; showBanner(t1, txt, '#ffd93d', readTime(t1, txt), true);
+  burst(cx(P), cy(P), '#ffd93d', 30, 280); shake = Math.max(shake, 5);
+  floatText(cx(P), P.y - 40, `⭐ Talent niveau ${from} → ${from + 1}`, '#ffd93d', 16, 2.5);
+  const t1 = `⭐ Talent « ${c.talent} » : niveau ${from} → ${from + 1}`, t2 = 'Nouveau : ' + txt + '  ·  détail complet à la pause';
+  showBanner(t1, t2, '#ffd93d', readTime(t1, t2) + 1, true);
+  chat(pick(['LE TALENT MONTE', 'il a pris le power-up', 'pas vendu sur Vinted, respect']));
 }
 
 function startGame() {
@@ -1336,7 +1347,7 @@ function nextFloor() {
 function startFloor() {
   fmap = genFloorMap(); cell = fmap.start; pendingMove = null;
   P.revUsed = false; // ctarwen : de nouveau disponible
-  P.louReady = !!P.louGuard; // Lou (boss 1) : le premier coup de l'étage est annulé
+  P.louReady = !!P.louGuard; // Lou (power-up 1) : le premier coup de l'étage est annulé
   if (floorIdx > 0) {
     if (P.floorHeart) { P.maxHp += 2; P.hp += 2; } // Saucisson Normand
     const c = famN('calin'); if (c >= 2) P.shield += c >= 3 ? 4 : 2; // famille Câlin
@@ -1351,6 +1362,7 @@ function enterRoom(from) {
   decoy = null;
   if (!cell.room) cell.room = genRoom(cell.type, LV(), cell);
   room = cell.room; RC = room.cols; RW = RC * TILE;
+  familiars = familiars.filter(f => !f.temp); // Kyubi et Biscuit restent dans leur salle
   const firstVisit = !cell.visited; revealAround(cell);
   lashes = []; if (P) P.echoQ = [];
   bullets = []; ebullets = []; particles = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; trailPts = []; slashFx = []; traps = []; bubbles = []; planks = []; bombs = [];
@@ -1385,6 +1397,7 @@ function enterRoom(from) {
       e.x = e.hx = t.x; e.y = e.hy = t.y; e.vx = e.vy = 0;
     }
   }
+  if (firstVisit && room.type === 'combat' && room.enemies.length && Math.random() < CAT_CHANCE) roomCat(); // 1 salle de trolls sur 10
   if (firstVisit && room.props && room.props.length && !propHinted.has(LV().key)) { propHinted.add(LV().key); chat(pick(PROPS[LV().key].hint)); }
   if (room.npc) zatoGreet();
   if (room.type === 'shop') { // le temps s'arrête chez le marchand
@@ -2944,6 +2957,28 @@ function chat(text, user, hl = false) {
 const fmtK = k => String(+k.toFixed(2)).replace('.', ',');
 function fmtRetard(m) { m = Math.floor(m); const h = Math.floor(m / 60), mm = m % 60; return (h ? h + 'h' : '') + String(mm).padStart(h ? 2 : 1, '0') + (h ? '' : ' min'); }
 
+function roomCat() { // Kyubi ou Biscuit (moitié-moitié) surgit du décor, loin de Naru, un peu après l'entrée
+  const type = Math.random() < 0.5 ? 'kyubi' : 'biscuit';
+  let tx = Math.floor(RC / 2);
+  for (let k = 0; k < 40; k++) { const t = randi(4, RC - 5); if (room.gh[t] > 0 && Math.abs(t * TILE - cx(P)) > 260) { tx = t; break; } }
+  const gy = (ROWS - (room.gh[tx] || 1)) * TILE;
+  familiars.push({ type, temp: true, x: tx * TILE + 6, y: gy - 20, gy, cd: 0.4, tx: 0, ty: 0, anim: 0, tagT: 0, wait: 1.2, pop: 0 });
+}
+function catPops(f) { // il jaillit du décor : terre, feuilles, et un bond
+  const c = COMPANIONS[f.type];
+  burst(f.x + 10, f.gy, '#8d6e63', 24, 280, 4); burst(f.x + 10, f.gy, '#7bed9f', 12, 220, 3); shake = Math.max(shake, 4);
+  f.pop = 0.5; f.tagT = 6;
+  floatText(f.x + 10, f.gy - 60, `${c.name} surgit du décor !`, c.col, 15, 2.2);
+  if (f.type === 'kyubi') { chat('KYUBIIII'); chat('attaque mimi-queue !!', 'Lolaptite'); }
+  else { chat('Biscuit <3'); chat('il était caché derrière le décor depuis le début ?', 'Julien'); }
+}
+function catsLeave() { // la salle est nettoyée : les chats retournent à leurs occupations
+  for (const f of familiars) if (f.temp && !(f.wait > 0)) {
+    burst(f.x + 10, f.y + 10, COMPANIONS[f.type].col, 16, 200, 3);
+    floatText(f.x + 10, f.y - 16, f.type === 'kyubi' ? 'Kyubi retourne chasser les mouches' : 'Biscuit retourne dormir', COMPANIONS[f.type].col, 12, 2);
+  }
+  familiars = familiars.filter(f => !f.temp);
+}
 function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0, ty: 0, anim: 0, tagT: 12 }); } // tagT : nom et rôle affichés au-dessus au début
 
 // ---------- joueur ----------
@@ -3016,7 +3051,7 @@ function updatePlayer(dt) {
   // dash : chaque charge se recharge avec le temps (plus vite avec la famille Mobilité ; Dubeys recharge tout à chaque troll éliminé)
   if (P.dashes < P.maxDashes) { P.dashRegen = (P.dashRegen || 0) + dt; if (P.dashRegen >= dashRecharge()) { P.dashRegen = 0; P.dashes++; } } else P.dashRegen = 0;
   if (hit('KeyW', 'KeyZ', 'Space')) P.jumpBuf = 0.12; else P.jumpBuf -= dt;
-  if (P.fly && !F.water && P.dashT <= 0) { // Julien (boss 2) : vol libre, à travers les plateformes
+  if (P.fly && !F.water && P.dashT <= 0) { // Julien (power-up 2) : vol libre, à travers les plateformes
     const my = padMove && Math.abs(padMove.y) > 0.3 ? Math.sign(padMove.y) : (down('KeyS') ? 1 : 0) - (down('KeyW', 'KeyZ', 'Space') ? 1 : 0);
     P.vy += clamp(my * P.speed * 0.9 - P.vy, -1800 * dt, 1800 * dt); P.dropT = Math.max(P.dropT, 0.05); P.jumpBuf = 0;
     if (Math.random() < 0.4) particles.push({ x: cx(P) + rand(-6, 6), y: P.y + P.h, vx: rand(-20, 20), vy: 90, life: 0.25, max: 0.25, col: '#74b9ff', size: 4 });
@@ -3029,7 +3064,7 @@ function updatePlayer(dt) {
     else if (P.jumps < P.maxJumps) { P.vy = -580; P.jumps = Math.max(P.jumps, 1) + 1; P.jumpBuf = 0; burst(cx(P), P.y + P.h, '#ffe66d', 8, 120); }
   }
   if (!down('KeyW', 'KeyZ', 'Space') && P.vy < -250 && !F.water && !P.fly) P.vy += 2600 * dt; // saut variable
-  if (P.jet && !P.fly && !P.onGround && !F.water && P.dashT <= 0 && down('KeyW', 'KeyZ', 'Space') && P.vy > -150 && P.jetG > 0) { // Julien (boss 1) : le boost
+  if (P.jet && !P.fly && !P.onGround && !F.water && P.dashT <= 0 && down('KeyW', 'KeyZ', 'Space') && P.vy > -150 && P.jetG > 0) { // Julien (power-up 1) : le boost
     P.jetG -= dt; P.vy = Math.max(P.vy - 3200 * dt, -300);
     if (Math.random() < 0.7) particles.push({ x: cx(P) + rand(-4, 4), y: P.y + P.h, vx: rand(-30, 30), vy: rand(120, 220), life: 0.3, max: 0.3, col: pick(['#ff8c1a', '#ffd93d']), size: 5 });
   }
@@ -3132,9 +3167,6 @@ function updatePlayer(dt) {
     if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
     P.shootDir = { x: sx, y: sy };
     fireShots(cx(P) + sx * 10, P.y + 14, sx, sy);
-    familiars.filter(f => f.type === 'biscuit').forEach(f => {
-      const b = makeShot(f.x + 10, f.y + 10, sx, sy, P.dmg * 0.5 * allyK(), 0, 'shuriken'); b.r = 4; bullets.push(b);
-    });
   }
 }
 
@@ -3145,7 +3177,7 @@ function firePatience() {
   bullets.push(b); P.charge = 0; P.fireCd = wp.delay * RAR(P.rarity).delay * P.rate; shake = 2 + 6 * f;
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
-const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1) * (P.soreFloor === floorIdx ? 1.25 : 1) / (P.zatoCash && P.talent >= 2 ? 1 + Math.min(P.coins, 100) / 400 : 1); // Zato (boss 2) : la richesse accélère // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
+const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1) * (P.soreFloor === floorIdx ? 1.25 : 1) / (P.zatoCash && P.talent >= 2 ? 1 + Math.min(P.coins, 100) / 400 : 1); // Zato (power-up 2) : la richesse accélère // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
 function naruDmg() { return P.dmg * zatoDmgK() * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1); } // Naru seul (Bibiffle, piétinement, potichats…)
 function playerDmg() { return naruDmg() * wpPower() * (P.weapon === 'batte' ? 1 + 0.1 * (P.stars || 0) : 1); } // wpPower : niveau, étalonnage et passifs de l'arme
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
@@ -3500,7 +3532,7 @@ function wpHit(e, dmg, wp, x, y, wasAlive = true) { // maîtrises « à l'impact
 // Lola, l'élémentaliste : un élément au hasard sur un coup (moins souvent par coup avec les armes rapides).
 // Les quatre se valent : chacun ajoute 30 % des dégâts du coup (le feu 40 %, mais en 3 s) et un contrôle.
 // Sur un boss, le contrôle (ralenti, sonné, éjecté) ne prend pas : il devient +30 % de dégâts.
-// Boss 1 vaincu (k = 1,5) : dégâts et durées +50 %, et chaque élément touche aussi les voisins.
+// Power-up 1 (k = 1,5) : dégâts et durées +50 %, et chaque élément touche aussi les voisins.
 const ELEMS = ['feu', 'gel', 'eclair', 'pilier'];
 function elemProc(e, dmg) {
   if (e.dead && e.hp <= 0) return;
@@ -3812,9 +3844,10 @@ function killEnemy(e) {
     shake = 20; rumble(450, 1);
     showBanner('BOSS VAINCU !', pick(['Câlin de réconciliation.', 'Le chat explose de joie.', 'POGGERS dans le chat.']), '#ffd93d');
     chat('GGGGG', 'VinsGecko'); chat('incroyaaaaable', 'ChesterZedog'); chat('il a pas rush, respect', 'Lolaptite');
-    if (floorIdx < levels.length - 1) talentUp();
-    const comp = ['kyubi', 'biscuit'][floorIdx];
-    if (comp && !P.companions.includes(comp)) room.pedestals.push(makePedestal(W / 2 - 15, (ROWS - 1) * TILE, comp, 0));
+    if (floorIdx < levels.length - 1) { // power-up de talent : à prendre (E) ou à revendre sur Vinted (R maintenu)
+      room.pedestals.push(makePedestal(W / 2 - 15, (ROWS - 1) * TILE, 'talent', 0));
+      chat(pick(['un power-up !!', 'tu le prends ou Vinted ?', 'le talent va monter']));
+    }
     if (floorIdx === 1 && runRar.seen < runRar.top) { // filet : la rareté de la partie n'est pas encore sortie, le boss la lâche
       const o = weaponOffer([P.weapon]); room.pedestals.push(makePedestal(W / 2 + 90, (ROWS - 1) * TILE, o.k, 0, runRar.top));
       chat(pick(['il a lâché une arme !', 'le boss drop du stuff', 'ça brille là']));
@@ -4808,9 +4841,24 @@ function update(dt) {
   familiars.forEach((f, i) => {
     f.anim += dt; f.cd -= dt;
     let tx = P.x - P.facing * (30 + i * 26), ty = P.y + 8;
-    if (f.type === 'kyubi') {
-      const tgt = room.enemies.find(e => dist(cx(e), cy(e), f.x, f.y) < 160);
-      if (tgt) { tx = cx(tgt) - 10; ty = cy(tgt) - 10; if (f.cd <= 0 && dist(cx(tgt), cy(tgt), f.x + 10, f.y + 10) < 40) { f.cd = 0.6; allySrc = true; hurtEnemy(tgt, (2.5 + floorIdx) * allyK(), 0, true); allyOnHit(tgt, (2.5 + floorIdx) * allyK()); allySrc = false; floatText(f.x, f.y - 10, 'mimi-queue !', '#f7a541', 11); } }
+    if (f.wait > 0) { if ((f.wait -= dt) <= 0) catPops(f); return; } // pas encore sorti du décor
+    if (f.pop > 0) { f.pop -= dt; f.y = f.gy - 20 - Math.sin((1 - Math.max(0, f.pop) / 0.5) * Math.PI) * 55; return; } // le bond
+    const foe = (r = 1e9) => { let best = null, bd = r; for (const e of room.enemies) if (!e.dead && !e.intangible) { const d = dist(cx(e), cy(e), f.x + 10, f.y + 10); if (d < bd) { bd = d; best = e; } } return best; };
+    if (f.type === 'kyubi') { // le chasseur : fonce sur le troll le plus proche, où qu'il soit, et griffe de près
+      const tgt = foe();
+      if (tgt) {
+        tx = cx(tgt) - 10; ty = cy(tgt) - 10;
+        if (f.cd <= 0 && dist(cx(tgt), cy(tgt), f.x + 10, f.y + 10) < 42) { const d = (3 + floorIdx * 1.5) * allyK(); f.cd = 0.5; allySrc = true; hurtEnemy(tgt, d, Math.sign(cx(tgt) - f.x - 10) * 140, true); allyOnHit(tgt, d); allySrc = false; burst(cx(tgt), cy(tgt), '#f7a541', 6, 140, 2); floatText(f.x, f.y - 10, 'mimi-queue !', '#f7a541', 11); }
+        f.x += (tx - f.x) * Math.min(1, 9 * dt); f.y += (ty - f.y) * Math.min(1, 9 * dt); return;
+      }
+    } else { // le tireur : se poste à distance du troll le plus proche, côté Naru, et lance un shuriken
+      const tgt = foe();
+      if (tgt) {
+        const side = cx(P) < cx(tgt) ? -1 : 1;
+        tx = clamp(cx(tgt) + side * 200, 40, RW - 60); ty = clamp(cy(tgt) - 70, 50, H - 120);
+        if (f.cd <= 0 && dist(cx(tgt), cy(tgt), f.x + 10, f.y + 10) < 380) { const b = makeShot(f.x + 10, f.y + 10, cx(tgt) - f.x - 10, cy(tgt) - f.y - 10, P.dmg * 0.75 * allyK(), 0, 'shuriken'); b.r = 4; b.g = 0; bullets.push(b); f.cd = 0.55; }
+        f.x += (tx - f.x) * Math.min(1, 4 * dt); f.y += (ty - f.y) * Math.min(1, 4 * dt); return;
+      }
     }
     f.x += (tx - f.x) * Math.min(1, 6 * dt); f.y += (ty - f.y) * Math.min(1, 6 * dt);
   });
@@ -4887,7 +4935,7 @@ function update(dt) {
     }
     // les armes s'échangent avec E (comme la plante) ; soins et compagnons gratuits restent automatiques
     if (pd.item === 'bague') { if (interact) louChoice(pd, true); else if (hit('KeyR')) louChoice(pd, false); continue; }
-    if ((pd.price === 0 && !WEAPONS[pd.item]) || interact) {
+    if ((pd.price === 0 && !WEAPONS[pd.item] && pd.item !== 'talent') || interact) {
       if (pd.item === 'bibite' && P.bibites >= bibMax()) { if (interact) floatText(cx(pd), pd.y - 30, `Déjà ${bibMax()} Bibiffles (le maximum)`, '#ff6bcb', 12); continue; }
       if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([deal(zatoLines('broke'))]); } continue; }
       const zatoSale = pd.price > 0 && room.npc;
@@ -4930,7 +4978,7 @@ function update(dt) {
     chat(pick(['et le potichat là ??', 'LIBÈRE-LE', 'on laisse personne derrière']), 'Lolaptite');
   }
   if (!room.open && !room.locked && room.enemies.length === 0 && room.cages.length === 0) {
-    room.open = true; room.cleared = true;
+    room.open = true; room.cleared = true; catsLeave();
     P.roomBuff = 1; if (room.blackout > 100) room.blackout = 0; // la connexion revient
     if (cbOn('biz+chat') && !P.roomHit && ['combat', 'elite', 'defi', 'temps', 'boss'].includes(room.type)) { P.coins += 5; floatText(cx(P), P.y - 60, '💜 +5 Narouuuz en bits (salle sans coup)', '#bfa0ff', 13); chat(pick(['cheer100', 'bits pour le no-hit', 'PROPRE', 'GG le no-hit']), pick(USERS)); } // Chat + Business
     if (famLv('zato') >= 1 && ['combat', 'elite', 'defi', 'temps', 'boss'].includes(room.type)) { const g = Math.min(10, Math.round(P.coins * 0.05)); if (g > 0) { P.coins += g; floatText(cx(P), P.y - 44, `+${g} Narouuuz d'intérêts`, '#ffd93d', 13); } } // Zato, famille Business
@@ -4994,11 +5042,19 @@ function freeCage(c) {
 }
 
 const SELL_TIME = 1;
-const canSell = pd => !pd.taken && pd.price === 0 && !!WEAPONS[pd.item];
-const sellValue = pd => Math.round(((pd.item === 'shuriken' ? 2 : 6) + floorIdx * 2) * RAR(pd.rar).sell);
+const canSell = pd => !pd.taken && pd.price === 0 && (!!WEAPONS[pd.item] || pd.item === 'talent');
+const TALENT_SELL = [40, 60]; // power-up de talent revendu sur Vinted : boss 1, boss 2 (beaucoup plus qu'une arme)
+const sellValue = pd => pd.item === 'talent' ? TALENT_SELL[Math.min(floorIdx, 1)] : Math.round(((pd.item === 'shuriken' ? 2 : 6) + floorIdx * 2) * RAR(pd.rar).sell);
 function sellWeapon(pd) {
   const k = pd.item, v = sellValue(pd), x = pd.x + 15, y = pd.y;
   pd.taken = true; pd.sell = 0;
+  if (k === 'talent') { // le power-up de talent part sur Vinted
+    for (let i = 0; i < v; i++) room.pickups.push({ kind: 'coin', x: x + rand(-6, 6), y: y, vx: rand(-70, 70), vy: rand(-340, -180), w: 10, h: 10, t: 0 });
+    burst(x, y + 4, '#ffd93d', 26, 260); shake = 5;
+    floatText(x, y - 30, `Power-up de talent vendu sur Vinted : +${v} Narouuuz`, '#ffd93d', 14);
+    chat(pick(['IL A VENDU SON TALENT', 'Vinted > talent', 'le talent ça paie pas, les Narouuuz si', 'Zato est jaloux de cette vente']));
+    return;
+  }
   for (let i = 0; i < v; i++) room.pickups.push({ kind: 'coin', x: x + rand(-6, 6), y: y, vx: rand(-50, 50), vy: rand(-320, -180), w: 10, h: 10, t: 0 });
   burst(x, y + 4, WEAPONS[k].col, 20, 240); shake = 4;
   floatText(x, y - 30, `${weaponLabel(k, pd.rar)} vendu sur Vinted : +${v} Narouuuz`, RAR(pd.rar).col, 14);
@@ -5009,15 +5065,11 @@ function sellWeapon(pd) {
 
 function takePedestal(pd) {
   const k = pd.item;
+  if (k === 'talent') { pd.taken = true; talentUp(); return; }
   if (k === 'cle') { pd.taken = true; P.keys++; showBanner('🔑 Une clé !', 'Elle ouvre un coffre : une arme, un power-up… ou des Bibiffles', '#f9ca24', 3, false, true); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
   if (k === 'bibite') { pd.taken = true; const n = Math.min(pd.qty || 1, bibMax() - P.bibites); P.bibites += n; floatText(cx(P), P.y - 30, `+${n} Bibiffle${n > 1 ? 's' : ''} de Bibite`, '#ff6bcb', 14, 1.1 + PICKUP_EXTRA); bibiteIntro(); return; }
   if (k === 'gaspacho') { pd.taken = true; P.hp = P.maxHp; showBanner('Gaspacho d\'Acres', 'Soin complet. Mnom mnom mnom.', '#ff6b6b'); return; }
   if (k === 'calin') { pd.taken = true; P.shield += 2; showBanner('🤗 Câlin à emporter', 'Il encaisse le prochain coup à ta place', '#ff9ff3', 2.5, false, true); chat('!calin', pick(USERS)); return; }
-  if (COMPANIONS[k]) {
-    pd.taken = true; P.companions.push(k); addFamiliar(k);
-    { const t1 = 'Compagnon : ' + COMPANIONS[k].name, s1 = COMPANIONS[k].desc + '  Il te suit pour le reste de la partie.'; showBanner(t1, s1, COMPANIONS[k].col, readTime(t1, s1)); }
-    chat(k === 'kyubi' ? 'KYUBIIII' : 'Biscuit <3'); return;
-  }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
   const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; applyMastery(); stats.items++;
   // bandeau court : nom, rareté, icônes des passifs. Le détail (description, passifs, comparaison) est à la pause.
@@ -6191,7 +6243,7 @@ function drawRoomStuff() {
         ctx.fillStyle = '#aaa'; ctx.fillText(pd.full, pd.x + 4, pd.y + 56); ctx.fillStyle = '#ff4757'; ctx.fillRect(pd.x - 6, pd.y + 51, 20, 2);
       } else ctx.fillText(pd.price + ' ¤', pd.x + 15, pd.y + 56);
     }
-    if (overlap(P, pd)) bubbleTop = pd.item === 'bague' ? pd.y - 110 : pd.y - (canSell(pd) ? 40 : 16) - 28;
+    if (overlap(P, pd)) bubbleTop = pd.item === 'bague' ? pd.y - 110 : pd.item === 'talent' ? pd.y - 120 : pd.y - (canSell(pd) ? 40 : 16) - 28;
     if (pd.item === 'bague') {
       if (overlap(P, pd)) {
         drawSpeech(pd.x + 15, pd.y - 12, `💍 Bonus : ${pd.ring.bonus.desc}  ·  Malus : ${pd.ring.malus.desc}`, '#ffe3f1', 300);
@@ -6201,9 +6253,9 @@ function drawRoomStuff() {
     }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
-      if (COMPANIONS[pd.item]) drawSpeech(pd.x + 15, pd.y - 42, COMPANIONS[pd.item].desc, '#fff3d6', 320);
+      if (pd.item === 'talent') drawSpeech(pd.x + 15, pd.y - 66, `Talent « ${CH().talent} », niveau ${(P.talent || 0) + 1} → ${(P.talent || 0) + 2} : ${talentNext()}`, '#fff3d6', 320);
       const wIcons = WEAPONS[pd.item] ? perkIcons(pd.perks) : '';
-      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ ' : '') + (WEAPONS[pd.item] ? inf.name + ' ' + RAR(pd.rar).name + (wIcons ? ' ' + wIcons : '') + (pd.xp ? ' · Nv ' + wpLevel(pd.xp) : '') + '  ·  ' + detailsHint() : inf.kind + ' : ' + inf.name) + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
+      drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] || pd.item === 'talent' ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ ' : '') + (WEAPONS[pd.item] ? inf.name + ' ' + RAR(pd.rar).name + (wIcons ? ' ' + wIcons : '') + (pd.xp ? ' · Nv ' + wpLevel(pd.xp) : '') + '  ·  ' + detailsHint() : inf.kind + ' : ' + inf.name) + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
       if (canSell(pd)) {
         drawBubble(pd.x + 15, pd.y - 40, `[${K('sell')} maintenu] Revendre sur Vinted : +${sellValue(pd)} ¤`, '#ffe9a8');
         if (pd.sell > 0) { // jauge de revente, au-dessus des bulles (Naru cache le piédestal)
@@ -6278,6 +6330,7 @@ function itemInfo(k) {
   if (k === 'calin') return { name: 'Câlin à emporter', icon: '🤗', col: '#ff9ff3', kind: 'Protection' };
   if (k === 'bague') return { name: 'Bague de fiançailles', icon: '💍', col: '#ff9ff3', kind: 'Bague' };
   if (k === 'cle') return { name: 'Clé de coffre', icon: '🗝️', col: '#f9ca24', kind: 'Clé' };
+  if (k === 'talent') return { name: 'Talent +1 niveau', icon: '⭐', col: '#ffd93d', kind: 'Power-up' };
   if (k === 'bibite') return { name: 'Bibiffle de Bibite', icon: '🧸', col: '#ff9fd8', kind: 'Grenade' };
   if (COMPANIONS[k]) return Object.assign({ kind: 'Compagnon' }, COMPANIONS[k]);
   return Object.assign({ kind: 'Arme' }, WEAPONS[k]);
@@ -6644,6 +6697,7 @@ function drawFamiliars() {
   }
   drawFigs();
   familiars.forEach((f, fi) => {
+    if (f.wait > 0) return;
     drawCatHead(f.x + 10, f.y + 10, 9, f.type === 'kyubi' ? '#f7a541' : '#b08968', { sleep: f.type === 'biscuit' && Math.sin(f.anim) > 0.6 });
     if (f.tagT > 0) { f.tagT -= 1 / 60; const c = COMPANIONS[f.type]; ctx.globalAlpha = Math.min(1, f.tagT); ctx.font = 'bold 10px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; const t = c.name + ' · ' + c.role, ty = f.y - 6 - fi * 13; ctx.strokeText(t, f.x + 10, ty); ctx.fillStyle = c.col; ctx.fillText(t, f.x + 10, ty); ctx.globalAlpha = 1; } // une ligne par compagnon : pas de chevauchement
   });
@@ -6953,16 +7007,14 @@ function drawBuild() {
   const ch = CH(), lv = P.talent || 0;
   col(40, 300 + oy, `⭐  TALENT : ${ch.name} — « ${ch.talent} » (niveau ${lv + 1}/${ch.up2 ? 3 : 3})`, '#ffd93d');
   let ty = 320 + oy; ctx.font = '12px "Trebuchet MS"';
-  for (const [k, t] of talentLines(ch, 2)) { const on = k === 'base' || (k === 'Boss 2' ? lv >= 2 : lv >= 1); ctx.fillStyle = on ? '#eee' : '#777'; for (const l of wrapText((on ? '✔ ' : '🔒 ') + (k === 'base' ? '' : k + ' : ') + t, 330)) { ctx.fillText(l, 50, ty); ty += 14; } }
+  for (const [k, t] of talentLines(ch, 2)) { const on = k === 'base' || (k === 'Power-up 2' ? lv >= 2 : lv >= 1); ctx.fillStyle = on ? '#eee' : '#777'; for (const l of wrapText((on ? '✔ ' : '🔒 ') + (k === 'base' ? '' : k + ' : ') + t, 330)) { ctx.fillText(l, 50, ty); ty += 14; } }
   ctx.fillStyle = '#ff7675'; for (const l of wrapText('− ' + ch.minus, 330)) { ctx.fillText(l, 50, ty); ty += 14; }
   { const fl = famLv(), F = FAMILIES[ch.fam]; ctx.fillStyle = '#74b9ff'; for (const l of wrapText(`${F.icon} Famille ${F.name} (${fl}/3) — « ${ch.fb.name} »` + (fl ? ' : ' + ch.fb.lv.slice(0, fl).join(' ; ') : ' : sauve un potichat de la famille'), 330)) { ctx.fillText(l, 50, ty); ty += 14; } } // bonus de famille
-  // compagnons
-  col(40, ty + 14, '🐾  COMPAGNONS (boss)', '#f7a541');
-  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
-  if (!P.companions.length) ctx.fillText('Aucun pour l\'instant. Bats un boss !', 50, ty + 36);
+  // Kyubi et Biscuit : ils ne suivent plus Naru, ils surgissent dans certaines salles
+  col(40, ty + 14, '🐾  KYUBI & BISCUIT', '#f7a541');
+  ctx.font = '12px "Trebuchet MS"'; ctx.fillStyle = '#ccc';
   let cy0 = ty + 36;
-  P.companions.forEach(k => { ctx.font = 'bold 13px "Trebuchet MS"'; ctx.fillStyle = COMPANIONS[k].col; ctx.fillText(COMPANIONS[k].name + ' — ' + COMPANIONS[k].role, 50, cy0); cy0 += 16;
-    ctx.font = '11px "Trebuchet MS"'; ctx.fillStyle = '#ccc'; wrapText(COMPANIONS[k].desc, 330).forEach(t => { ctx.fillText(t, 50, cy0); cy0 += 13; }); cy0 += 4; });
+  wrapText('Dans 1 salle de trolls sur 10, l\'un des chats de Naru surgit du décor pour aider : Kyubi griffe au corps à corps, Biscuit lance des shurikens de loin. Ils repartent une fois la salle nettoyée.', 330).forEach(t => { ctx.fillText(t, 50, cy0); cy0 += 14; });
   const ry = Math.max(400 + oy, cy0 + 8);
   if (P.ring) { col(40, ry, '💍  BAGUE DE LOU PREMS', '#ff9ff3'); ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee'; let yy = ry + 22; ctx.font = '12px "Trebuchet MS"'; for (const t of [...wrapText('Bonus : ' + P.ring.bonus.desc, 340), ...wrapText('Malus : ' + P.ring.malus.desc, 340)]) { ctx.fillText(t, 50, yy); yy += 15; } }
   // potichats

@@ -30,7 +30,7 @@ En ligne : https://maximevda.github.io/nns/ — publié automatiquement par GitH
 | Tirer (4 directions) | Flèches | Stick droit | Stick droit |
 | Dash | Shift | RB, LB ou gâchettes | R1, L1 ou gâchettes |
 | Interagir (plante, arme, Naroue, boutique, Zato) | E | B | ○ |
-| Revendre une arme posée sur un piédestal (« sur Vinted ») | R maintenu 1 s | Y maintenu | △ maintenu |
+| Revendre une arme ou un power-up de talent posé sur un piédestal (« sur Vinted ») | R maintenu 1 s | Y maintenu | △ maintenu |
 | Pause + récap du build | P / Échap | Start | Options |
 | Couper la musique | M | Back | Share |
 | Menus : difficulté / volume / valider | ◀ ▶ / ↑ ↓ / Entrée | Croix / A | Croix / ✕ |
@@ -44,7 +44,8 @@ La manette est détectée dès qu'on appuie sur un de ses boutons (Chrome, Edge,
 | Salle au trésor / boutique de Zato | Une **arme** (une seule équipée, prise avec E ; l'ancienne reste sur le piédestal ; Zato n'en vend qu'**une** par boutique). Une arme gratuite qu'on ne veut pas peut être **revendue** en maintenant R : 6 Narouuuz (2 pour le shuriken), +2 par étage. Les armes de la boutique ne se revendent pas |
 | La Naroue | 14 cases égales, bonus et malus en alternance. **Bonus** : Arme améliorée (une rareté de plus, donc un passif de plus, jusqu'à légendaire ; +0,5 Attaque sinon), +1 Cœur, Potichat ! (une cage apparaît ; 2 Bibiffles s'il n'en reste plus), Mode tryhard (cadence ×1,5 jusqu'à la fin de l'étage), Clé, Soin complet (un câlin à la place si la vie est déjà pleine), JACKPOT (Narudjette). **Malus** : 200 pompes (Naru fait réellement ses pompes, bloqué 4 s, puis bras en compote : cadence −20 % jusqu'à la fin de l'étage), Batterie 1 % (−1 cœur), Spoilers !, Taxe Zato (la moitié des Narouuuz ; quand on joue Zato, dont les Narouuuz font les dégâts : +20 min de retard à la place), Connexion pourrie (la prochaine salle de combat se joue dans le noir), Arme rayée (une rareté de moins et un passif perdu ; −0,5 dégât si elle est commune), +30 min. Avec cocoline99, jamais de malus |
 | Potichat libéré | Un **passif unique**, propre à chaque potichat |
-| Boss vaincu | Un **compagnon** (Kyubi après l'étage 1 : il fonce sur les trolls proches et les griffe ; Biscuit après l'étage 2 : il tire un shuriken à chacun de tes tirs). Leur rôle s'affiche sur le piédestal, au-dessus d'eux à leur arrivée et à la pause. Battre **Zato** donne en plus -50 % dans ses boutiques pour le reste de la partie |
+| Boss vaincu | Un **power-up de talent** sur le piédestal (boss 1 et 2) : on le prend avec E (le talent monte d'un niveau, et un bandeau montre le nouveau niveau et ce qu'il apporte) ou on le revend sur Vinted (R maintenu : 40 Narouuuz après le boss 1, 60 après le boss 2). Il ne se ramasse pas tout seul. Battre **Zato** donne en plus -50 % dans ses boutiques pour le reste de la partie |
+| Salle de trolls (1 sur 10) | **Kyubi ou Biscuit** (une chance sur deux chacun) surgit du décor un peu après l'entrée et aide jusqu'à ce que la salle soit nettoyée, puis repart. **Kyubi** fonce sur le troll le plus proche et le griffe au corps à corps ; **Biscuit** se poste à distance et lance des shurikens |
 
 `P` met le jeu en pause et affiche le récap complet du build. **Devant une arme posée** (piédestal, boutique), la pause montre plutôt une **comparaison** : ton arme et celle du piédestal, avec description, rareté et passifs complets. En jeu, ramasser une arme n'affiche qu'un bandeau court (nom, rareté, icônes des passifs) ; le piédestal montre la même chose.
 
@@ -119,11 +120,11 @@ Chaque potichat change une **mécanique** de jeu, jamais le retard. Cages garant
 
 ## Personnages
 
-Choix sur l'écran d'accueil (C ou clic sur un portrait ; LB / RB à la manette ; seuls les persos débloqués défilent, les autres restent un mystère). Chaque perso incarne un gameplay : un **talent de départ** qui **grandit à chaque boss vaincu** (boss 1 et boss 2 ; le 3e termine la partie), et un malus. Tous ont les mêmes dégâts et la même cadence, et aucun n'a d'arme fétiche. La fiche et la pause (« ⭐ TALENT ») montrent le talent et ses paliers ; une ligne sous les dashs montre son état en partie.
+Choix sur l'écran d'accueil (C ou clic sur un portrait ; LB / RB à la manette ; seuls les persos débloqués défilent, les autres restent un mystère). Chaque perso incarne un gameplay : un **talent de départ** qui **grandit d'un niveau à chaque power-up de talent pris** sur le piédestal des boss 1 et 2 (le 3e termine la partie ; un power-up revendu sur Vinted ne fait pas monter le talent), et un malus. Tous ont les mêmes dégâts et la même cadence, et aucun n'a d'arme fétiche. La fiche et la pause (« ⭐ TALENT ») montrent le talent et ses paliers ; une ligne sous les dashs montre son état en partie.
 
 **Le Potichapon** : chaque partie commence sans arme. Dans la salle de départ, une machine à capsules en tête de potichat tourne toute seule pendant que le nom du niveau s'affiche, puis envoie une capsule au perso : une arme **au hasard parmi celles débloquées, commune et niveau 1**, équipée d'office, sans rien ramasser. Si on quitte la salle avant la fin, l'arme suit quand même. Les persos se débloquent avec l'objectif commun ; l'icône du perso s'affiche au classement.
 
-| Perso | Talent de départ | Boss 1 vaincu | Boss 2 vaincu | Malus |
+| Perso | Talent de départ | Power-up 1 | Power-up 2 | Malus |
 |---|---|---|---|---|
 | 🥷 Naru — *Maître d'armes* | l'arme gagne de l'XP ×1,5 | l'arme en main monte d'une rareté (déjà légendaire : +0,5 Attaque) | pareil | chez Zato, tout coûte 25 % plus cher |
 | 🚗 Julien — *Rocket League* | double saut | **boost** : maintenir saut en l'air pour s'envoler (jauge de 1,5 s, rechargée au sol) | **vol libre** : il vole partout, à travers les plateformes (pas les murs) | −1 cœur max |
