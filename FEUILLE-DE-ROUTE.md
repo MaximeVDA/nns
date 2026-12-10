@@ -127,6 +127,8 @@ Parodies avec noms déformés et dessins faits maison.
 
 ## Nouvelles armes (toutes font de vrais dégâts)
 
+**Une arme par niveau de base (10/12/2026)** : Abysses → Canon de propulsion, Station → Bruiteur, Expédition 33 → Pictos « Coup parfait », Horde → Barricade cloutée, Zims → Plumbob, Tomb Raideur → Deux Pistolets, ARK → Arbalète tranquillisante. Chacune a une mécanique neuve (projeter un troll, attirer les trolls, combo de précision, mur défensif, trolls qui se battent entre eux, tir dans le dos, sommeil) et deux maîtrises ; dégâts étalonnés au banc.
+
 **Faites le 09/12/2026** (réglées au banc). Écarts avec le tableau : le Bouton d'urgence déclenche la réunion tous les 10 tirs (pas de bouton maintenu) ; le Lance-croquettes tire une salve guidée sans verrouillage.
 
 | Arme | Dégâts | Ce qui la rend unique |
