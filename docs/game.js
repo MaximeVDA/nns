@@ -899,17 +899,18 @@ const EDEF = {
 const DIFFS = [
   // déc. 2026 (banc d'essai outils/banc-equilibrage.html) : Facile vraiment pépouze, Normal ≈ l'ancien Facile,
   // Lolaptite exigeant même avec une bonne arme. depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
-  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1.12, bossK: 1.14 /* trolls ×1,4 (ils tombaient en 0,6 s de tir) ; boss inchangés (0,8 × 1,6) */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, depth: 0.75, commK: 1 },
-  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.4, bossK: 1.125 /* trolls ×1,33 ; boss inchangés (1,05 × 1,5) */, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, depth: 1, commK: 1.5 },
-  { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.4, dmg: 1.5, aggr: 1.25, bspd: 1.2, count: 1.3, depth: 1, commK: 2 },
-  // déc. 2026 : le mode ne change que la difficulté (dégâts subis, PV, nombre et nervosité des trolls, attaques des boss) ; potichats, cœurs et prix sont les mêmes partout (POTI_CAGES, HEART_DROP, PRICE_K). commK : chaque potichat sauvé compte pour l'objectif commun ×commK (calculé par le serveur)
+  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1.05, bossK: 1.125 /* PV des monstres ×0,75 du Normal */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 1.05, depth: 0.75, commK: 1 },
+  { key: 'normal', name: 'Normal', desc: 'Le live classique : reste concentré.', col: '#ffd93d', ehp: 1.4, bossK: 1.125 /* trolls ×1,33 ; boss inchangés (1,05 × 1,5) */, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, depth: 1, commK: 1.5 },
+  { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Trolls coriaces et nerveux, boss imprévisibles.', col: '#ff6b6b', ehp: 1.75, bossK: 1.125 /* PV des monstres ×1,25 du Normal */, dmg: 1, aggr: 1.25, bspd: 1.2, count: 1.05, depth: 1, commK: 2 },
+  // déc. 2026 : le mode ne change que la vie des monstres (×0,75 / ×1 / ×1,25 : trolls, mini-boss, boss) et leur nervosité (aggr, bspd, attaques en plus des boss ; phases discrètes en Lolaptite).
+  // Partout : ½ cœur par coup, même nombre de trolls, mêmes potichats, cœurs et prix (POTI_CAGES, HEART_DROP, PRICE_K). commK : chaque potichat sauvé compte pour l'objectif commun ×commK (calculé par le serveur)
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
 const D = () => DIFFS[diffIdx];
 // Potichats garantis à chaque étage (en salle de combat), dans tous les modes : 2-2-1 ; avec trésor (25 %) et coffres (12 %) ≈ 6,8 par partie complète.
 // Tirage sans favoriser de famille (simulation déc. 2026) : famille du perso ≥1 : 76 %, ≥2 : 31 %, 3 : 6 % ; 8,4 combinaisons en moyenne.
-const POTI_CAGES = [2, 2, 1], HEART_DROP = 0.03, PRICE_K = 1.2;
+const POTI_CAGES = [2, 2, 1], HEART_DROP = 0.03, HALF_HEART = 0.75, PRICE_K = 1.2; // cœurs lâchés : 3 % des trolls, ¾ sont des demi-cœurs (déc. 2026 : on se soignait trop)
 
 // ---------- classement en ligne (Cloudflare Worker, dossier worker/ du dépôt) ----------
 // En local (python3 -m http.server), le jeu parle au Worker lancé avec « npx wrangler dev » dans worker/.
@@ -1641,7 +1642,7 @@ const ELITE_NAMES = ['TrollMaster3000', 'xX_Spoil_Xx', 'KevinDu59', 'Darksasuke_
 function makeElite(e) {
   const a = pick(ELITE_AFFIX);
   e.elite = { ...a, name: pick(ELITE_NAMES) + ' ' + a.title };
-  e.hp = e.maxHp = e.maxHp * [7, 6, 5][diffIdx]; // ×7 / ×6 / ×5 : avec la résistance du mode, ~5,6 / 6,3 / 7 fois un troll normal e.splits = 0; e.callT = 6; e.t = 1.5; e.shield = e.sniper = e.diver = false;
+  e.hp = e.maxHp = e.maxHp * 6; // ×6 un troll normal (la vie du mode s'applique déjà au troll) e.splits = 0; e.callT = 6; e.t = 1.5; e.shield = e.sniper = e.diver = false;
   if (a.key === 'enrage') e.buffT = 1e9;
 }
 function eliteTick(e, dt) {
@@ -2893,7 +2894,7 @@ function damagePlayer(n, src) {
   if (P.louReady && n > 0) { P.louReady = false; P.inv = P.invulnTime; floatText(cx(P), P.y - 34, 'pas aujourd\'hui (Lou)', '#ff6b9a', 13); burst(cx(P), cy(P), '#ff6b9a', 14, 180, 3); if (famLv('lou') >= 3) loveWave(); return; } // Lou (boss 1) : un coup par étage
   if (P.zatoCash && n > 0 && P.coins > 0) if (famLv('zato') >= 3 && Math.random() < 0.5) floatText(cx(P), P.y - 48, 'PILE : Narouuuz sauvés !', '#ffd93d', 13); else { const l = Math.min(5, P.coins); P.coins -= l; floatText(cx(P), P.y - 48, `−${l} Narouuuz`, '#ffd93d', 13); for (let k = 0; k < l; k++) particles.push({ x: cx(P), y: cy(P), vx: rand(-160, 160), vy: rand(-260, -120), life: 0.6, max: 0.6, col: '#ffd93d', size: 4 }); } // Zato : perdus pour de bon
   if (P.stars) { P.stars = 0; floatText(cx(P), P.y - 30, 'étoiles perdues', '#aaa', 11); } // Batte rose : touché, plus d'étoiles
-  P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // vraiment ×1,5 en Lolaptite : un coup sur deux coûte un cœur entier, l'autre ½ cœur
+  P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // D().dmg = 1 dans tous les modes (déc. 2026) : un coup = ½ cœur
   if (P.shield > 0) { // le câlin encaisse en premier
     const a = Math.min(P.shield, n); P.shield -= a; n -= a;
     floatText(cx(P), P.y - 34, P.shield % 2 ? 'câlin à moitié perdu !' : 'câlin perdu !', '#ff9ff3', 13);
@@ -3598,7 +3599,7 @@ function killEnemy(e) {
     for (const o of room.enemies) if (o !== e && !o.dead) { const dd = dist(cx(o), cy(o), cx(e), cy(e)); if (dd < bd) { bd = dd; best = o; } }
     if (best) { const a = Math.atan2(cy(best) - cy(e), cx(best) - cx(e)); bullets.push({ x: cx(e), y: cy(e), vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: naruDmg() * 1.5, r: 8, life: 1.5, rot: 0, hits: new Set(), ally: true, meme: true, homing: true, txt: pick(['KEKW', 'sip', 'mouais', 'POG', 'BÈÈH']) }); }
   }
-  if (!e.boss && !e.lastByAlly && Math.random() < HEART_DROP) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0, fade: 20 }); // 3 % dans tous les modes
+  if (!e.boss && !e.lastByAlly && Math.random() < HEART_DROP) room.pickups.push({ kind: 'heart', half: Math.random() < HALF_HEART, x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0, fade: 20 }); // 3 % dans tous les modes, ¾ de demi-cœurs
   if (!e.boss && !EDEF[e.type].pack && !EDEF[e.type].nest && e.type !== 'slimette' && Math.random() < BIBITE_DROP) { room.pickups.push({ kind: 'bibite', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -280, w: 14, h: 16, t: 0 }); chat(pick(['UNE BIBIFFLE', 'la bibiffle de Bibite !!', 'ramasse la bibiffle'])); }
   if (!e.boss && !EDEF[e.type].pack && e.type !== 'slimette' && Math.random() < KEY_DROP * (P.unlucky ? 0.6 : 1)) { room.pickups.push({ kind: 'key', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -260, w: 18, h: 12, t: 0 }); chat(pick(['il a lâché une clé', 'une clé !!', 'ramasse la clé'])); }
   if (e.boss && !e.mini) {
@@ -4628,7 +4629,7 @@ function update(dt) {
     const touch = Math.abs(p.x - cx(P)) < (P.w + p.w) / 2 + 4 && p.y + p.h / 2 > P.y - 4 && p.y - p.h / 2 < P.y + P.h + 6; // touche le corps de Naru (pieds compris)
     if ((d < 22 || touch) && p.t > 0.25) {
       if (p.kind === 'coin') { P.coins++; p.dead = true; floatText(p.x, p.y - 10, '+1 Narouuuz', '#ffd93d', 11); if (P.coinShield && ++P.coinTally % 40 === 0) { P.shield += 2; floatText(cx(P), P.y - 40, '+1 câlin (points de chaîne)', '#74b9ff', 13); } }
-      else if (p.kind === 'heart' && (P.hp < P.maxHp || P.louHeart)) { const over = P.hp + 2 > P.maxHp; P.hp = Math.min(P.maxHp, P.hp + 2); p.dead = true; floatText(p.x, p.y - 10, '+1 ♥', '#ff6b9a');
+      else if (p.kind === 'heart' && (P.hp < P.maxHp || P.louHeart)) { const hv = p.half ? 1 : 2, over = P.hp + hv > P.maxHp; P.hp = Math.min(P.maxHp, P.hp + hv); p.dead = true; floatText(p.x, p.y - 10, p.half ? '+½ ♥' : '+1 ♥', '#ff6b9a');
         if (P.louHeart && over) { const a = P.talent >= 2 ? 2 : 1; P.maxHp += a; P.hp += a; floatText(cx(P), P.y - 40, a > 1 ? '+1 cœur max !' : '+½ cœur max', '#ff6b9a', 14); loveWave(); } } // Lou : le cœur en trop agrandit la barre
       else if (p.kind === 'key') { P.keys++; p.dead = true; floatText(p.x, p.y - 10, '+1 clé', '#f9ca24', 14, 1.1 + PICKUP_EXTRA); }
       else if (p.kind === 'bibite' && P.bibites < bibMax()) {
@@ -4936,7 +4937,7 @@ function drawPushups(p) {
   ctx.textAlign = 'center'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
   const t = 'Pompe n°' + n + (n > 150 ? ' 😤' : ''); ctx.strokeText(t, x, p.y - 4); ctx.fillStyle = '#fff'; ctx.fillText(t, x, p.y - 4);
 }
-// vie critique : le pire coup possible (1 cœur, ×1,5 en Lolaptite) pourrait être le dernier
+// vie critique : le pire coup possible (1 cœur) pourrait être le dernier
 const lowLife = () => P.hp + P.shield <= Math.floor(2 * D().dmg + (P.dmgDebt || 0) + 1e-9);
 function drawNaru() {
   const p = P;
@@ -6020,7 +6021,7 @@ function drawRoomStuff() {
       ctx.fillStyle = '#e1a100'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('N', p.x, p.y + 3);
     } else if (p.kind === 'key') drawKey(p.x, p.y + Math.sin(time * 4 + p.x) * 2);
     else if (p.kind === 'bibite') drawBibite(p.x, p.y + Math.sin(time * 4 + p.x) * 2, 1, false);
-    else drawHeart(p.x - 7, p.y - 6, 14, 1);
+    else drawHeart(p.x - 7, p.y - 6, 14, p.half ? 0.5 : 1);
   }
 }
 
@@ -7148,12 +7149,13 @@ const BK = () => [0.85, 1, 1.3][diffIdx] || 1; // intensité selon le mode
 const BCD = t => t / BK(); // temps de recharge selon le mode
 function bossPhase(e, names) { // renvoie la phase en cours ; l'annonce à chaque changement (½ s d'invulnérabilité pour la lisibilité)
   const r = e.hp / e.maxHp, n = diffIdx === 0 ? 2 : 3;
-  const p = n === 2 ? (r > 0.5 ? 1 : 2) : (r > 0.66 ? 1 : r > 0.33 ? 2 : 3);
+  const sly = diffIdx === 2, j = sly ? (e.phJit ??= [rand(-0.08, 0.08), rand(-0.08, 0.08)]) : [0, 0]; // Lolaptite : seuils un peu variables
+  const p = n === 2 ? (r > 0.5 ? 1 : 2) : (r > 0.66 + j[0] ? 1 : r > 0.33 + j[1] ? 2 : 3);
   if (!e.phase) e.phase = 1;
   if (p > e.phase) {
-    e.phase = p; e.phaseNew = true; e.transT = 0.6; e.intangible = true; shake = 8;
-    showBanner(`PHASE ${p}/${n} — ${names[p - 1]}`, '', '#fcee0a', 2, true, true);
-    burst(cx(e), cy(e), '#fcee0a', 22, 260, 4);
+    e.phase = p; e.phaseNew = true;
+    if (sly) burst(cx(e), cy(e), '#fcee0a', 8, 160, 3); // Lolaptite : pas d'annonce ni de pause, le boss change de rythme sans prévenir
+    else { e.transT = 0.6; e.intangible = true; shake = 8; showBanner(`PHASE ${p}/${n} — ${names[p - 1]}`, '', '#fcee0a', 2, true, true); burst(cx(e), cy(e), '#fcee0a', 22, 260, 4); }
   } else e.phaseNew = false;
   if (e.transT > 0) { e.transT -= STEP; if (e.transT <= 0 && !e.hidden && !e.keepGhost) e.intangible = false; }
   return e.phase;
@@ -9047,7 +9049,7 @@ function bossDash(e, line) { e.st = 'tele'; e.t = 0.55; e.dir = Math.sign(cx(P) 
 function kitBoss(e, dt, F) {
   const d = KIT_BOSS[e.type] || MINI_BOSS[e.type], rage = e.hp < e.maxHp / 2, k = rage ? 0.7 : 1;
   if (d.jokes && (e.jokeT = (e.jokeT ?? rand(2, 4)) - dt) <= 0 && !(e.sayLife > 0)) { e.jokeT = rand(4.5, 7.5); e.say = pick(d.jokes); e.sayLife = 2.2; } // mini-boss : il blague
-  if (rage && !e.rageSaid) { e.rageSaid = true; if (d.phase2) { showBanner(d.phase2, '', '#fcee0a', 2, true, true); } e.say = d.phase2 || 'Phase 2 !'; e.sayLife = 1.5; }
+  if (rage && !e.rageSaid) { e.rageSaid = true; if (diffIdx !== 2) { if (d.phase2) showBanner(d.phase2, '', '#fcee0a', 2, true, true); e.say = d.phase2 || 'Phase 2 !'; e.sayLife = 1.5; } } // Lolaptite : la rage ne s'annonce pas
   if (e.ghostT > 0) { e.ghostT -= dt; if (e.ghostT <= 0) e.intangible = false; }
   if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 1.2; } }
   else if (e.st === 'charge') {
