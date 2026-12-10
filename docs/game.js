@@ -2988,6 +2988,7 @@ function damagePlayer(n, src) {
   if (P.louReady && n > 0) { P.louReady = false; P.inv = P.invulnTime; floatText(cx(P), P.y - 34, 'pas aujourd\'hui (Lou)', '#ff6b9a', 13); burst(cx(P), cy(P), '#ff6b9a', 14, 180, 3); if (famLv('lou') >= 3) loveWave(); return; } // Lou (boss 1) : un coup par étage
   if (P.zatoCash && n > 0 && P.coins > 0) if (famLv('zato') >= 3 && Math.random() < 0.5) floatText(cx(P), P.y - 48, 'PILE : Narouuuz sauvés !', '#ffd93d', 13); else { const l = Math.min(5, P.coins); P.coins -= l; floatText(cx(P), P.y - 48, `−${l} Narouuuz`, '#ffd93d', 13); for (let k = 0; k < l; k++) particles.push({ x: cx(P), y: cy(P), vx: rand(-160, 160), vy: rand(-260, -120), life: 0.6, max: 0.6, col: '#ffd93d', size: 4 }); } // Zato : perdus pour de bon
   if (P.stars) { P.stars = 0; floatText(cx(P), P.y - 30, 'étoiles perdues', '#aaa', 11); } // Batte rose : touché, plus d'étoiles
+  const heavy = n >= 2; // grosse attaque (boss) : 1 cœur entier
   P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // D().dmg = 1 dans tous les modes (déc. 2026) : un coup = ½ cœur
   if (P.shield > 0) { // le câlin encaisse en premier
     const a = Math.min(P.shield, n); P.shield -= a; n -= a;
@@ -2995,7 +2996,8 @@ function damagePlayer(n, src) {
     if (Math.random() < 0.5) chat(pick(['NON PAS LE CÂLIN', '!calin', 'il a perdu un câlin :(']));
     if (famLv('lou') >= 3) loveWave(); // Lou (niv. 3)
   }
-  P.hp -= n; P.inv = P.invulnTime; shake = 8; rumble(160, 0.7, 0.4);
+  P.hp -= n; P.inv = P.invulnTime; shake = heavy ? 12 : 8; rumble(heavy ? 260 : 160, heavy ? 1 : 0.7, 0.4);
+  if (heavy && n > 0) { floatText(cx(P), P.y - 52, n >= 2 ? '−1 ♥' : '−½ ♥', '#ff2e4d', 24, 1.4); burst(cx(P), cy(P), '#ff2e4d', 22, 300, 4); } // coup lourd : bien visible
   P.roomHit = true; // Bits : la salle n'est plus « propre »
   if (cbOn('calin+mob') && P.dashes < P.maxDashes) { P.dashes = P.maxDashes; P.dashCd = 0; cbTag('calin+mob', cx(P), P.y - 56); } // Mobilité + Câlin : repli
   if (cbOn('calin+chaos')) { rings.push({ x: cx(P), y: cy(P), r: 8, max: 120, col: '#ff7f50', life: 0.3 }); let k = 0; for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), cx(P), cy(P)) < 120 + Math.max(e.w, e.h) / 2) { hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 1.5, 0, true, true); k++; } if (k) cbTag('calin+chaos', cx(P), P.y - 72); } // Câlin + Chaos : amour vache
@@ -5216,7 +5218,9 @@ function drawPushups(p) {
   const t = 'Pompe n°' + n + (n > 150 ? ' 😤' : ''); ctx.strokeText(t, x, p.y - 4); ctx.fillStyle = '#fff'; ctx.fillText(t, x, p.y - 4);
 }
 // vie critique : le pire coup possible (1 cœur) pourrait être le dernier
-const lowLife = () => P.hp + P.shield <= Math.floor(2 * D().dmg + (P.dmgDebt || 0) + 1e-9);
+// Naru clignote quand le prochain coup peut le tuer : ½ cœur restant, ou 1 cœur face à un boss ou un mini-boss vivant (ses grosses attaques enlèvent 1 cœur)
+const bossAlive = () => room && room.enemies.some(e => e.boss && !e.dead);
+const lowLife = () => P.hp + P.shield <= Math.floor((bossAlive() ? 2 : 1) * D().dmg + (P.dmgDebt || 0) + 1e-9);
 function drawNaru() {
   const p = P;
   if (p.freeze > 0 && p.pushT) { drawPushups(p); return; }
