@@ -899,14 +899,17 @@ const EDEF = {
 const DIFFS = [
   // déc. 2026 (banc d'essai outils/banc-equilibrage.html) : Facile vraiment pépouze, Normal ≈ l'ancien Facile,
   // Lolaptite exigeant même avec une bonne arme. depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
-  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1.12, bossK: 1.14 /* trolls ×1,4 (ils tombaient en 0,6 s de tir) ; boss inchangés (0,8 × 1,6) */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, price: 1, depth: 0.75, cages: [2, 2, 2], commK: 1 },
-  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.4, bossK: 1.125 /* trolls ×1,33 ; boss inchangés (1,05 × 1,5) */, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, price: 1.2, depth: 1, cages: [2, 2, 1], commK: 1.5 },
-  { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.4, dmg: 1.5, aggr: 1.25, bspd: 1.2, count: 1.3, price: 1.4, depth: 1, cages: [2, 1, 1], commK: 2 },
-  // cages : potichats garantis à chaque étage, dans l'ordre (en salle de combat) ; avec les cages du trésor, des coffres, etc. : ≈ 8 / 7 / 6 par partie en visitant tout ; commK : chaque potichat sauvé compte pour l'objectif commun ×commK (calculé par le serveur)
+  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1.12, bossK: 1.14 /* trolls ×1,4 (ils tombaient en 0,6 s de tir) ; boss inchangés (0,8 × 1,6) */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 0.85, depth: 0.75, commK: 1 },
+  { key: 'normal', name: 'Normal', desc: 'Le live classique : trolls plus nombreux, plus coriaces, plus nerveux.', col: '#ffd93d', ehp: 1.4, bossK: 1.125 /* trolls ×1,33 ; boss inchangés (1,05 × 1,5) */, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, depth: 1, commK: 1.5 },
+  { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Chaque coup fait plus mal.', col: '#ff6b6b', ehp: 1.4, dmg: 1.5, aggr: 1.25, bspd: 1.2, count: 1.3, depth: 1, commK: 2 },
+  // déc. 2026 : le mode ne change que la difficulté (dégâts subis, PV, nombre et nervosité des trolls, attaques des boss) ; potichats, cœurs et prix sont les mêmes partout (POTI_CAGES, HEART_DROP, PRICE_K). commK : chaque potichat sauvé compte pour l'objectif commun ×commK (calculé par le serveur)
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
 const D = () => DIFFS[diffIdx];
+// Potichats garantis à chaque étage (en salle de combat), dans tous les modes : 2-2-1 ; avec trésor (25 %) et coffres (12 %) ≈ 6,8 par partie complète.
+// Tirage sans favoriser de famille (simulation déc. 2026) : famille du perso ≥1 : 76 %, ≥2 : 31 %, 3 : 6 % ; 8,4 combinaisons en moyenne.
+const POTI_CAGES = [2, 2, 1], HEART_DROP = 0.03, PRICE_K = 1.2;
 
 // ---------- classement en ligne (Cloudflare Worker, dossier worker/ du dépôt) ----------
 // En local (python3 -m http.server), le jeu parle au Worker lancé avec « npx wrangler dev » dans worker/.
@@ -1194,7 +1197,7 @@ function startGame() {
   levels = shuffle(LEVELS.filter(l => unlocked('level', l.key))).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // le Stand de tir : pareil, une seule fois par partie
-  floorCages = D().cages; // Facile 2-2-2, Normal 2-2-1, Lolaptite 2-1-1
+  floorCages = POTI_CAGES.slice(); // 2-2-1 dans tous les modes
   runTime = 0; entry = null; runSent = false;
   decoy = null; chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
@@ -1213,7 +1216,7 @@ function startGame() {
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
 // Portes à gauche/droite (au sol), trappes dans le sol (on descend avec S) et ouvertures au plafond
 // (on y monte par un escalier de plateformes). Plusieurs chemins mènent au boss ; on peut revenir en arrière.
-const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CHESTS_PER_FLOOR = 3; // cages garanties : D().cages, étage par étage (6 / 5 / 4 en tout) ; + parfois une cage en salle au trésor (25 %) ou dans un coffre (12 %)
+const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CHESTS_PER_FLOOR = 3; // cages garanties : POTI_CAGES, étage par étage (5 en tout) ; + parfois une cage en salle au trésor (25 %) ou dans un coffre (12 %)
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
 const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, elite: { txt: '✪ MINI-BOSS', col: '#ff7f50' }, temps: { txt: '🎯 STAND DE TIR', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
@@ -2143,7 +2146,7 @@ function genRoom(type, F, c) {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
       const o1 = weaponOffer(); // une seule arme : chaque partie, on fait avec ce que le jeu propose (déc. 2026)
       // prix de base : ×1 / ×1,5 / ×2 selon l'étage, multiplié par la difficulté ; l'inflation Zato s'applique par-dessus (zatoPrice)
-      const fm = (1 + floorIdx * 0.5) * D().price;
+      const fm = (1 + floorIdx * 0.5) * PRICE_K;
       const sale = (x, item, base, rar, up) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, 0, rar); pd.base = base * RAR(rar).price * (famN('biz') >= 3 ? 0.65 : famN('biz') >= 2 ? 0.8 : 1) * (P.speculoos ? 0.9 : 1); pd.up = up; zatoPrice(pd); r.pedestals.push(pd); };
       sale(W / 2 - 150, o1.k, 20 * fm, o1.rar, o1.up);
       sale(W / 2 - 260, 'bibite', 10 * fm);
@@ -3595,7 +3598,7 @@ function killEnemy(e) {
     for (const o of room.enemies) if (o !== e && !o.dead) { const dd = dist(cx(o), cy(o), cx(e), cy(e)); if (dd < bd) { bd = dd; best = o; } }
     if (best) { const a = Math.atan2(cy(best) - cy(e), cx(best) - cx(e)); bullets.push({ x: cx(e), y: cy(e), vx: Math.cos(a) * 380, vy: Math.sin(a) * 380, dmg: naruDmg() * 1.5, r: 8, life: 1.5, rot: 0, hits: new Set(), ally: true, meme: true, homing: true, txt: pick(['KEKW', 'sip', 'mouais', 'POG', 'BÈÈH']) }); }
   }
-  if (!e.boss && !e.lastByAlly && Math.random() < ([0.04, 0.03, 0.02][diffIdx] ?? 0.03)) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0, fade: 20 }); // Facile 4 %, Normal 3 %, Lolaptite 2 %
+  if (!e.boss && !e.lastByAlly && Math.random() < HEART_DROP) room.pickups.push({ kind: 'heart', x: cx(e), y: cy(e), vx: 0, vy: -200, w: 14, h: 12, t: 0, fade: 20 }); // 3 % dans tous les modes
   if (!e.boss && !EDEF[e.type].pack && !EDEF[e.type].nest && e.type !== 'slimette' && Math.random() < BIBITE_DROP) { room.pickups.push({ kind: 'bibite', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -280, w: 14, h: 16, t: 0 }); chat(pick(['UNE BIBIFFLE', 'la bibiffle de Bibite !!', 'ramasse la bibiffle'])); }
   if (!e.boss && !EDEF[e.type].pack && e.type !== 'slimette' && Math.random() < KEY_DROP * (P.unlucky ? 0.6 : 1)) { room.pickups.push({ kind: 'key', x: cx(e), y: cy(e), vx: rand(-60, 60), vy: -260, w: 18, h: 12, t: 0 }); chat(pick(['il a lâché une clé', 'une clé !!', 'ramasse la clé'])); }
   if (e.boss && !e.mini) {
