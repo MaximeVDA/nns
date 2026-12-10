@@ -114,10 +114,10 @@ Parodies avec noms déformés et dessins faits maison.
 
 | Niveau | Mécanique | Boss | Arme liée |
 |---|---|---|---|
-| GTA 6 : encore reporté | Étoiles de recherche : plus tu tues vite, plus la police arrive | Le Calendrier des reports (ajoute du retard) | Batte rose de Vice Cité |
-| Night Cité 1.0 (Cyberpunk 2077) | Bugs : plateformes en T-pose, trolls qui traversent les murs | Le Bug T-pose géant (patch 2.0 à mi-vie) | Le Patch 1.0 |
-| La Lane du milieu (Predecessor) | Vagues de sbires sur une ligne, tourelles | Le Jungler qui ne gank jamais | Ward de lane |
-| Tiny Glade pépouze | Peu de trolls ; admirer les fleurs donne un bonus mais le retard monte | Le Mouton architecte | Pinceau de Tiny Glade |
+| GTA 6 : encore reporté | Étoiles de recherche : plus tu tues vite, plus la police arrive | Jayson et Lucía, les braqueurs (un duo ; refait le 10/12/2026, remplace le Calendrier des reports) | Batte rose de Vice Cité |
+| Night Cité 1.0 (Cyberpunk 2077) | Bugs : plateformes en T-pose, trolls qui traversent les murs | Adam Smasheur (refait le 10/12/2026, remplace le Bug T-pose géant) | Le Patch 1.0 |
+| La Lane du milieu (Predecessor) | Vagues de sbires sur une ligne, tourelles | Khaiméra, le jungler qui ne gank jamais (façon Khaimera depuis le 10/12/2026) | Ward de lane |
+| Tiny Glade pépouze | Peu de trolls ; admirer les fleurs donne un bonus mais le retard monte | La Main du bâtisseur (refaite le 10/12/2026, remplace le Mouton architecte) | Pinceau de Tiny Glade |
 | Armored Croquette VI | Jauge de boost pour voler, trolls blindés | Le Mur | Lance-croquettes d'épaule |
 | Le Vaisseau Sus (Among Us) | Trappes = bouches d'aération, un allié est un imposteur | L'Imposteur, caché parmi les trolls | Bouton d'urgence |
 | Palmonde (Palworld) | Capturer des trolls qui se battent pour toi | Le DRH des Pals | Pal-sphère |

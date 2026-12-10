@@ -2165,6 +2165,7 @@ function genRoom(type, F, c) {
     spawnEnemy(r, bk, W * 0.7 - EDEF[bk].w / 2, EDEF[bk].fly ? 120 : (ROWS - 1) * TILE - EDEF[bk].h);
     if (bk === 'julien') r.ball = { x: W / 2, y: 200, vx: 0, vy: 0, rad: 24, lastHit: null };
     if (bk === 'rex') { spawnEnemy(r, 'pteroAlpha', W * 0.3, 110); r.enemies.forEach(e => { if (e.boss) e.duo = true; }); } // ARK : le Rex et son ptéro
+    if (bk === 'calendrier') { spawnEnemy(r, 'braqueuse', 21.5 * TILE - EDEF.braqueuse.w / 2, 8 * TILE - EDEF.braqueuse.h); r.enemies.forEach(e => { if (e.boss) e.duo = true; }); } // GTA 6 : Jayson et Lucía
   } else {
     plat(5, 14, 5); plat(COLS - 10, 14, 5); if (type !== 'naroue') plat(12, 11, 8);
     if (type === 'treasure') {
@@ -3693,7 +3694,7 @@ function killEnemy(e) {
     if (Math.random() < 0.5) chat(pick(['il veut pas arrêter de mourir', 'IL SE RELÈVE', 'mais meurs !!']));
     return;
   }
-  if (e.duo) { const mate = room.enemies.find(o => o !== e && o.duo && !o.dead && !o.down); if (mate) { duoFall(e, mate); return; } } // duo de boss : l'autre tient encore
+  if (e.duo) { const braq = e.type === 'calendrier' || e.type === 'braqueuse', mate = room.enemies.find(o => o !== e && o.duo && !o.dead && (!o.down || braq)); if (mate) { duoFall(e, mate); return; } } // duo de boss : l'autre tient encore (les braqueurs : même K.O., il se relèvera seul)
   e.dead = true; kills++;
   if (famLv('julien') >= 1 && !P.onGround && e.lastFromPlayer && !EDEF[e.type].nest) flipReset(); // Julien, famille Mobilité
   if (cbOn('chat+mob') && e.lastFromPlayer && (!P.onGround || P.dashT > 0) && time - (P.clipT || -9) > 1.5) { // Mobilité + Chat : action de clip
@@ -4404,6 +4405,7 @@ function updateEnemy(e, dt) {
     case 'pooorc': bossPooorc(e, dt, F); break;
     case 'jungler': bossJungler(e, dt, F); break;
     case 'calendrier': bossCalendrier(e, dt, F); break;
+    case 'braqueuse': bossBraqueuse(e, dt, F); break;
     case 'moutonArchi': bossMouton(e, dt, F); break;
     case 'imposteur': bossImposteur(e, dt, F); break;
     case 'drh': bossDrh(e, dt, F); break;
@@ -5225,7 +5227,7 @@ function drawEnemy(e) {
   if (e.ctlVulnT > time) { ctx.strokeStyle = 'rgba(127,216,255,.8)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.75, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
-  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx, balteux: drawBalteuxFx, julien: drawJulienFx, pteroAlpha: drawPteroFx, globe: drawGlobeFx }[e.type];
+  const BFX = { calendrier: drawCalendrierFx, braqueuse: drawBraqueuseFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx, balteux: drawBalteuxFx, julien: drawJulienFx, pteroAlpha: drawPteroFx, globe: drawGlobeFx }[e.type];
   if (BFX) { ctx.save(); ctx.globalAlpha = 1; BFX(e); ctx.restore(); }
   if (e.type === 'jungler') { drawJunglerFx(e); if (e.hidden) { ctx.restore(); return; } } // caché dans un buisson : on ne voit que les feuilles qui bougent
   switch (e.type) {
@@ -5887,7 +5889,7 @@ function drawEnemy(e) {
       if (e.st === 'stun') { ctx.fillStyle = '#ffd93d'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; for (let k = 0; k < 3; k++) ctx.fillText('★', x + Math.cos(time * 6 + k * 2) * 20, e.y - 6 + Math.sin(time * 6 + k * 2) * 5); }
       break;
     }
-    default: if (e.type === 'cible') drawCible(e); else if (e.type === 'essaim') drawEssaimBody(e); else if (e.type === 'balteux') drawBalteux(e); else if (EDEF[e.type].kit) kitDraw(e);
+    default: if (e.type === 'cible') drawCible(e); else if (e.type === 'essaim') drawEssaimBody(e); else if (e.type === 'balteux') drawBalteux(e); else if (KIT_BODY[e.type]) KIT_BODY[e.type](e); else if (EDEF[e.type].kit) kitDraw(e);
   }
   ctx.restore();
   // bulle de dialogue
@@ -7239,7 +7241,7 @@ function bossJungler(e, dt, F) {
       if (e.t <= 0) {
         e.bush.ping = 0; e.hidden = false; e.intangible = false;
         if (rage) { const sd = P.facing || 1; e.x = clamp(px - sd * 90 - e.w / 2, 40, W - 40 - e.w); e.y = Math.min(P.y + P.h - e.h, (ROWS - 1) * TILE - e.h); floatText(cx(e), e.y - 20, 'FLASH', '#ffeaa7', 16); burst(cx(e), cy(e), '#ffeaa7', 14, 220, 3); }
-        e.dir = Math.sign(px - cx(e)) || 1; e.st = 'gank'; e.t = 0.9; e.say = 'GANK ! (enfin)'; e.sayLife = 1.2;
+        e.dir = Math.sign(px - cx(e)) || 1; e.st = 'gank'; e.t = 0.9; e.say = pick(['EMBUSCADE ! (enfin)', 'GANK ! (enfin)']); e.sayLife = 1.2;
         const a = Math.atan2(py - cy(e), px - cx(e)); e.vx = Math.cos(a) * 560; e.vy = Math.sin(a) * 560 - 120;
       }
       break;
@@ -7250,13 +7252,33 @@ function bossJungler(e, dt, F) {
       walkTo(px + (ex < px ? -170 : 170), 100 * (rage ? 1.3 : 1));
       e.fightT -= dt;
       if (e.t <= 0) {
-        if (Math.random() < 0.5) jgSpear(e); else jgSmite(e, rage ? 3 : 1);
+        const r = Math.random();
+        if (ph >= 3 && r < 0.3) { e.st = 'cull'; e.t = 0.85; e.dir = Math.sign(px - ex) || 1; e.cullA = Math.atan2(py - cy(e), px - ex); e.vx = 0; bossTxt(e, 'ABATTAGE…', 1); break; }
+        if (r < 0.55) { e.st = 'unleash'; e.uN = Math.round(3 * BK()); e.t = 0.35; e.vx = 0; bossTxt(e, pick(['DÉCHAÎNEMENT !', 'Griffes, griffes, griffes.']), 1); break; }
+        if (r < 0.8) jgSmite(e, rage ? 3 : 1); else jgSpear(e);
         e.t = (e.buffT > 0 ? 0.8 : 1.3) * k;
       }
       if (e.fightT <= 0) { e.st = Math.random() < 0.45 ? 'farm' : 'brush'; e.t = 0.6; }
       break;
     }
+    case 'unleash': // Déchaînement (Khaimera) : une rafale de bonds griffes en avant ; chaque griffure le soigne un peu
+      if (e.t <= 0) {
+        if (e.uN-- <= 0) { e.st = 'fight'; e.t = 1.1; e.vx = 0; e.tired = 1.1; bossTxt(e, '*halète*', 0.9); break; } // essoufflé : la fenêtre pour taper
+        e.dir = Math.sign(px - ex) || 1; e.vx = e.dir * 430; if (e.onGround) e.vy = -230; e.t = 0.36; e.slashT = 0.14; e.slashHit = false;
+      }
+      if (e.slashT > 0) { e.slashT -= dt; if (!e.slashHit && dist(px, py, ex + e.dir * 22, cy(e)) < 52) { e.slashHit = true; damagePlayer(1, ex); e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.012); floatText(ex, e.y - 12, '+régén.', '#55efc4', 11, 0.7); } }
+      break;
+    case 'cull': // Abattage (l'ultime de Khaimera) : un cône annoncé, puis la taillade qui étourdit
+      e.vx = 0;
+      if (e.t <= 0) {
+        shake = 9; const d2 = dist(px, py, ex, cy(e)), da = Math.abs(((Math.atan2(py - cy(e), px - ex) - e.cullA + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        for (let i = 0; i < 10; i++) { const a = e.cullA + rand(-0.45, 0.45), rr = rand(40, 220); burst(ex + Math.cos(a) * rr, cy(e) + Math.sin(a) * rr, '#ff4757', 2, 120, 3); }
+        if (d2 < 230 && da < 0.5) { damagePlayer(2, ex); P.freeze = Math.max(P.freeze || 0, 0.6); floatText(px, P.y - 30, 'ABATTU (étourdi)', '#ff4757', 14); }
+        e.st = 'fight'; e.t = 1.2; e.tired = 0.9;
+      }
+      break;
   }
+  if (e.tired > 0) { e.tired -= dt; e.vx = 0; }
   e.buffT = Math.max(0, (e.buffT || 0) - dt);
   if (e.st === 'gank') { e.x += e.vx * dt; e.vy += F.grav * dt; e.y += e.vy * dt; const fy = (ROWS - 1) * TILE - e.h; if (e.y >= fy) { e.y = fy; e.vy = 0; e.onGround = true; } e.x = clamp(e.x, 32, W - 32 - e.w); }
   else if (!e.hidden && e.st !== 'ping' && e.st !== 'lurk') moveBody(e, dt, F.grav);
@@ -7264,7 +7286,7 @@ function bossJungler(e, dt, F) {
 function jgSpear(e) { // Q : une lance rapide et précise (pas d'éventail)
   const a = Math.atan2(cy(P) - cy(e), cx(P) - cx(e));
   ebullets.push({ x: cx(e), y: cy(e) - 8, vx: Math.cos(a) * 520, vy: Math.sin(a) * 520, r: 6, kind: 'dart', life: 2.5 });
-  e.say = pick(['Q !', 'Skillshot.', 'Touché ? Non ?']); e.sayLife = 0.8;
+  e.say = pick(['Griffe !', 'Skillshot.', 'Touché ? Non ?']); e.sayLife = 0.8;
 }
 function jgSmite(e, n) { // une marque suit Naru 0,6 s, se fige, puis la foudre tombe
   for (let i = 0; i < n; i++) e.smites.push({ x: cx(P) + (i ? rand(-90, 90) : 0), y: cy(P), t: 1.15 + i * 0.35 });
@@ -7318,6 +7340,41 @@ function drawJunglerFx(e) {
     else { ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(m.x + 10, 0); ctx.lineTo(m.x - 8, m.y * 0.5); ctx.lineTo(m.x + 6, m.y * 0.7); ctx.lineTo(m.x, m.y); ctx.stroke(); }
   }
   if (e.camp && !e.camp.dead) { ctx.fillStyle = '#ff7675'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔴 buff (vole-le !)', cx(e.camp), e.camp.y - 72); }
+  if (e.st === 'cull') { // le cône de l'Abattage, qui se remplit
+    const k = 1 - Math.max(0, e.t) / 0.85, ox = cx(e), oy = cy(e);
+    ctx.fillStyle = `rgba(255,71,87,${0.12 + 0.25 * k})`; ctx.strokeStyle = 'rgba(255,71,87,.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 230, e.cullA - 0.5, e.cullA + 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.arc(ox, oy, 230 * k, e.cullA - 0.5, e.cullA + 0.5); ctx.closePath(); ctx.fillStyle = 'rgba(255,71,87,.3)'; ctx.fill();
+  }
+  ctx.restore();
+}
+// Khaimera (Predecessor) : une bête voûtée, masque d'os, deux lames aux avant-bras
+function drawKhaimera(e) {
+  const x = cx(e), y = e.y + e.h, d = e.dir || 1, mv = Math.abs(e.vx) > 10 ? Math.sin(time * 16) : 0, br = Math.sin(time * 3) * 1.5;
+  const fury = e.st === 'unleash' || e.st === 'cull' || e.buffT > 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(d, 1);
+  if (fury) { ctx.fillStyle = 'rgba(255,71,87,.18)'; ctx.beginPath(); ctx.ellipse(0, -26, 40, 30, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#3a2c48'; // pattes (arrière digitigrades, avant puissantes)
+  ctx.save(); ctx.translate(-16, -18); ctx.rotate(mv * 0.4); ctx.fillRect(-4, 0, 9, 14); ctx.fillRect(-6, 12, 12, 6); ctx.restore();
+  ctx.save(); ctx.translate(12, -18); ctx.rotate(-mv * 0.4); ctx.fillRect(-4, 0, 9, 14); ctx.fillRect(-4, 12, 12, 6); ctx.restore();
+  ctx.strokeStyle = '#3a2c48'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-24, -26); ctx.quadraticCurveTo(-40, -30 + br, -44, -44 + mv * 3); ctx.stroke(); ctx.lineCap = 'butt'; // queue
+  ctx.save(); ctx.translate(-14, -28); ctx.rotate(-0.5); ctx.fillStyle = '#9aa4b1'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-6, -20, 8, -34); ctx.quadraticCurveTo(2, -16, 6, 0); ctx.fill(); ctx.restore(); // lame arrière
+  ctx.fillStyle = '#4b3a5c'; ctx.beginPath(); ctx.ellipse(-2, -28 + br, 24, 15, -0.18, 0, 7); ctx.fill(); // corps voûté
+  ctx.fillStyle = '#6c5b7b'; ctx.beginPath(); ctx.ellipse(2, -24 + br, 13, 9, -0.2, 0, 7); ctx.fill(); // poitrail
+  ctx.fillStyle = '#2d1f3a'; for (let i = 0; i < 5; i++) { const sx = -20 + i * 8; ctx.beginPath(); ctx.moveTo(sx - 4, -38 + i * 0.5 + br); ctx.lineTo(sx + 1, -50 + Math.abs(i - 2) * 2 + br); ctx.lineTo(sx + 5, -38 + br); ctx.fill(); } // crinière en pointes
+  ctx.save(); ctx.translate(14, -24 + br); ctx.rotate(e.st === 'unleash' ? Math.sin(time * 30) * 0.6 : 0.25 + mv * 0.2); // bras avant et sa grande lame
+  ctx.fillStyle = '#3a2c48'; ctx.fillRect(-3, -2, 16, 7);
+  ctx.fillStyle = '#c8d0da'; ctx.beginPath(); ctx.moveTo(10, -4); ctx.quadraticCurveTo(30, -10, 36, 10); ctx.quadraticCurveTo(24, 2, 10, 6); ctx.fill();
+  ctx.strokeStyle = '#ff4757'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(14, -2); ctx.quadraticCurveTo(28, -6, 33, 6); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(22, -36 + br); // tête : masque d'os, cornes, mâchoire
+  ctx.fillStyle = '#4b3a5c'; ctx.beginPath(); ctx.ellipse(-2, 2, 11, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8dcc0'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(10, -6); ctx.lineTo(16, 2); ctx.lineTo(8, 6); ctx.lineTo(-4, 4); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#e8dcc0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-4, -7); ctx.quadraticCurveTo(-14, -18, -22, -12); ctx.stroke(); ctx.beginPath(); ctx.moveTo(2, -8); ctx.quadraticCurveTo(-4, -22, -14, -22); ctx.stroke();
+  ctx.fillStyle = fury ? '#ff4757' : '#ff9f43'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fillRect(4, -3, 5, 3); ctx.shadowBlur = 0;
+  const jaw = e.st === 'unleash' || e.st === 'gank' ? 5 : 1; ctx.fillStyle = '#2d1f3a'; ctx.beginPath(); ctx.moveTo(-2, 5); ctx.lineTo(14, 4 + jaw); ctx.lineTo(4, 9 + jaw); ctx.fill();
+  ctx.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(4 + i * 3.5, 5); ctx.lineTo(5.5 + i * 3.5, 8); ctx.lineTo(7 + i * 3.5, 5); ctx.fill(); }
+  ctx.restore();
+  if (e.tired > 0) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💦', 30, -58); }
   ctx.restore();
 }
 
@@ -7343,33 +7400,122 @@ const walkToX = (e, tx, spd) => { const d = tx - cx(e); e.dir = Math.sign(d) || 
 const keepRange = (e, spd, near = 150, far = 230) => { const dx = cx(P) - cx(e); e.dir = Math.sign(dx) || 1; e.vx = (Math.abs(dx) > far ? 1 : Math.abs(dx) < near ? -0.7 : 0) * e.dir * spd; };
 const rectHitP = (x, y, w, h) => cx(P) > x && cx(P) < x + w && P.y + P.h > y && P.y < y + h;
 
-// === GTA 6 : LE CALENDRIER DES REPORTS ===
-// Pages « REPORTÉ » (+1 min de retard), circulation qui traverse l'arène (saute !), étoiles de recherche
-// qui font venir les flics. En Normal et plus : quand il devrait mourir, il… reporte sa mort (une fois).
-function bossCalendrier(e, dt, F) {
-  const ph = bossPhase(e, ['Annonce officielle', 'Trailer 2 : la circulation', 'Cinq étoiles : l\'hélico']);
-  if (!e.cars) { e.cars = []; e.t = 1; e.stars = 0; }
-  if (e.phaseNew) { e.stars = ph - 1; e.say = ph === 2 ? 'Trailer 2 ! Regardez les voitures !' : 'Cinq étoiles. L\'hélico arrive.'; e.sayLife = 1.8; if (ph === 3) { floatText(W / 2, 100, '🚁 Le projecteur te cherche : cache-toi SOUS une plateforme', '#ffeaa7', 14); chat('L\'HÉLICO DE POLICE', 'Valentin'); } }
-  // déplacement : il saute comme une page qu'on tourne
-  e.vx *= 0.92; if (e.onGround && Math.random() < dt * 0.7) { e.vy = -600; e.vx = clamp((cx(P) - cx(e)) * 1.1, -320, 320); }
-  moveBody(e, dt, F.grav);
-  // voitures : flèche d'alerte, puis la voiture traverse au ras du sol
-  for (const c of e.cars) {
-    c.warn -= dt;
-    if (c.warn <= 0) { c.x += c.dir * c.spd * dt; if (!c.hit && rectHitP(c.x - 46, FY - 34, 92, 34)) { c.hit = true; damagePlayer(2, c.x); floatText(cx(P), P.y - 30, 'PRIORITÉ À DROITE', '#ff6b9a', 13); } }
+// === GTA 6 : JAYSON ET LUCÍA, LES BRAQUEURS DE VICE CITÉ (un duo, refait le 10/12/2026) ===
+// Jayson (clé « calendrier ») reste au sol : fusil à pompe, cocktails, et il traverse l'arène en voiture (annoncée par une flèche).
+// Lucía (clé « braqueuse ») saute de toit en toit et tire en rafale après une visée laser.
+// Les deux se relèvent l'un l'autre : celui qui tombe est K.O. ; l'autre vient le relever (barre à remplir, il encaisse +30 %),
+// et s'énerve tant que son partenaire est à terre. Abats celui qui relève : il tombe pour de bon, et le K.O. se relève seul
+// (35 % de vie), fou de rage jusqu'à la fin. Au 3e K.O., c'est fini pour de bon pour lui aussi. Phase 2 : étoiles (les flics), phase 3 : l'hélico.
+const BRAQ_ROOF = [[10.5, 8], [21.5, 8], [7, 14], [25, 14], [16, 11]];
+const braqMate = e => room.enemies.find(o => o !== e && o.duo && !o.dead);
+function braqFall(e, mate) { // l'un tombe alors que l'autre tient encore
+  e.revives = (e.revives || 0) + 1;
+  if (e.revives > 2 || mate.down) { e.dead = true; // 3e K.O., ou plus personne pour le relever : il tombe pour de bon
+    kills++; gainXp(10); burst(cx(e), cy(e), '#ff6b9a', 30, 300, 5); shake = 12; mate.alone = true;
+    bossTxt(mate, e.type === 'calendrier' ? 'JAYSON !! Tu me laisses le butin ?!' : 'Lucía… je finis le casse. Pour toi.', 2); showBanner(e.type === 'calendrier' ? 'JAYSON EST TOMBÉ' : 'LUCÍA EST TOMBÉE', mate.down ? 'Son partenaire va se relever seul, fou de rage.' : 'Son partenaire devient fou de rage.', '#ffd93d', 2.5, true, true); return; }
+  e.down = true; e.hp = 1; e.intangible = true; e.burnT = 0; e.vx = e.vy = 0; e.st = 'down'; e.car = null; e.revT = 0;
+  showBanner(e.type === 'calendrier' ? 'JAYSON EST K.O.' : 'LUCÍA EST K.O.', 'Son partenaire vient le relever : abats-le pendant qu\'il le fait !', '#ffd93d', 2.5, true, true);
+  chat(pick(['elle va le relever !!', 'TAPE CELUI QUI RELÈVE', 'GTA moment', 'les deux d\'un coup !']));
+}
+function braqCommon(e, dt, F) { // K.O., relève, étoiles. Renvoie true si l'IA s'arrête là pour cette frame
+  if (e.down) {
+    e.vx *= 0.8; moveBody(e, dt, F.grav);
+    if (!braqMate(e) && (e.soloT = (e.soloT ?? 1.6) - dt) <= 0) { // son partenaire est tombé pendant la relève : il se relève seul, fou de rage
+      e.down = false; e.intangible = false; e.hp = e.maxHp * 0.35; e.alone = true; e.st = 'walk'; e.t = 0.8; e.soloT = undefined; shake = 10;
+      bossTxt(e, e.type === 'calendrier' ? 'Lucía… Je finis le casse. SEUL.' : 'Jayson… Tu vas me le payer.', 2); showBanner('LE DERNIER DEBOUT', 'Il se relève seul, fou de rage', '#ff5c5c', 2, true, true);
+    }
+    return true;
   }
-  e.cars = e.cars.filter(c => c.warn > 0 || (c.x > -140 && c.x < W + 140));
-  // étoiles : des flics arrivent de temps en temps
-  if (e.stars > 0 && (e.copT = (e.copT ?? 4) - dt) <= 0) { e.copT = BCD(8 / e.stars); if (room.enemies.filter(q => !q.dead && q.type === 'flic').length < e.stars + 1) { spawnEnemy(room, 'flic', pick([60, W - 90]), FY - EDEF.flic.h); chat(pick(['⭐ RECHERCHÉ', 'les flics !!', 'GTA moment'])); } }
+  if (e.transT > 0) { e.transT -= STEP; if (e.transT <= 0) e.intangible = false; } // fin de l'annonce de phase (bossPhase n'est pas appelée pendant une relève)
+  const m = braqMate(e);
+  e.vulnK = null;
+  if (m && m.down) { // aller relever son partenaire
+    if (e.car) { e.car = null; e.intangible = false; e.x = clamp(e.x, 40, W - 40 - e.w); e.y = FY - e.h; }
+    const tx = clamp(cx(m) + (cx(e) < cx(m) ? -36 : 36), 50, W - 50), near = Math.abs(cx(e) - tx) < 24 && Math.abs((e.y + e.h) - (m.y + m.h)) < 30;
+    if (!near) {
+      if (e.st === 'leap') braqLeap(e, dt);
+      else if (e.type === 'calendrier' && Math.abs((e.y + e.h) - (m.y + m.h)) < 30 && Math.abs(cx(e) - tx) > 60) { walkToX(e, tx, 220); moveBody(e, dt, F.grav); } // même niveau : il court
+      else braqLeapTo(e, { x: tx, y: m.y + m.h }); // sinon : un bond jusqu'à lui (sur un toit, ou au sol)
+      m.revT = Math.max(0, (m.revT || 0) - dt * 0.5);
+    } else {
+      e.vx = 0; e.st = 'revive'; if (e.type === 'calendrier') moveBody(e, dt, F.grav);
+      e.vulnK = 1.3; m.revT = (m.revT || 0) + dt;
+      if (Math.random() < dt * 3) floatText(cx(m), m.y - 18, pick(['💵', '💊', '🩹']), '#fff', 14, 0.7);
+      if (m.revT >= 2.6) {
+        m.down = false; m.intangible = false; m.hp = m.maxHp * (m.revives > 1 ? 0.2 : 0.35); m.st = 'walk'; m.t = 1; m.revT = 0; shake = 8;
+        bossTxt(m, m.type === 'calendrier' ? 'Merci, chérie. On reprend le casse.' : 'Debout. Le casse n\'attend pas.', 1.6); showBanner('RELEVÉ !', '', '#ff5c5c', 1.4, true, true);
+        e.st = 'walk'; e.t = 0.8;
+      }
+    }
+    if ((e.coverT = (e.coverT ?? 0) - dt) <= 0) { e.coverT = BCD(1.6); bossFan(e, e.type === 'calendrier' ? 'zap' : 'dart', 3, 340); bossTxt(e, pick(['Recule !', 'Touche-le pas !', 'Je te couvre !']), 0.8); }
+    return true;
+  }
+  return false;
+}
+function braqStars(e, ph, dt) { // phase 2 et plus : les étoiles font venir les flics ; phase 3 : l'hélico (porté par Jayson)
+  if (e.type !== 'calendrier') return;
+  if (e.phaseNew) { e.stars = ph - 1; if (ph === 3) { floatText(W / 2, 100, '🚁 Le projecteur te cherche : cache-toi SOUS une plateforme', '#ffeaa7', 14); chat('L\'HÉLICO DE POLICE', 'Valentin'); } }
+  if (e.stars > 0 && (e.copT = (e.copT ?? 4) - dt) <= 0) { e.copT = BCD(9 / e.stars); if (room.enemies.filter(q => !q.dead && q.type === 'flic').length < e.stars) { spawnEnemy(room, 'flic', pick([60, W - 90]), FY - EDEF.flic.h); chat(pick(['⭐ RECHERCHÉ', 'les flics !!', 'GTA moment'])); } }
   if (ph >= 3) calHeli(e, dt);
+}
+function bossCalendrier(e, dt, F) { // Jayson
+  if (braqCommon(e, dt, F)) return;
+  if (e.st === 'leap') { braqLeap(e, dt); return; }
+  const ph = bossPhase(e, ['Le casse', 'Trois étoiles', 'Cinq étoiles : l\'hélico']), m = braqMate(e), k = (e.alone || (m && m.down)) ? 1.35 : 1;
+  braqStars(e, ph, dt);
+  if (e.car) { // en voiture : flèche d'alerte, puis il traverse l'arène au ras du sol
+    const c = e.car;
+    if (c.warn > 0) { c.warn -= dt; e.intangible = true; e.x = c.dir > 0 ? -200 : W + 200; e.y = FY - e.h; if (c.warn <= 0) { e.intangible = false; e.x = c.dir > 0 ? -60 : W + 60 - e.w; bossTxt(e, pick(['Monte, on décolle !', 'Le casse en voiture !', 'Ceinture ? Jamais.']), 1); } return; }
+    e.x += c.dir * c.spd * dt; e.dir = c.dir; e.y = FY - e.h;
+    if (!c.hit && rectHitP(cx(e) - 46, FY - 34, 92, 34)) { c.hit = true; damagePlayer(2, cx(e)); floatText(cx(P), P.y - 30, 'PRIORITÉ À DROITE', '#ff6b9a', 13); }
+    if ((c.dir > 0 && e.x > W - 40 - e.w) || (c.dir < 0 && e.x < 40)) { e.x = clamp(e.x, 40, W - 40 - e.w); if (--c.n > 0) { e.car = { dir: -c.dir, spd: c.spd, warn: 0.8, n: c.n }; } else { e.car = null; e.st = 'walk'; e.t = BCD(1.2); e.vx = 0; bossTxt(e, '*claque la portière*', 0.8); } }
+    return;
+  }
+  keepRange(e, 105 * k, 150, 250); moveBody(e, dt, F.grav);
   if (e.t > 0) return;
   const r = Math.random();
-  if (ph >= 2 && r < 0.4) { // circulation : 1 à 3 voitures
-    const n = Math.min(3, Math.round(ph * BK() - 0.4));
-    for (let i = 0; i < n; i++) { const dir = Math.random() < 0.5 ? 1 : -1; e.cars.push({ dir, x: dir > 0 ? -100 : W + 100, spd: rand(620, 760), warn: 0.9 + i * 0.7, col: pick(['#ff6b9a', '#55efc4', '#ffd93d', '#74b9ff']) }); }
-    e.say = 'Circulation dense !'; e.sayLife = 1; e.t = BCD(2.4);
-  } else if (r < 0.7) { bossRain('text', Math.round(6 * BK()), { txt: 'REPORTÉ', retard: 1 }); e.say = 'Reporté à 2027 !'; e.sayLife = 1.3; e.t = BCD(1.9); }
-  else { bossFan(e, 'text', ph >= 3 ? 7 : 5, 320, { txt: '$' }); e.say = 'Précommandes !'; e.sayLife = 1; e.t = BCD(1.5); }
+  if (r < 0.32) { // la voiture : 1 passage (2 en phase 3)
+    const dir = cx(P) < W / 2 ? -1 : 1; e.car = { dir, spd: (ph >= 3 ? 700 : 600) * (k > 1 ? 1.1 : 1), warn: 0.9, n: ph >= 3 ? 2 : 1 };
+    bossTxt(e, 'Je vais chercher la voiture.', 1); e.t = BCD(2.2) / k;
+  } else if (r < 0.66) { bossFan(e, 'zap', ph >= 2 ? 6 : 5, 360); bossTxt(e, pick(['Fusil à pompe !', 'Les mains en l\'air !', 'C\'est un braquage !']), 1); e.t = BCD(1.6) / k; }
+  else { lob(e, ph >= 2 ? 3 : 2, 'ember'); bossTxt(e, pick(['Cocktail !', 'Ça brûle, Vice Cité.', 'Pour la sortie en 2027 !']), 1); e.t = BCD(1.8) / k; }
+}
+function braqLeapTo(e, tgt) { // saut en cloche vers un point (sur un toit), sans collision
+  const x0 = cx(e), y0 = e.y + e.h, T = 0.75;
+  e.leap = { x0, y0, x1: tgt.x, y1: tgt.y, t: 0, T, top: Math.min(y0, tgt.y) - 90 }; e.st = 'leap'; e.vx = e.vy = 0;
+}
+function braqLeap(e, dt) {
+  const L = e.leap; L.t = Math.min(L.T, L.t + dt); const u = L.t / L.T;
+  const x = L.x0 + (L.x1 - L.x0) * u, y = (1 - u) * (1 - u) * L.y0 + 2 * u * (1 - u) * L.top + u * u * L.y1;
+  e.x = clamp(x - e.w / 2, 32, W - 32 - e.w); e.y = y - e.h; e.dir = Math.sign(L.x1 - L.x0) || e.dir;
+  if (u >= 1) { e.st = 'walk'; e.leap = null; e.vy = 0; e.onGround = true; return true; }
+  return false;
+}
+function bossBraqueuse(e, dt, F) { // Lucía
+  if (braqCommon(e, dt, F)) return;
+  const ph = bossPhase(e, ['Sur les toits', 'Tireuse d\'élite', 'Plus rien à perdre']), m = braqMate(e), k = (e.alone || (m && m.down)) ? 1.35 : 1;
+  if (e.st === 'leap') { braqLeap(e, dt); return; }
+  if (e.st === 'aim') { // visée laser (se fige 0,25 s avant le tir), puis rafale
+    e.vx = 0; moveBody(e, dt, F.grav);
+    if (e.t > 0.25) e.aimPt = { x: cx(P), y: cy(P) };
+    e.dir = Math.sign(e.aimPt.x - cx(e)) || 1;
+    if (e.t <= 0) { e.st = 'burst'; e.shots = ph >= 2 ? 4 : 3; e.t = 0; }
+    return;
+  }
+  if (e.st === 'burst') {
+    e.vx = 0; moveBody(e, dt, F.grav);
+    if (e.t <= 0) { enemyShoot(cx(e), cy(e) - 6, e.aimPt.x, e.aimPt.y, 560, 'dart', { life: 2.5 }); e.t = 0.11; if (--e.shots <= 0) { e.st = 'walk'; e.t = BCD(1.3) / k; } }
+    return;
+  }
+  e.vx = 0; e.dir = Math.sign(cx(P) - cx(e)) || 1; moveBody(e, dt, F.grav);
+  if (e.t > 0) return;
+  const r = Math.random();
+  if (r < 0.35) { // change de toit (jamais celui où se trouve Naru)
+    const spots = BRAQ_ROOF.map(spotPx).filter(s => Math.abs(s.x - cx(P)) > 120 && Math.abs(s.x - cx(e)) > 60);
+    const s = pick(spots.length ? spots : BRAQ_ROOF.map(spotPx)); braqLeapTo(e, s); bossTxt(e, pick(['Par les toits !', 'Suis-moi si tu peux.', 'Parkour !']), 0.9);
+  } else if (r < 0.75) { e.st = 'aim'; e.t = 0.85; e.aimPt = { x: cx(P), y: cy(P) }; bossTxt(e, pick(['Je t\'ai en joue.', 'Bouge pas…', 'Un, deux…']), 0.9); }
+  else if (ph >= 2) { bossRain('text', Math.round(6 * BK()), { txt: '💵' }); bossTxt(e, pick(['Pluie de billets !', 'Le butin, c\'est pour toi. Dans la tête.']), 1.1); e.t = BCD(1.8) / k; }
+  else { bossFan(e, 'dart', 3, 380); bossTxt(e, 'Pan pan pan.', 0.8); e.t = BCD(1.5) / k; }
 }
 function underCover() { // Naru est à l'abri : une plateforme ou un mur au-dessus de lui
   const tx = Math.floor(cx(P) / TILE);
@@ -7400,50 +7546,123 @@ function drawCalHeli(h) {
   ctx.fillStyle = Math.sin(time * 12) > 0 ? '#ff4757' : '#3742fa'; ctx.fillRect(-4, 11, 8, 4); ctx.restore();
   if (h.lit && !hot) { ctx.fillStyle = '#000'; ctx.fillRect(cx(P) - 21, P.y - 26, 42, 6); ctx.fillStyle = '#ff4757'; ctx.fillRect(cx(P) - 20, P.y - 25, 40 * h.lock, 4); ctx.font = 'bold 10px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffeaa7'; ctx.fillText('REPÉRÉ', cx(P), P.y - 30); }
 }
-function drawCalendrierFx(e) {
+function drawCalendrierFx(e) { // l'hélico, la flèche de la voiture, la barre de relève
   if (e.heli) drawCalHeli(e.heli);
-  for (const c of e.cars || []) {
-    if (c.warn > 0) { const x = c.dir > 0 ? 40 : W - 40; ctx.fillStyle = `rgba(255,71,87,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(c.dir > 0 ? '⮕' : '⬅', x, FY - 16); continue; }
-    ctx.save(); ctx.translate(c.x, FY); ctx.scale(c.dir, 1);
-    ctx.fillStyle = c.col; ctx.beginPath(); ctx.roundRect(-46, -26, 92, 18, 5); ctx.fill(); ctx.beginPath(); ctx.roundRect(-24, -38, 46, 14, 5); ctx.fill();
-    ctx.fillStyle = '#9ad0f5'; ctx.fillRect(-18, -35, 16, 9); ctx.fillRect(2, -35, 16, 9);
-    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-28, -7, 7, 0, 7); ctx.arc(28, -7, 7, 0, 7); ctx.fill();
-    ctx.fillStyle = '#fff59d'; ctx.fillRect(42, -22, 5, 6); ctx.restore();
+  if (e.car && e.car.warn > 0) { const x = e.car.dir > 0 ? 40 : W - 40; ctx.fillStyle = `rgba(255,71,87,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(e.car.dir > 0 ? '⮕' : '⬅', x, FY - 16); }
+  if (e.stars > 0 && !e.down) { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⭐'.repeat(e.phase >= 3 ? 5 : e.stars + 1), cx(e), e.y - 30); }
+  braqDownFx(e);
+}
+function drawBraqueuseFx(e) {
+  if (e.st === 'aim' && e.aimPt) { const lock = e.t <= 0.25; ctx.strokeStyle = lock ? 'rgba(255,71,87,.95)' : 'rgba(255,71,87,.45)'; ctx.lineWidth = lock ? 2 : 1; ctx.setLineDash(lock ? [] : [6, 5]); ctx.beginPath(); ctx.moveTo(cx(e), cy(e) - 6); ctx.lineTo(e.aimPt.x, e.aimPt.y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ff4757'; ctx.beginPath(); ctx.arc(e.aimPt.x, e.aimPt.y, 3, 0, 7); ctx.fill(); }
+  braqDownFx(e);
+}
+function braqDownFx(e) {
+  if (!e.down) return;
+  const x = cx(e), y = e.y - 22; ctx.fillStyle = '#000'; ctx.fillRect(x - 31, y, 62, 7); ctx.fillStyle = '#ff6b9a'; ctx.fillRect(x - 30, y + 1, 60 * Math.min(1, (e.revT || 0) / 2.6), 5);
+  ctx.fillStyle = '#ffeaa7'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('K.O. — RELÈVE ' + Math.round(100 * Math.min(1, (e.revT || 0) / 2.6)) + ' %', x, y - 4);
+}
+function drawBraqPerson(e, o) { // silhouette commune des deux braqueurs ; couché quand il est K.O.
+  const x = cx(e), y = e.y + e.h, d = e.dir || 1, walk = Math.abs(e.vx) > 10 && e.onGround ? Math.sin(time * 14) * 0.5 : 0;
+  ctx.save(); ctx.translate(x, y);
+  if (e.down) { ctx.globalAlpha = 0.85; ctx.rotate(-Math.PI / 2 * d); ctx.translate(-e.h / 2 + 6, -6); } // K.O. : intouchable, mais bien visible
+  ctx.scale(d, 1);
+  ctx.fillStyle = o.pants; for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 5, -20); ctx.rotate(walk * s); ctx.fillRect(-3.5, 0, 7, 19); ctx.fillStyle = '#222'; ctx.fillRect(-4, 16, 9, 4); ctx.restore(); }
+  ctx.fillStyle = o.top; ctx.beginPath(); ctx.roundRect(-10, -40, 20, 22, 4); ctx.fill();
+  if (o.deco) o.deco();
+  ctx.fillStyle = o.skin; ctx.beginPath(); ctx.arc(0, -47, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = o.hair; o.hairDraw();
+  ctx.fillStyle = '#111'; ctx.fillRect(3, -49, 2, 2);
+  ctx.fillStyle = o.skin; ctx.save(); ctx.translate(6, -36); ctx.rotate(o.armRot || 0); ctx.fillRect(0, -2, 13, 5); ctx.fillStyle = '#2d3436'; ctx.fillRect(10, -4, o.gun || 12, 5); ctx.restore();
+  ctx.restore();
+}
+function drawJayson(e) {
+  if (e.car && e.car.warn <= 0) { // dans sa voiture de sport rose
+    ctx.save(); ctx.translate(cx(e), FY); ctx.scale(e.car.dir, 1);
+    ctx.fillStyle = '#ff6b9a'; ctx.beginPath(); ctx.roundRect(-50, -26, 100, 18, 6); ctx.fill(); ctx.beginPath(); ctx.roundRect(-20, -40, 44, 16, [8, 12, 2, 2]); ctx.fill();
+    ctx.fillStyle = '#9ad0f5'; ctx.fillRect(-14, -37, 16, 10); ctx.fillRect(4, -37, 14, 10);
+    ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(-6, -32, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#2d3436'; ctx.fillRect(-11, -38, 10, 3);
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-30, -7, 8, 0, 7); ctx.arc(30, -7, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff59d'; ctx.fillRect(46, -22, 5, 6); ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VICE', 0, -13); ctx.restore();
+    return;
   }
-  if (e.stars > 0) { ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⭐'.repeat(e.phase >= 3 ? 5 : e.stars), cx(e), e.y - 30); }
+  drawBraqPerson(e, { pants: '#34495e', top: '#ecf0f1', skin: '#e0ac69', hair: '#3d2b1f', gun: 16, armRot: e.st === 'revive' ? 0.8 : 0,
+    deco: () => { ctx.fillStyle = '#ff6b9a'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-5 + i * 5, -33 + (i % 2) * 6, 2.5, 0, 7); ctx.fill(); } }, // chemise à fleurs de Vice Cité
+    hairDraw: () => { ctx.fillRect(-8, -56, 16, 5); ctx.fillRect(-8, -54, 3, 6); ctx.fillStyle = '#3d2b1f'; ctx.fillRect(-6, -42, 12, 2); } }); // barbe de trois jours
+}
+function drawLucia(e) {
+  drawBraqPerson(e, { pants: '#2d3436', top: '#e17055', skin: '#c68642', hair: '#1e1e1e', gun: 10, armRot: e.st === 'aim' || e.st === 'burst' ? Math.atan2(((e.aimPt && e.aimPt.y) || cy(P)) - cy(e), Math.abs(((e.aimPt && e.aimPt.x) || cx(P)) - cx(e))) : e.st === 'revive' ? 0.8 : 0,
+    deco: () => { ctx.fillStyle = '#ffd93d'; ctx.fillRect(-10, -26, 20, 3); },
+    hairDraw: () => { ctx.beginPath(); ctx.arc(0, -50, 8.5, Math.PI, 0); ctx.fill(); ctx.fillRect(-9, -50, 5, 16); ctx.beginPath(); ctx.arc(-6, -34, 4, 0, 7); ctx.fill(); } }); // longue queue de cheval
 }
 
-// === TINY GLADE : LE MOUTON ARCHITECTE ===
-// Il construit : des piliers qui sortent du sol (attention au repère), puis des tours de guet qui le protègent
-// (il est blindé tant qu'elles tiennent). Pépouze : il fait des pauses café où il encaisse ×1,5.
+// === TINY GLADE : LA MAIN DU BÂTISSEUR (clé « moutonArchi », refaite le 10/12/2026) ===
+// Le boss, c'est le curseur du joueur de Tiny Glade : une main géante qui construit l'arène en direct.
+// Là-haut, elle est hors d'atteinte (elle fait pleuvoir des tuiles, pose un mouton pour le décor). Elle ne se touche
+// que quand elle descend construire : tracer un mur au sol (saute par-dessus son doigt), poser une tour de guet.
+// Phase 2 : elle essaie de t'attraper ; si elle te rate, elle reste coincée au sol (dégâts ×1,5).
+// Phase 3 : rénovation, un rempart à fenêtres entre elle et toi, déplacé toutes les 9 s.
+const MAIN_HI = 64;
 function bossMouton(e, dt, F) {
-  const ph = bossPhase(e, ['Fondations', 'Tours de guet', 'Rénovation : le rempart']);
-  if (!e.pillars) { e.pillars = []; e.t = 1.2; }
-  if (e.phaseNew && ph === 3) { bossTxt(e, 'Rénovation ! Un rempart. Avec fenêtres.', 1.8); floatText(W / 2, 100, 'Tire par les FENÊTRES du rempart, ou passe par-dessus', '#f3d9a4', 14); chat('il construit un MUR', 'cocoline99'); }
+  const ph = bossPhase(e, ['Fondations', 'Le grand déménagement', 'Rénovation : le rempart']);
+  if (!e.pillars) { e.pillars = []; e.st = 'hover'; e.t = 1.4; }
+  if (e.phaseNew && ph === 2) { bossTxt(e, 'Ce chat n\'est pas à sa place. Je le déplace.', 1.8); chat('elle va l\'attraper !!', 'cocoline99'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'Rénovation ! Un rempart. Avec fenêtres.', 1.8); floatText(W / 2, 100, 'Tire par les FENÊTRES du rempart, ou passe par-dessus', '#f3d9a4', 14); }
   if (ph >= 3 && (!room.wall || (room.wall.t -= dt) <= 0) && moutonWall(e) && !e.phaseNew) bossTxt(e, pick(['Non, plutôt ici.', 'Rénovation !', 'Ce mur sera mieux là.']), 1.2);
-  if (e.phaseNew && ph === 2) { // il pose des tours et s'abrite
-    const n = ph === 2 ? 2 : Math.round(2 * BK()) + (diffIdx === 2 ? 1 : 0);
-    e.towers = []; for (let i = 0; i < n; i++) { const x = [5 * TILE, W - 6 * TILE, W / 2 - 15][i % 3], tw = spawnEnemy(room, 'tourGuet', x, (i === 2 ? 11 : 14) * TILE - EDEF.tourGuet.h); if (tw) e.towers.push(tw); }
-    e.say = 'Il manque une tour. Voilà.'; e.sayLife = 1.6; floatText(cx(e), e.y - 40, 'BLINDÉ tant que les tours tiennent', '#f3d9a4', 13);
-  }
-  e.armor = !!(e.towers && e.towers.some(t => !t.dead));
-  // piliers : repère au sol, puis le pilier sort d'un coup et reste un moment
-  for (const p of e.pillars) {
+  for (const p of e.pillars) { // murets : repère au sol, puis ils sortent d'un coup et restent un moment
     p.t -= dt;
-    if (p.t <= 0 && !p.up) { p.up = true; shake = 4; if (rectHitP(p.x - 18, FY - 140, 36, 140)) { damagePlayer(2, p.x); P.vy = -520; } }
+    if (p.t <= 0 && !p.up) { p.up = true; shake = 3; if (rectHitP(p.x - 16, FY - p.h, 32, p.h)) { damagePlayer(1, p.x); P.vy = -480; } }
   }
-  e.pillars = e.pillars.filter(p => p.t > -3.5);
-  if (e.coffee > 0) { e.coffee -= dt; e.vx = 0; e.markT = Math.max(e.markT || 0, 0.2); moveBody(e, dt, F.grav); if (e.coffee <= 0) { e.say = 'Bon. Au boulot.'; e.sayLife = 1; } return; }
-  keepRange(e, 110, 160, 260); moveBody(e, dt, F.grav);
-  if (e.t > 0) return;
-  const r = Math.random();
-  if (r < 0.45) { // une rangée de piliers qui avance vers Naru
-    const n = Math.round((ph >= 3 ? 4 : 3) * BK()), dir = Math.sign(cx(P) - cx(e)) || 1;
-    for (let i = 0; i < n; i++) e.pillars.push({ x: clamp(cx(e) + dir * (70 + i * 64), 40, W - 40), t: 0.7 + i * 0.22 });
-    e.say = 'Fondations !'; e.sayLife = 1; e.t = BCD(2);
-  } else if (r < 0.7) { bossRain('rock', Math.round(6 * BK())); e.say = 'Livraison de tuiles !'; e.sayLife = 1.2; e.t = BCD(1.8); }
-  else if (r < 0.85 && ph >= 2) { lob(e, 3, 'rock'); e.say = 'Ciment frais !'; e.sayLife = 1; e.t = BCD(1.5); }
-  else { e.coffee = diffIdx === 2 ? 1.6 : 2.6; e.say = '☕ Pause pépouze.'; e.sayLife = 2; chat(pick(['il fait une pause KEKW', 'tape-le maintenant !', 'Nindô n°6'])); e.t = BCD(2.2); }
+  e.pillars = e.pillars.filter(p => p.t > -3);
+  const fx = cx(e), tip = e.y + e.h, go = (tx, ty, spd) => { const a = Math.atan2(ty - tip, tx - fx), d2 = dist(fx, tip, tx, ty), v = Math.min(spd, d2 * 4); e.x += Math.cos(a) * v * dt; e.y += Math.sin(a) * v * dt; e.x = clamp(e.x, 32, W - 32 - e.w); return d2 < 8; };
+  const low = !['hover', 'rise', 'aim'].includes(e.st);
+  e.immune = low ? null : 'Trop haut : attends qu\'elle descende construire';
+  if (e.st !== 'stuck') e.vulnK = null;
+  switch (e.st) {
+    case 'hover': {
+      go(clamp(cx(P) + Math.sin(time * 0.8) * 150, 80, W - 80), MAIN_HI + e.h, 240);
+      if (e.t > 0) break;
+      const r = Math.random(), towers = room.enemies.filter(q => q.type === 'tourGuet' && !q.dead).length, cap = ph >= 3 ? 3 : 2;
+      if (ph >= 2 && r < 0.32) { e.st = 'aim'; e.t = BCD(1.1); bossTxt(e, pick(['Hop, je te déplace.', 'Pas là, le chat.', 'Clic-glisser…']), 1); }
+      else if (r < 0.62) { // tracer un muret au sol, vers Naru
+        const dir = Math.sign(cx(P) - W / 2) || 1, x0 = dir > 0 ? clamp(cx(P) - 300, 60, W - 400) : clamp(cx(P) + 300, 400, W - 60);
+        e.task = { kind: 'drag', x0, x1: clamp(x0 + dir * 380, 60, W - 60), dir }; e.st = 'down'; bossTxt(e, pick(['Un petit muret…', 'Je trace une allée.', 'Fondations !']), 1);
+      } else if (r < 0.8 && towers < cap) { // poser une tour de guet, loin de Naru
+        const spots = [5 * TILE, W - 6 * TILE, W / 2].filter(x => Math.abs(x - cx(P)) > 140); e.task = { kind: 'press', x: pick(spots.length ? spots : [W / 2]) }; e.st = 'down'; bossTxt(e, 'Il manque une tour. Là.', 1.2);
+      } else if (r < 0.9 && aliveCount('mouton') < 2) { bossSummon(e, 'mouton', 1, 'Un mouton, pour le décor.', 6); e.t = BCD(0.9); }
+      else { bossRain('rock', Math.round(6 * BK())); bossTxt(e, 'Livraison de tuiles !', 1.1); e.t = BCD(1.1); }
+      break;
+    }
+    case 'down': { // elle descend construire (une ombre au sol prévient)
+      const T = e.task, tx = T.kind === 'drag' ? T.x0 : T.x;
+      if (go(tx, FY - 2, 520)) { e.st = T.kind; e.t = T.kind === 'press' ? 1.5 : 0; e.lastP = fx; shake = 4; burst(fx, FY, '#d8c7a3', 10, 160, 3); }
+      break;
+    }
+    case 'drag': { // le doigt glisse au sol et laisse un muret derrière lui
+      const T = e.task; e.x += T.dir * 250 * BK() * dt; e.dir = T.dir;
+      if (Math.abs(cx(e) - e.lastP) >= 34) { e.lastP = cx(e); e.pillars.push({ x: cx(e) - T.dir * 10, t: 0.3, h: ph >= 2 ? 80 : 64 }); }
+      if ((T.dir > 0 && cx(e) >= T.x1) || (T.dir < 0 && cx(e) <= T.x1) || e.x <= 32 || e.x >= W - 32 - e.w) { e.st = 'rise'; bossTxt(e, pick(['Parfait.', 'Pépouze.', 'Ça, c\'est du muret.']), 0.9); }
+      break;
+    }
+    case 'press': // elle appuie… et une tour sort
+      if (e.t <= 0) { const tw = spawnEnemy(room, 'tourGuet', cx(e) - EDEF.tourGuet.w / 2, FY - EDEF.tourGuet.h); if (tw) burst(cx(tw), cy(tw), '#f3d9a4', 14, 200, 3); e.st = 'rise'; }
+      break;
+    case 'aim': // l'ombre suit Naru, puis la main fond sur lui
+      go(clamp(cx(P), 60, W - 60), MAIN_HI + e.h, 420); e.markX = cx(e);
+      if (e.t <= 0) { e.st = 'slam'; e.t = 0; bossTxt(e, 'CLIC !', 0.6); }
+      break;
+    case 'slam':
+      e.y += 900 * dt;
+      if (overlap(P, e) && !(P.inv > 0) && !(P.dashT > 0)) { damagePlayer(1, cx(e)); e.st = 'carry'; e.t = ph >= 3 ? 1.1 : 0.8; e.dropX = cx(P) < W / 2 ? W - 150 : 150; bossTxt(e, 'Attrapé. On te met là-bas.', 1.1); chat('elle l\'a pris comme un mouton KEKW'); }
+      else if (e.y + e.h >= FY - 2) { e.y = FY - 2 - e.h; e.st = 'stuck'; e.t = BCD(1.9) * BK(); e.vulnK = 1.5; shake = 10; burst(cx(e), FY, '#d8c7a3', 18, 240, 4); floatText(cx(e), e.y - 20, 'RATÉ : COINCÉE, TAPE !', '#7bed9f', 15); bossTxt(e, 'Aïe. Le doigt est coincé.', 1.2); chat(pick(['elle est coincée !', 'TAPE LA MAIN', 'clic raté'])); }
+      break;
+    case 'carry': // elle emporte Naru en l'air et le pose ailleurs
+      go(e.dropX, MAIN_HI + 30 + e.h, 380); P.x = clamp(cx(e) - P.w / 2, 32, W - 32 - P.w); P.y = e.y + e.h - P.h * 0.4; P.vx = P.vy = 0; P.inv = Math.max(P.inv, 0.15);
+      if (e.t <= 0) { e.st = 'rise'; P.vy = 120; P.inv = Math.max(P.inv, 0.5); bossTxt(e, 'Voilà. Bien mieux là.', 1); }
+      break;
+    case 'stuck': if (e.t <= 0) { e.st = 'rise'; e.vulnK = null; } break;
+    case 'rise': if (go(clamp(cx(e), 80, W - 80), MAIN_HI + e.h, 300)) { e.st = 'hover'; e.t = BCD(ph >= 2 ? 0.8 : 1); } break;
+  }
+  e.vx = 0; e.vy = 0;
 }
 function moutonWall(e) { // phase 3 (Tiny Glade) : un rempart de pierre entre lui et Naru, percé de deux fenêtres ; il le reconstruit ailleurs toutes les 9 s
   const tx = clamp(Math.round((cx(P) + cx(e)) / 2 / TILE - 0.5), 6, COLS - 7), wx = (tx + 0.5) * TILE;
@@ -7457,15 +7676,42 @@ function moutonWall(e) { // phase 3 (Tiny Glade) : un rempart de pierre entre lu
 function moutonUnwall() { const w = room.wall; if (!w) return; for (const [ty, t] of w.old) if (room.grid[ty][w.tx] === 5) room.grid[ty][w.tx] = t; for (let ty = 9; ty <= ROWS - 2; ty++) burst((w.tx + 0.5) * TILE, ty * TILE + 15, '#a8916a', 2, 100, 3); room.wall = null; }
 function drawMoutonFx(e) {
   if (room.wall) { const x = room.wall.tx * TILE; ctx.fillStyle = '#f3d9a4'; ctx.font = 'bold 10px "Trebuchet MS"'; ctx.textAlign = 'center'; for (const ty of [10, 13]) { ctx.strokeStyle = 'rgba(255,234,167,.8)'; ctx.lineWidth = 2; ctx.strokeRect(x + 2, ty * TILE + 2, TILE - 4, TILE - 4); } ctx.fillText('FENÊTRES', x + TILE / 2, 9 * TILE - 8); }
-  for (const p of e.pillars || []) {
-    if (!p.up) { ctx.fillStyle = `rgba(243,217,164,${0.35 + 0.35 * Math.sin(time * 16)})`; ctx.fillRect(p.x - 18, FY - 6, 36, 6); continue; }
-    const k = Math.min(1, -p.t * 8), h = 140 * k, a = p.t < -3 ? (p.t + 3.5) * 2 : 1;
-    ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#c8b28a'; ctx.fillRect(p.x - 18, FY - h, 36, h);
-    ctx.fillStyle = '#a8916a'; for (let y = FY - h + 12; y < FY; y += 22) ctx.fillRect(p.x - 18, y, 36, 3);
-    ctx.fillStyle = '#7bc96f'; ctx.fillRect(p.x - 20, FY - h - 4, 40, 6); ctx.globalAlpha = 1;
+  for (const p of e.pillars || []) { // murets de pierre à chapeau d'herbe
+    if (!p.up) { ctx.fillStyle = `rgba(243,217,164,${0.35 + 0.35 * Math.sin(time * 16)})`; ctx.fillRect(p.x - 16, FY - 5, 32, 5); continue; }
+    const k = Math.min(1, -p.t * 8), h = p.h * k, a = p.t < -2.5 ? (p.t + 3) * 2 : 1;
+    ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = '#c8b28a'; ctx.fillRect(p.x - 16, FY - h, 32, h);
+    ctx.fillStyle = '#a8916a'; for (let y = FY - h + 10; y < FY; y += 18) ctx.fillRect(p.x - 16, y, 32, 2);
+    ctx.fillStyle = '#7bc96f'; ctx.fillRect(p.x - 18, FY - h - 4, 36, 6); ctx.globalAlpha = 1;
   }
-  if (e.coffee > 0) { ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☕', cx(e) + 30, e.y - 6 + Math.sin(time * 3) * 3); }
-  if (e.armor) { ctx.strokeStyle = 'rgba(243,217,164,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(e), cy(e), Math.max(e.w, e.h) * 0.75, 0, 7); ctx.stroke(); }
+  const T = e.task;
+  if (e.st === 'down' && T) { // le plan : pointillés au sol
+    ctx.strokeStyle = 'rgba(243,217,164,.8)'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+    if (T.kind === 'drag') { ctx.beginPath(); ctx.moveTo(T.x0, FY - 3); ctx.lineTo(T.x1, FY - 3); ctx.stroke(); }
+    else ctx.strokeRect(T.x - 16, FY - 46, 32, 46);
+    ctx.setLineDash([]);
+  }
+  if (e.st !== 'carry') { const sh = clamp(1 - (FY - (e.y + e.h)) / 400, 0.25, 1); ctx.fillStyle = e.st === 'aim' ? `rgba(255,71,87,${0.25 + 0.25 * Math.sin(time * 18)})` : `rgba(0,0,0,${0.22 * sh})`; ctx.beginPath(); ctx.ellipse(cx(e), FY - 2, 30 * sh + 6, 6, 0, 0, 7); ctx.fill(); }
+  if (e.st === 'stuck') { ctx.fillStyle = '#7bed9f'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('COINCÉE ' + Math.max(0, e.t).toFixed(1), cx(e), e.y - 8); }
+}
+function drawMainBatisseur(e) { // une main-curseur géante (gant blanc), reliée par sa manche au haut de l'écran
+  const x = cx(e), tip = e.y + e.h, top = e.y, grab = e.st === 'carry' || e.st === 'slam', press = e.st === 'press' || e.st === 'stuck';
+  const wob = press ? Math.sin(time * 30) * 1.5 : 0;
+  ctx.save(); ctx.translate(x + wob, 0);
+  ctx.fillStyle = '#f3d9a4'; ctx.fillRect(-14, 0, 28, top + 12); ctx.fillStyle = '#e2c48c'; ctx.fillRect(-14, top + 4, 28, 8); // manche
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.fillStyle = '#fbfbf8';
+  ctx.beginPath(); ctx.roundRect(-22, top + 12, 44, 32, 12); ctx.fill(); ctx.stroke(); // paume
+  if (grab) { // poing fermé
+    ctx.beginPath(); ctx.roundRect(-20, top + 38, 40, 20, 9); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; for (const fx2 of [-10, 0, 10]) { ctx.beginPath(); ctx.moveTo(fx2, top + 40); ctx.lineTo(fx2, top + 56); ctx.stroke(); }
+  } else {
+    for (const [fx2, l] of [[-15, 12], [-5, 14], [5, 12]]) { ctx.beginPath(); ctx.roundRect(fx2 - 4, top + 36, 9, l, 4); ctx.fill(); ctx.stroke(); } // doigts repliés
+    ctx.beginPath(); ctx.roundRect(10, top + 36, 10, e.h - 36, 5); ctx.fill(); ctx.stroke(); // l'index pointé vers le sol
+    ctx.beginPath(); ctx.ellipse(-22, top + 26, 6, 11, -0.4, 0, 7); ctx.fill(); ctx.stroke(); // pouce
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = 1.5; for (const lx of [-8, 0, 8]) { ctx.beginPath(); ctx.moveTo(lx, top + 16); ctx.lineTo(lx, top + 26); ctx.stroke(); } // coutures du gant
+  ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📐', -34, top + 18);
+  ctx.restore();
+  if (e.immune) { ctx.strokeStyle = 'rgba(243,217,164,.5)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(cx(e), cy(e), 42, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
 }
 
 // === AMONG US : L'IMPOSTEUR ===
@@ -7578,6 +7824,27 @@ function drawJetragros(e) { // le Pal-dragon sous le DRH
   ctx.restore();
   const m = e.mount; ctx.fillStyle = '#000'; ctx.fillRect(x - 31, y + 18, 62, 6); ctx.fillStyle = '#74b9ff'; ctx.fillRect(x - 30, y + 19, 60 * Math.max(0, m.hp) / m.max, 4);
 }
+function drawDrhBody(e) { // le DRH : costume gris, cravate rouge, lunettes, porte-bloc « CDD » et Pal-sphère à la main
+  const x = cx(e), y = e.y + e.h, d = e.dir || 1, walk = Math.abs(e.vx) > 10 && e.onGround ? Math.sin(time * 11) * 0.45 : 0, toss = Math.abs(Math.sin(time * 4)) * 6;
+  ctx.save(); ctx.translate(x, y); ctx.scale(d, 1);
+  for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 6, -22); ctx.rotate(walk * s); ctx.fillStyle = '#2f3640'; ctx.fillRect(-4.5, 0, 9, 20); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.roundRect(-5, 17, 13, 5, 2); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = '#57606f'; ctx.beginPath(); ctx.roundRect(-14, -46, 28, 27, 5); ctx.fill(); // veste
+  ctx.fillStyle = '#f5f6fa'; ctx.beginPath(); ctx.moveTo(-6, -46); ctx.lineTo(6, -46); ctx.lineTo(0, -32); ctx.fill(); // chemise
+  ctx.fillStyle = '#d63031'; ctx.beginPath(); ctx.moveTo(-2, -45); ctx.lineTo(2, -45); ctx.lineTo(3, -30); ctx.lineTo(0, -27); ctx.lineTo(-3, -30); ctx.fill(); // cravate
+  ctx.strokeStyle = '#3d4450'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-6, -46); ctx.lineTo(-3, -36); ctx.moveTo(6, -46); ctx.lineTo(3, -36); ctx.stroke(); // revers
+  ctx.fillStyle = '#74b9ff'; ctx.fillRect(-12, -36, 8, 10); ctx.fillStyle = '#fff'; ctx.font = 'bold 5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DRH', -8, -29); // badge
+  ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.roundRect(-8, -60, 16, 15, 6); ctx.fill(); // tête
+  ctx.fillStyle = '#95a5a6'; ctx.beginPath(); ctx.moveTo(-9, -55); ctx.quadraticCurveTo(-6, -64, 8, -61); ctx.lineTo(9, -57); ctx.quadraticCurveTo(0, -60, -9, -55); ctx.fill(); // la mèche rabattue
+  ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1.3; ctx.strokeRect(-1, -55, 5, 4); ctx.strokeRect(5, -55, 4, 4); ctx.beginPath(); ctx.moveTo(4, -53); ctx.lineTo(5, -53); ctx.stroke(); // lunettes
+  ctx.beginPath(); ctx.moveTo(1, -48); ctx.quadraticCurveTo(5, -46, 8, -49); ctx.stroke(); // sourire satisfait
+  ctx.save(); ctx.translate(-12, -40); ctx.rotate(0.3 - walk * 0.3); ctx.fillStyle = '#57606f'; ctx.fillRect(-3, 0, 6, 14); // bras arrière et porte-bloc
+  ctx.fillStyle = '#a0522d'; ctx.fillRect(-9, 10, 13, 16); ctx.fillStyle = '#fff'; ctx.fillRect(-7, 13, 9, 11); ctx.fillStyle = '#2d3436'; ctx.font = 'bold 4px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('CDD', -2.5, 18); ctx.fillRect(-6, 20, 7, 1); ctx.restore();
+  ctx.save(); ctx.translate(12, -40); ctx.rotate(-0.6 + walk * 0.3); ctx.fillStyle = '#57606f'; ctx.fillRect(-3, 0, 6, 13); ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(0, 14, 3, 0, 7); ctx.fill(); ctx.restore(); // bras avant
+  const bx = 18, by = -40 - toss; ctx.fillStyle = '#ff7675'; ctx.beginPath(); ctx.arc(bx, by, 6, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI); ctx.fill(); // Pal-sphère qu'il fait sauter
+  ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx - 6, by); ctx.lineTo(bx + 6, by); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bx, by, 1.8, 0, 7); ctx.fill(); ctx.stroke();
+  if (e.stun > 0) { ctx.font = '11px sans-serif'; for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; ctx.fillText('⭐', Math.cos(a) * 12, -66 + Math.sin(a) * 4); } }
+  ctx.restore();
+}
 function drawDrhFx(e) {
   if (e.mount) drawJetragros(e);
   if (!e.belt) return;
@@ -7586,65 +7853,100 @@ function drawDrhFx(e) {
   for (let x = 60 + ((time * 110 * e.beltDir) % 60 + 60) % 60; x < W - 40; x += 60) ctx.fillText(e.beltDir > 0 ? '›' : '‹', x, FY - 9);
 }
 
-// === CYBERPUNK : LE BUG T-POSE GÉANT ===
-// Ses bras en T font mal. Il traverse le sol et ressort sous Naru (repère qui clignote), laisse des zones
-// « texture manquante » (rose et noir) qui brûlent, tourne comme un hélico au patch 2.0, et se duplique au hotfix.
+// === CYBERPUNK : ADAM SMASHEUR (clé « tposeGeant », refait le 10/12/2026) ===
+// Un cyborg en chrome, presque tout en machine. Salves de missiles sur des cibles au sol (bouge !), canon-bras après
+// une visée laser, charge d'épaule. Phase 2 : le Sandevistan, il se téléporte à côté de toi en laissant des images
+// rémanentes et frappe. Chaque attaque fait monter sa CHALEUR : à 100, il surchauffe, s'arrête 2,6 s et prend ×2.
+// Phase 3, mode Smasheur : il enchaîne plus vite… et surchauffe plus souvent.
 function bossTpose(e, dt, F) {
-  const ph = bossPhase(e, ['Version day one', 'Patch 2.0', 'Hotfix 2.0.1 : physique']);
-  if (!e.zones) { e.zones = []; e.t = 1.2; e.st = 'walk'; e.spin = 0; }
-  for (const z of e.zones) { z.t -= dt; if (z.t < 4.2 && rectHitP(z.x, FY - 8, z.w, 12) && (P.zoneCd = (P.zoneCd || 0) - dt) <= 0) { P.zoneCd = 0.7; damagePlayer(1, z.x + z.w / 2); floatText(cx(P), P.y - 26, 'TEXTURE MANQUANTE', '#ff4fd8', 11); } }
-  e.zones = e.zones.filter(z => z.t > 0);
-  if (e.phaseNew && ph === 3) { bossTxt(e, 'Hotfix 2.0.1 : la physique est en option.', 1.8); chat('la gravité a crash', 'Dubeys'); }
-  if (ph >= 3) tposePhys(e, dt);
-  // le patch 2.0 le fait tourner : bras-hélices
-  e.spin = ph >= 2 ? (e.spin + dt * (diffIdx === 2 ? 4 : 3)) : 0;
-  if (ph >= 2) { const L2 = e.w / 2 + 6, ca = Math.cos(e.spin), sa = Math.sin(e.spin), ex = cx(e), ey = cy(e) - 6;
-    for (const s of [-1, 1]) { const ax = ex + ca * L2 * s, ay = ey + sa * L2 * s, t = clamp(((cx(P) - ex) * (ax - ex) + (cy(P) - ey) * (ay - ey)) / (L2 * L2), 0, 1);
-      if (dist(cx(P), cy(P), ex + (ax - ex) * t, ey + (ay - ey) * t) < 16) { damagePlayer(2, ex); break; } } }
+  const ph = bossPhase(e, ['Le chrome', 'Sandevistan', 'Mode Smasheur']), px = cx(P), ex = cx(e), k = ph >= 3 ? 0.75 : 1, hk = ph >= 3 ? 1.25 : 1;
+  if (!e.init) { e.init = true; e.heat = 0; e.strikes = []; e.ghosts = []; e.st = 'walk'; e.t = 1.2; }
+  if (e.phaseNew && ph === 2) { bossTxt(e, 'Sandevistan. Tu ne me verras pas venir.', 1.8); chat('le Sandevistan !!', 'Dubeys'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'Assez joué. MODE SMASHEUR.', 1.8); }
+  const heat = n => { e.heat += n * hk; };
+  for (const m of e.strikes) { m.t -= dt; if (m.t <= 0 && !m.done) { m.done = true; shake = 5; burst(m.x, m.y - 10, '#ff9f43', 16, 240, 4); if (dist(px, P.y + P.h - 10, m.x, m.y - 10) < 52) damagePlayer(2, m.x); } }
+  e.strikes = e.strikes.filter(m => m.t > -0.35);
+  for (const g of e.ghosts) g.t -= dt; e.ghosts = e.ghosts.filter(g => g.t > 0);
+  if (e.st !== 'over') e.heat = Math.max(0, e.heat - 7 * dt);
+  if (e.heat >= 100 && ['walk'].includes(e.st)) { e.st = 'over'; e.t = 2.6; e.vulnK = 2; e.vx = 0; shake = 6; bossTxt(e, pick(['SURCHAUFFE… système en refroidissement.', 'Erreur thermique.', '*fsssssh*']), 1.6); floatText(ex, e.y - 30, 'SURCHAUFFE : DÉGÂTS ×2', '#ff9f43', 15); chat(pick(['il surchauffe !!', 'TAPE MAINTENANT', 'le chrome fond KEKW'])); }
   switch (e.st) {
-    case 'walk':
-      keepRange(e, ph >= 2 ? 95 : 70, 140, 240); moveBody(e, dt, F.grav * (room.gravK || 1));
+    case 'over':
+      e.vx = 0; moveBody(e, dt, F.grav); e.heat = 100 * Math.max(0, e.t) / 2.6;
+      if (Math.random() < dt * 14) particles.push({ x: ex + rand(-20, 20), y: e.y + rand(0, 20), vx: rand(-20, 20), vy: rand(-90, -40), life: 0.8, max: 0.8, col: '#dfe6e9', size: 5 });
+      if (e.t <= 0) { e.st = 'walk'; e.t = BCD(0.9); e.vulnK = null; e.heat = 0; bossTxt(e, 'Refroidi. On reprend.', 1); }
+      break;
+    case 'walk': {
+      keepRange(e, 80, 170, 280); moveBody(e, dt, F.grav);
+      if (e.t > 0) break;
+      const r = Math.random();
+      if (r < 0.3) { // salve de missiles : des cibles autour de Naru, là où il se tient
+        const n = Math.round((ph >= 3 ? 6 : ph >= 2 ? 5 : 4) * BK());
+        for (let i = 0; i < n; i++) e.strikes.push({ x: clamp(px + (i ? rand(-210, 210) : 0), 40, W - 40), y: P.y + P.h, t: 1.05 + i * 0.16 });
+        for (let i = 0; i < n; i++) particles.push({ x: ex + 18, y: e.y + 6, vx: rand(-60, 60), vy: rand(-420, -320), life: 0.6, max: 0.6, col: '#ff9f43', size: 4 });
+        heat(28); bossTxt(e, pick(['Salve de missiles.', 'Cible verrouillée.', 'Pluie de chrome.']), 1); e.t = BCD(2) * k;
+      } else if (r < 0.6) { e.st = 'canon'; e.t = 0.9; e.aimPt = { x: px, y: cy(P) }; heat(25); bossTxt(e, pick(['Canon-bras.', 'Tu es dans ma ligne de mire.']), 0.9); }
+      else if (r < 0.78 || ph < 2) { e.st = 'tele'; e.t = 0.5; e.dir = Math.sign(px - ex) || 1; heat(20); bossTxt(e, 'Charge d\'épaule.', 0.9); }
+      else { e.st = 'sande'; e.blinks = ph >= 3 ? 4 : 3; e.t = 0.15; e.side = Math.random() < 0.5 ? -1 : 1; heat(40); bossTxt(e, 'SANDEVISTAN.', 1); }
+      break;
+    }
+    case 'canon': // visée laser (figée 0,25 s avant), puis trois obus
+      e.vx = 0; moveBody(e, dt, F.grav); if (e.t > 0.25) e.aimPt = { x: cx(P), y: cy(P) }; e.dir = Math.sign(e.aimPt.x - ex) || 1;
+      if (e.t <= 0) { e.st = 'fire'; e.shots = 3; e.t = 0; }
+      break;
+    case 'fire':
+      e.vx = 0; moveBody(e, dt, F.grav);
+      if (e.t <= 0) { enemyShoot(ex + e.dir * 30, e.y + 30, e.aimPt.x, e.aimPt.y, 520, 'orb', { r: 11, life: 2.5 }); e.t = 0.13; shake = 3; if (--e.shots <= 0) { e.st = 'walk'; e.t = BCD(1.4) * k; } }
+      break;
+    case 'tele': e.vx = 0; moveBody(e, dt, F.grav); if (e.t <= 0) { e.st = 'charge'; e.t = 1; } break;
+    case 'charge':
+      e.vx = e.dir * 540; moveBody(e, dt, F.grav);
+      if (e.t <= 0 || e.hitWall) { if (e.hitWall) { shake = 9; groundWaves(e, 280); } e.st = 'walk'; e.t = BCD(1.1) * k; e.vx = 0; }
+      break;
+    case 'sande': // blink : image rémanente, réapparition à côté de Naru, puis la frappe
+      e.vx = 0;
       if (e.t <= 0) {
-        const r = Math.random();
-        if (r < 0.35) { e.st = 'clip'; e.t = 0.6; e.keepGhost = true; e.intangible = true; e.say = '*tombe sous la map*'; e.sayLife = 1; }
-        else if (r < 0.65) { const n = Math.round((ph >= 3 ? 3 : 2) * BK()); for (let i = 0; i < n; i++) { const w = rand(80, 130); e.zones.push({ x: clamp(cx(P) + rand(-260, 260) - w / 2, 40, W - 40 - w), w, t: 5 + 0.9 }); } e.say = 'Texture non chargée'; e.sayLife = 1; e.t = BCD(2); }
-        else if (r < 0.85) { bossRing(e, 'zap', Math.round(10 * BK()), 210); e.say = 'ERREUR 0xDAY0NE'; e.sayLife = 1.2; e.t = BCD(1.7); }
-        else { bossRain('text', Math.round(6 * BK()), { txt: 'BUG' }); e.say = 'Collision désactivée'; e.sayLife = 1.1; e.t = BCD(1.8); }
+        if (e.blinkHit === false) { // la frappe de la réapparition précédente
+          e.blinkHit = true; const hx = ex + e.dir * 34; burst(hx, cy(e), '#a3ff6b', 10, 200, 3);
+          if (dist(px, cy(P), hx, cy(e)) < 62) damagePlayer(2, ex);
+          if (--e.blinks <= 0) { e.st = 'walk'; e.t = BCD(1.3) * k; e.blinkHit = null; break; }
+          e.t = 0.12; break;
+        }
+        e.ghosts.push({ x: e.x, y: e.y, dir: e.dir, t: 0.6 });
+        const gy = P.onGround ? P.y + P.h : FY; e.x = clamp(px + e.side * 74 - e.w / 2, 32, W - 32 - e.w); e.y = Math.min(gy, FY) - e.h; e.vy = 0; e.side *= -1;
+        e.dir = Math.sign(px - cx(e)) || 1; e.blinkHit = false; e.t = BCD(0.34); burst(cx(e), cy(e), '#a3ff6b', 8, 140, 3);
       }
       break;
-    case 'clip': // sous le sol : un repère suit Naru, puis il ressort d'un coup
-      e.y = FY + 40; e.vx = e.vy = 0; e.mark = cx(P);
-      if (e.t <= 0) { e.st = 'rise'; e.t = 0.8; e.markX = cx(P); }
-      break;
-    case 'rise':
-      if (e.t <= 0) { e.x = clamp(e.markX - e.w / 2, 32, W - 32 - e.w); e.y = FY - e.h; e.intangible = false; e.keepGhost = false; shake = 9; burst(e.markX, FY, '#ff4fd8', 16, 240, 4); if (Math.abs(cx(P) - e.markX) < e.w / 2 + 10 && P.y + P.h > FY - 90) { damagePlayer(2, e.markX); P.vy = -560; } e.st = 'walk'; e.t = BCD(1.2); e.mark = null; }
-      break;
   }
 }
-function tposePhys(e, dt) { // phase 3 : toutes les ~9 s, la physique ne se charge plus (5 s) : gravité au quart et voitures qui flottent
-  const b = e.bug || (e.bug = { t: 2.5, warn: 0, on: 0 });
-  if (b.on > 0) { b.on -= dt; room.gravK = 0.3; if (b.on <= 0) { room.gravK = 1; b.t = BCD(8.5); bossTxt(e, 'Physique rechargée. Désolé.', 1.2); } }
-  else if (b.warn > 0) {
-    b.warn -= dt;
-    if (b.warn <= 0) { b.on = 5; shake = 8; const n = Math.round(3 * BK()); e.fcars = (e.fcars || []).concat(Array.from({ length: n }, (_, i) => { const dir = (i % 2 ? -1 : 1) * (Math.random() < 0.5 ? -1 : 1); return { x: dir > 0 ? -70 - i * 130 : W + 70 + i * 130, y: rand(120, FY - 70), vx: dir * rand(140, 200), rot: rand(0, 6), vr: rand(-2.5, 2.5), ph: rand(0, 6), col: pick(['#fcee0a', '#00f0ff', '#ff4fd8']) }; })); }
-  } else if ((b.t -= dt) <= 0) { b.warn = 1; floatText(W / 2, 100, 'BUG : la physique ne se charge plus', '#fcee0a', 15); chat(pick(['la gravité !!', 'les voitures volent', 'Night Cité day one'])); }
-  for (const c of e.fcars || []) { c.x += c.vx * dt; c.y += Math.sin(time * 2 + c.ph) * 34 * dt; c.rot += c.vr * dt; if (Math.abs(cx(P) - c.x) < 42 && Math.abs(cy(P) - c.y) < 24) damagePlayer(1, c.x); }
-  e.fcars = (e.fcars || []).filter(c => c.x > -160 - W && c.x < 2 * W + 160 && (c.vx > 0 ? c.x < W + 100 : c.x > -100));
+function drawTposeFx(e) { // cibles de missiles, laser du canon, images du Sandevistan, jauge de chaleur
+  for (const m of e.strikes || []) {
+    if (m.done) { ctx.fillStyle = `rgba(255,159,67,${Math.max(0, 0.6 + m.t * 1.7)})`; ctx.beginPath(); ctx.arc(m.x, m.y - 10, 52, 0, 7); ctx.fill(); continue; }
+    const a = 0.45 + 0.45 * Math.sin(time * (m.t < 0.4 ? 30 : 12)); ctx.strokeStyle = `rgba(255,42,109,${a})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(m.x, m.y - 4, 26, 0, 7); ctx.moveTo(m.x - 34, m.y - 4); ctx.lineTo(m.x + 34, m.y - 4); ctx.moveTo(m.x, m.y - 34); ctx.lineTo(m.x, m.y + 6); ctx.stroke();
+  }
+  if (e.st === 'canon' && e.aimPt) { const lock = e.t <= 0.25; ctx.strokeStyle = lock ? 'rgba(255,42,109,.95)' : 'rgba(255,42,109,.45)'; ctx.lineWidth = lock ? 3 : 1.5; ctx.beginPath(); ctx.moveTo(cx(e) + e.dir * 30, e.y + 30); ctx.lineTo(e.aimPt.x, e.aimPt.y); ctx.stroke(); }
+  if (e.st === 'sande') { ctx.fillStyle = 'rgba(163,255,107,.06)'; ctx.fillRect(0, 0, W, H); }
+  for (const g of e.ghosts || []) { const sx = e.x, sy = e.y, sd = e.dir; e.x = g.x; e.y = g.y; e.dir = g.dir; ctx.save(); ctx.globalAlpha = g.t * 0.55; ctx.filter = 'hue-rotate(90deg) saturate(3)'; drawSmasheur(e, true); ctx.restore(); e.x = sx; e.y = sy; e.dir = sd; }
+  if (e.heat !== undefined) { const x = cx(e), y = e.y - 14; ctx.fillStyle = '#000'; ctx.fillRect(x - 31, y, 62, 6); ctx.fillStyle = e.st === 'over' ? '#ff9f43' : `hsl(${40 - e.heat * 0.4},100%,55%)`; ctx.fillRect(x - 30, y + 1, 60 * Math.min(1, e.heat / 100), 4); ctx.fillStyle = '#dfe6e9'; ctx.font = 'bold 9px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(e.st === 'over' ? 'SURCHAUFFE' : 'CHALEUR', x, y - 2); }
 }
-function drawTposeFx(e) {
-  if (e.bug && e.bug.warn > 0) { ctx.fillStyle = `rgba(252,238,10,${0.12 + 0.1 * Math.sin(time * 20)})`; ctx.fillRect(0, 0, W, H); }
-  if (e.bug && e.bug.on > 0) { ctx.fillStyle = '#fcee0a'; ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText('GRAVITÉ : NON CHARGÉE (' + Math.ceil(e.bug.on) + ')', W / 2, 92); }
-  for (const c of e.fcars || []) { // voiture qui flotte et tourne sur elle-même
-    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
-    ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.roundRect(-40, -10, 80, 18, 5); ctx.fill(); ctx.beginPath(); ctx.roundRect(-20, -22, 40, 13, 5); ctx.fill();
-    ctx.strokeStyle = c.col; ctx.lineWidth = 2; ctx.strokeRect(-40, -10, 80, 18);
-    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(-24, 9, 6, 0, 7); ctx.arc(24, 9, 6, 0, 7); ctx.fill(); ctx.restore();
-  }
-  for (const z of e.zones || []) { // damier rose et noir
-    const a = z.t > 4.2 ? 0.5 + 0.5 * Math.sin(time * 20) : Math.min(1, z.t);
-    ctx.globalAlpha = a; for (let x = z.x, i = 0; x < z.x + z.w; x += 10, i++) { ctx.fillStyle = i % 2 ? '#ff4fd8' : '#111'; ctx.fillRect(x, FY - 10, Math.min(10, z.x + z.w - x), 10); } ctx.globalAlpha = 1;
-  }
-  if (e.st === 'clip' || e.st === 'rise') { const x = e.st === 'rise' ? e.markX : cx(P); ctx.fillStyle = `rgba(255,79,216,${0.4 + 0.4 * Math.sin(time * 24)})`; ctx.fillRect(x - e.w / 2, FY - 8, e.w, 8); ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚠ CLIPPING', x, FY - 16); }
+function drawSmasheur(e, ghost) { // le cyborg : jambes lourdes, torse de chrome, nacelle de missiles, canon-bras
+  const x = cx(e), y = e.y + e.h, d = e.dir || 1, walk = Math.abs(e.vx) > 10 && e.onGround ? Math.sin(time * 10) * 0.35 : 0, hot = e.st === 'over';
+  ctx.save(); ctx.translate(x, y); ctx.scale(d, 1);
+  if (hot && !ghost) { ctx.fillStyle = 'rgba(255,159,67,.25)'; ctx.beginPath(); ctx.ellipse(0, -44, 42, 50, 0, 0, 7); ctx.fill(); }
+  for (const s of [-1, 1]) { ctx.save(); ctx.translate(s * 10, -34); ctx.rotate(walk * s); ctx.fillStyle = '#4b4f58'; ctx.fillRect(-7, 0, 14, 30); ctx.fillStyle = '#b8c2cc'; ctx.fillRect(-8, 12, 16, 6); ctx.fillStyle = '#2d3436'; ctx.fillRect(-9, 28, 20, 6); ctx.restore(); }
+  const g = ctx.createLinearGradient(0, -80, 0, -32); g.addColorStop(0, hot ? '#ffcf9f' : '#eef2f5'); g.addColorStop(1, hot ? '#e17055' : '#7f8fa6');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-24, -78); ctx.lineTo(24, -78); ctx.lineTo(16, -34); ctx.lineTo(-16, -34); ctx.closePath(); ctx.fill(); // torse
+  ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#ff2a6d'; ctx.fillRect(-20, -66, 40, 4); ctx.fillStyle = '#fcee0a'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚠', 0, -46);
+  ctx.fillStyle = '#4b4f58'; ctx.beginPath(); ctx.roundRect(-30, -86, 20, 18, 3); ctx.fill(); ctx.fillStyle = '#111'; for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { ctx.beginPath(); ctx.arc(-25 + i * 5, -81 + j * 7, 1.8, 0, 7); ctx.fill(); } // nacelle de missiles (épaule arrière)
+  ctx.fillStyle = '#b8c2cc'; ctx.beginPath(); ctx.arc(-20, -74, 8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.roundRect(-8, -92, 16, 15, 4); ctx.fill(); // tête : plaque noire et visière rouge
+  ctx.fillStyle = '#ff2a6d'; ctx.shadowColor = '#ff2a6d'; ctx.shadowBlur = 8; ctx.fillRect(-2, -87, 9, 3); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#b8c2cc'; ctx.beginPath(); ctx.arc(20, -72, 9, 0, 7); ctx.fill(); // épaule avant
+  const aim = (e.st === 'canon' || e.st === 'fire') && e.aimPt ? Math.atan2(e.aimPt.y - (e.y + 30), Math.abs(e.aimPt.x - x)) : 0.35 + walk * 0.3;
+  ctx.save(); ctx.translate(20, -70); ctx.rotate(aim); ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.roundRect(-4, -7, 36, 14, 5); ctx.fill(); ctx.fillStyle = '#4b4f58'; ctx.fillRect(28, -9, 8, 18);
+  ctx.fillStyle = e.st === 'canon' ? '#ff2a6d' : '#7f1d3a'; ctx.beginPath(); ctx.arc(36, 0, 4, 0, 7); ctx.fill(); ctx.restore(); // canon-bras
+  ctx.restore();
 }
 
 // === STRAY : L'ESSAIM ===
@@ -8557,6 +8859,7 @@ function drawSarcophage(e) { // par-dessus le pharaon tant qu'il est scellé ; o
 // Deux boss. Le ptéro tombe en premier : le Rex devient fou de rage. Le Rex tombe en premier : il est K.O. et le ptéro
 // vient lui donner des baies ; abats le ptéro avant qu'il ne le relève.
 function duoFall(e, mate) { // un des deux tombe alors que l'autre tient encore
+  if (e.type === 'calendrier' || e.type === 'braqueuse') { braqFall(e, mate); return; }
   if (e.type === 'rex') {
     e.down = true; e.hp = 1; e.intangible = true; e.burnT = 0; e.vx = 0; e.st = 'down'; e.downT = [10, 9, 8][diffIdx] || 9; e.revives = (e.revives || 0) + 1;
     showBanner('LE REX EST K.O.', 'Abats le ptéro avant qu\'il ne le relève avec ses baies !', '#ffd93d', 2.5, true, true); chat(pick(['le ptéro va le soigner !!', 'VISE LE PTÉRO', 'taux d\'apprivoisement : 0 %']));
@@ -8825,24 +9128,15 @@ const KIT = {
 };
 // boss : look, déplacement (move : walk, fly, jump, static), attaques (choisies au hasard ; la 2e moitié de vie accélère)
 const KIT_BOSS = {
-  jungler: { hp: 140, w: 44, h: 56, title: 'LE JUNGLER QUI NE GANK JAMAIS', sub: '« J\'arrive. Dans 5 minutes. Après mon camp. »', move: 'walk', spd: 90,
-    look: { col: '#2c3e50', shape: 'tall', hat: '🌿' }, custom: true /* IA à part : bossJungler */, attacks: [
-      e => { if (!bossSummon(e, 'sbire', 3, 'Vague de sbires !', 7)) bossRing(e, 'orb', 8, 200); e.t = 1.8; },
-      e => { bossDash(e, 'GANK ! (enfin)'); },
-      e => { bossFan(e, 'orb', 5, 320); e.say = 'Smite !'; e.sayLife = 1; e.t = 1.4; },
-      e => { e.intangible = true; e.ghostT = 1.2; e.say = 'Je suis dans le jungle…'; e.sayLife = 1.2; e.t = 1.6; }] },
-  calendrier: { hp: 150, w: 56, h: 60, title: 'LE CALENDRIER DES REPORTS', sub: '« Sortie prévue : bientôt™. » (chaque REPORTÉ ajoute 1 min de retard)', move: 'jump', spd: 160,
-    look: { col: '#ecf0f1', shape: 'box', hat: '📅' }, attacks: [
-      e => { bossRain('text', 7, { txt: 'REPORTÉ', retard: 1 }); e.say = 'Reporté à 2027 !'; e.sayLife = 1.3; e.t = 1.8; },
-      e => { bossRing(e, 'text', 10, 190, { txt: '?', retard: 0 }); e.say = 'Date de sortie : ?'; e.sayLife = 1; e.t = 1.5; },
-      e => { if (!bossSummon(e, 'flic', 2, 'Cinq étoiles !', 5)) bossFan(e, 'text', 5, 320, { txt: '$' }); e.t = 1.8; },
-      e => { groundWaves(e, 340); e.say = 'TRAILER 3 !'; e.sayLife = 1; e.t = 1.4; shake = 6; }] },
-  moutonArchi: { hp: 140, w: 58, h: 46, title: 'LE MOUTON ARCHITECTE', sub: '« Il manque une tourelle. Et une autre. Et… »', move: 'jump', spd: 140,
-    look: { col: '#f5f6fa', shape: 'round', hat: '📐' }, attacks: [
-      e => { lob(e, 4, 'rock'); e.say = 'Livraison de tuiles !'; e.sayLife = 1.2; e.t = 1.5; },
-      e => { if (!bossSummon(e, 'mouton', 2, 'Équipe de chantier !', 6)) bossRain('rock', 6); e.t = 1.8; },
-      e => { groundWaves(e, 300); e.say = 'BÊÊÊH-TON ARMÉ'; e.sayLife = 1.1; e.t = 1.4; shake = 6; },
-      e => { bossRain('petal', 9, { r: 7 }); e.say = 'Un petit jardin ?'; e.sayLife = 1.1; e.t = 1.7; }] },
+  jungler: { hp: 140, w: 58, h: 50, title: 'KHAIMÉRA, LE JUNGLER QUI NE GANK JAMAIS', sub: '« J\'arrive. Après mon camp. Et le camp d\'après. »', move: 'walk', spd: 90,
+    look: { col: '#4b3a5c', shape: 'tall', hat: '🌿' }, custom: true /* IA à part : bossJungler ; dessin : drawKhaimera */, attacks: [] },
+  calendrier: { hp: 100, w: 30, h: 58, title: 'JAYSON', sub: '« Le casse est prévu en 2025. Euh, 2026. Euh… »', move: 'walk', spd: 105,
+    duoTitle: 'JAYSON ET LUCÍA — LE CASSE DE VICE CITÉ', duoSub: '« Le casse est prévu en 2025. Euh, 2026. Euh… »',
+    look: { col: '#ecf0f1', shape: 'tall', hat: '🕶️' }, custom: true /* IA à part : bossCalendrier (duo avec la braqueuse) */, attacks: [] },
+  braqueuse: { hp: 80, w: 28, h: 56, title: 'LUCÍA', sub: '« On le fait ensemble. Ou pas du tout. »', move: 'walk', spd: 0,
+    look: { col: '#e17055', shape: 'tall', hat: '🎯' }, custom: true /* IA à part : bossBraqueuse */, attacks: [] },
+  moutonArchi: { hp: 140, w: 60, h: 72, title: 'LA MAIN DU BÂTISSEUR', sub: '« Pépouze. Je pose juste un petit muret. Sur toi. »', move: 'fly', spd: 0,
+    look: { col: '#fbfbf8', shape: 'round', hat: '📐' }, custom: true /* IA à part : bossMouton ; dessin : drawMainBatisseur */, attacks: [] },
   imposteur: { hp: 145, w: 40, h: 50, title: 'L\'IMPOSTEUR', sub: '« Ce n\'est pas moi. J\'étais à l\'électricité. »', move: 'walk', spd: 110,
     look: { col: '#e74c3c', shape: 'bean', hat: '🔪' }, attacks: [
       e => { e.intangible = true; e.ghostT = 1.4; e.x = rand(80, W - 120); e.say = '*vent*'; e.sayLife = 1; e.t = 1.8; },
@@ -8855,12 +9149,8 @@ const KIT_BOSS = {
       e => { if (!bossSummon(e, 'ouvrier', 2, 'Au travail !', 6)) bossFan(e, 'ticket', 5, 300); e.t = 1.8; },
       e => { bossWave(e, 'CONTRAT', '#74b9ff', 1.5, '📄', 'Signé : CDD de 3 s, tu ralentis'); e.say = 'Signez ici.'; e.sayLife = 1; e.t = 1.6; },
       e => { bossDash(e, 'RÉUNION DE 18 H !'); }] },
-  tposeGeant: { hp: 150, w: 70, h: 56, title: 'LE BUG T-POSE GÉANT', sub: '« Patch 2.0 à mi-vie. Promis. »', move: 'walk', spd: 70,
-    look: { col: '#bdc3c7', shape: 'tpose', hat: '⚠️', glitch: true }, phase2: 'PATCH 2.0 ! Il marche enfin… plus vite.', attacks: [
-      e => { bossRing(e, 'zap', 12, 200); e.say = 'ERREUR 0xDAY0NE'; e.sayLife = 1.2; e.t = 1.6; },
-      e => { bossRain('text', 8, { txt: 'BUG' }); e.say = 'Collision désactivée'; e.sayLife = 1.1; e.t = 1.7; },
-      e => { if (!bossSummon(e, 'glitch', 2, 'Spawn raté…', 6)) bossFan(e, 'zap', 5, 340); e.t = 1.8; },
-      e => { e.x = clamp(cx(P) + pick([-160, 160]) - e.w / 2, 40, W - 40 - e.w); e.say = '*téléporté sous la map*'; e.sayLife = 1.1; e.t = 1.2; }] },
+  tposeGeant: { hp: 150, w: 56, h: 92, title: 'ADAM SMASHEUR', sub: '« Toi, de la chair. Moi, du chrome. Et un patch de retard. »', move: 'walk', spd: 80,
+    look: { col: '#b8c2cc', shape: 'box', hat: '🤖' }, custom: true /* IA à part : bossTpose ; dessin : drawSmasheur */, attacks: [] },
   essaim: { hp: 135, w: 60, h: 44, title: 'L\'ESSAIM', sub: '« Zurk zurk zurk zurk. »', move: 'fly', spd: 130,
     look: { col: '#6ab04c', shape: 'round', hat: '🦠' }, attacks: [
       e => { if (!bossSummon(e, 'zurk', 4, 'ZUUURK', 10)) bossRing(e, 'spine', 10, 210); e.t = 1.7; },
@@ -8912,7 +9202,9 @@ const KIT_LEVELS = [
     sign: ['🌍 GEONARUGUESSR', '#7ed6df'], tag: 'On est en Belgique. Non. Au Brésil : la terre est rouge.', deco: 'geo', geo: true },
 ];
 for (const [k, d] of Object.entries(KIT)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: d.coin, fly: !!d.fly, phase: !!d.phase, pack: d.pack, say: d.say, kit: true, harmless: !!d.harmless };
-for (const [k, d] of Object.entries(KIT_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: 0, boss: true, fly: d.move === 'fly', title: d.title, sub: d.sub, kit: true };
+for (const [k, d] of Object.entries(KIT_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: 0, boss: true, fly: d.move === 'fly', title: d.title, sub: d.sub, duoTitle: d.duoTitle, duoSub: d.duoSub, kit: true };
+// les boss des niveaux parodiques qui ont leur propre dessin (les autres : kitDraw)
+const KIT_BODY = { jungler: drawKhaimera, calendrier: drawJayson, braqueuse: drawLucia, moutonArchi: drawMainBatisseur, drh: drawDrhBody, tposeGeant: e => drawSmasheur(e) };
 LEVELS.push(...KIT_LEVELS);
 // ---------- MINI-BOSS (déc. 2026) : un par niveau, seul dans son arène (ex-salle élite) ----------
 // Même moteur que les boss « kit » (kitBoss / kitDraw) : forme, déplacement, attaques au hasard, rage à mi-vie.
@@ -9144,8 +9436,10 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // tombe, en moyenne, dans le même temps que les autres (mêmes armes, même étage). Duo : le même pour les deux.
 // Pooorc et le Pharaon : le robot les fait mal (charge dans un mur, vases) ; il donnait ×0,33, gardé à ×0,5 pour un humain.
 const BOSS_CAL = { lolap: 0.75, leviathan: 1.628, julien: 1.614, xeno: 1.234, soleil: 1.062, zato: 1.402, peintresse: 0.607, demolisseur: 1.12,
-  pooorc: 0.33, faucheuse: 1.06, pharaon: 0.36, rex: 0.998, pteroAlpha: 0.998, jungler: 0.909, calendrier: 1.275, moutonArchi: 1.0,
-  imposteur: 0.944, drh: 0.91, tposeGeant: 1.093, essaim: 1.324, balteux: 0.912, creature: 1.028, globe: 1.68 };
+  pooorc: 0.33, faucheuse: 1.06, pharaon: 0.36, rex: 0.998, pteroAlpha: 0.998, jungler: 0.81, calendrier: 0.66, braqueuse: 0.66, moutonArchi: 0.49,
+  imposteur: 0.944, drh: 0.9, tposeGeant: 1.57, essaim: 1.324, balteux: 0.912, creature: 1.028, globe: 1.68 };
+// Boss refaits le 10/12/2026 (Khaimera, Jayson et Lucía, la Main du bâtisseur, Adam Smasheur, dessin du DRH) : réétalonnés au banc,
+// cible 54,7 s (médiane des boss mesurée avant le changement), moyenne sur 3 graines (le duo de braqueurs varie beaucoup d'un combat à l'autre).
 // Globe-Trolleur (10/12/2026) : ×1,771 au banc avec un robot qui trouve toutes les manches, ×1,68 retenu (un joueur en trouve environ une sur deux ; les ignorer toutes rallonge le combat d'environ 11 %).
 Object.assign(ZATO.level, {
   lane: ['Une ward ? 30 Narouuuz. La vision, ça se paie.', 'Je farm les sbires depuis 20 minutes. Toi, tu farm mes prix.'],

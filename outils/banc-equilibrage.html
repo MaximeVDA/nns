@@ -33,7 +33,7 @@ const RANGE = k => { const w = WEAPONS[k]; return w.melee ? 45 : w.cone ? 150 : 
 function botStep() {
   for (const k in keys) delete keys[k];
   let best = null, bd = 1e9;
-  for (const e of room.enemies) { if (e.dead) continue; const d = dist(cx(e), cy(e), cx(P), cy(P)); if (d < bd) { bd = d; best = e; } }
+  for (const e of room.enemies) { if (e.dead || e.down) continue; const d = dist(cx(e), cy(e), cx(P), cy(P)); if (d < bd) { bd = d; best = e; } }
   if (!best) { mouse.down = false; return; }
   // boss à mécanique (pilotage « parfait ») : allumer les vases du Pharaon, se placer dans le cercle des abonnés de Lolaptite
   let mv = best, r = RANGE(P.weapon), goal = null;
@@ -217,7 +217,7 @@ async function refineCal({ weapons = Object.keys(WEAPONS), iters = 2, k = 2, tar
 // ---------- ÉTALONNAGE DES BOSS ----------
 // Chaque boss doit tomber, en moyenne, dans le même temps : mêmes armes (déjà étalonnées), build moyen (rare, Nv 3), étages 1 à 3.
 // calibrateBosses() ajuste BOSS_CAL (PV) vers la médiane des boss ; asynchrone, résultat dans BCAL.out.
-const BOSS_DUO = { rex: ['pteroAlpha'] };
+const BOSS_DUO = { rex: ['pteroAlpha'], calendrier: ['braqueuse'] };
 const BCAL = { log: [], done: false, out: null };
 function bossTime(level, { weapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'], floors = [0, 1, 2], rar = 1, xp = 25 } = {}) {
   let t = 0, n = 0;
