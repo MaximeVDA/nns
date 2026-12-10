@@ -936,11 +936,11 @@ const CHARS = {
             apply: p => { p.maxJumps = 2; p.maxHp -= 2; p.hp -= 2; } },
   lola: { name: 'Lola', icon: '🔨', body: '#6c5ce7', hair: '#5b3a29', band: '#6d214f', letter: 'L', // comme Lolaptite : cheveux bruns longs, t-shirt MODO
             skin: '#f5cba7', longHair: ['#5b3a29', '#5b3a29'], bodyText: 'MODO', eyes: 'kind', noBelt: true, // jouable : Lola de bonne humeur (le boss, lui, reste énervé)
-            talent: 'Élémentaliste', base: '12 % de chances par coup : 🔥 brûlure, ❄️ gel (ralenti), ⚡ éclair (sonne) ou 🪨 pilier (éjecte, +50 % de dégâts). Un peu moins par coup avec les armes rapides.', up1: 'éléments renforcés : effets +50 %, l\'éclair rebondit sur un 2e troll et le pilier touche les voisins', up2: '20 % de chances par coup', minus: 'Démarre sans dash (les +1 Dash trouvés comptent)',
-            apply: p => { p.elemP = 0.12; p.elemK = 1; p.maxDashes = 0; p.dashes = 0; } },
+            talent: 'Élémentaliste', base: '20 % de chances par coup d\'un élément, tous de même force : 🔥 brûlure, ❄️ gel (ralenti), ⚡ éclair (sonne) ou 🪨 pilier (éjecte), +30 à 40 % de dégâts. Un peu moins par coup avec les armes rapides.', up1: 'éléments renforcés : effets +50 %, et chacun touche aussi les voisins (l\'éclair rebondit sur 2 trolls)', up2: '30 % de chances par coup', minus: 'Démarre sans dash (les +1 Dash trouvés comptent)',
+            apply: p => { p.elemP = 0.2; p.elemK = 1; p.maxDashes = 0; p.dashes = 0; } },
   vins: { name: 'VinsGecko', icon: '🦎', body: '#00b894', hair: '#111418', band: '#55efc4', letter: 'V', // fan de cosplay et de mèmes : combinaison de gecko (capuche à gros yeux, queue rayée), frange noire, badge BÈÈH (tag avec Valentin)
             skin: '#efc9a4', fringe: true, eyes: 'dots', geckoSuit: true, bodyText: 'BÈÈH', noBelt: true,
-            talent: 'L\'album Panini', base: 'Démarre avec un potichat. Chaque troll éliminé = 1 vignette ; à 50, un potichat apparaît en cage. Ces potichats en plus ne comptent pas pour l\'objectif commun.', up1: 'l\'album se complète à 40 vignettes', up2: 'l\'album se complète à 30 vignettes', minus: 'Pas de chance : armes moins rares, moins de clés',
+            talent: 'L\'album Panini', base: 'Démarre avec un potichat. Chaque troll éliminé = 1 vignette ; à 70, un potichat apparaît en cage. Ces potichats en plus ne comptent pas pour l\'objectif commun.', up1: 'l\'album se complète à 55 vignettes', up2: 'l\'album se complète à 40 vignettes', minus: 'Pas de chance : armes moins rares, moins de clés',
             apply: p => { p.album = true; p.vign = 0; p.unlucky = true; } },
   lou: { name: 'Lou', icon: '🎮', body: '#a8307a', hair: '#7a4b2a', band: '#ff6b9a', letter: 'L', // comme Lou Prems : longs cheveux châtain → blond, débardeur magenta, jean, grand sourire
             skin: '#f3c9a8', longHair: ['#7a4b2a', '#e2b877'], legs: '#3d4a6b', eyes: 'laugh', mouth: 'open', noBelt: true,
@@ -956,7 +956,7 @@ let charKey = store.get('nns-char') || 'naru'; if (!CHARS[charKey]) charKey = 'n
 const CH = () => CHARS[(P && P.char) || charKey] || CHARS.naru;
 const charOk = k => k === 'naru' || unlocked('char', k);
 const talentLines = (c, lvl = 2) => [['base', c.base], ...(lvl >= 1 ? [[c.up2 ? 'Boss 1' : 'Chaque boss', c.up1]] : []), ...(lvl >= 2 && c.up2 ? [['Boss 2', c.up2]] : [])];
-const albumMax = () => 50 - 10 * (P.talent || 0); // VinsGecko : 50, puis 40, puis 30 vignettes
+const albumMax = () => [70, 55, 40][P.talent || 0] || 40; // VinsGecko : 70, puis 55, puis 40 vignettes
 const zatoTier = () => !P.zatoCash || !P.talent ? 0 : P.coins >= 100 ? 3 : P.coins >= 60 ? 2 : P.coins >= 30 ? 1 : 0; // paliers de richesse (après le boss 1)
 const zatoDmgK = () => (P && P.zatoCash ? 1 + Math.min(P.coins, 100) / 200 : 1);
 // Naru remplace le perso joué quand celui-ci est aussi un boss, un PNJ ou un potichat. who : qui est remplacé.
@@ -1136,12 +1136,13 @@ function newPlayer() {
   };
 }
 
+const lumOf = hex => { const n = parseInt(hex.slice(1), 16); return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); };
 function talentUp() { // à chaque boss vaincu (sauf le dernier), le talent du perso grandit
   const c = CH(); P.talent = (P.talent || 0) + 1;
   const lvl = P.talent; let txt = lvl === 1 || !c.up2 ? c.up1 : c.up2;
   if (P.char === 'naru') { const t = upgradeWeapon(); if (t) txt = t; else { P.dmg += 0.5; txt = 'arme déjà au maximum : +0,5 Attaque'; } }
   else if (P.char === 'julien') { if (lvl === 1) P.jet = true; else P.fly = true; }
-  else if (P.char === 'lola') { if (lvl === 1) P.elemK = 1.5; else P.elemP = 0.2; }
+  else if (P.char === 'lola') { if (lvl === 1) P.elemK = 1.5; else P.elemP = 0.3; }
   else if (P.char === 'lou') { if (lvl === 1) P.louGuard = P.louReady = true; }
   const t1 = `⭐ Talent « ${c.talent} » — niveau ${lvl + 1}`; showBanner(t1, txt, '#ffd93d', readTime(t1, txt), true);
 }
@@ -3247,24 +3248,29 @@ function wpHit(e, dmg, wp, x, y, wasAlive = true) { // maîtrises « à l'impact
   if (wp.execute && !e.dead && !e.boss && !e.elite && !EDEF[e.type].nest && e.hp < e.maxHp * wp.execute && (!wp.executeMarked || e.markT > 0)) { floatText(cx(e), e.y - 24, wp.execTxt || 'ACHEVÉ', '#ff4757', 15); hurtEnemy(e, e.hp + 1, 0, true, true); }
   if (wp.coinKill && wasAlive && e.dead && !e.boss && Math.random() < wp.coinKill) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: -250, w: 10, h: 10, t: 0 });
 }
-// Lola, l'élémentaliste : un élément au hasard sur un coup (moins souvent par coup avec les armes rapides)
+// Lola, l'élémentaliste : un élément au hasard sur un coup (moins souvent par coup avec les armes rapides).
+// Les quatre se valent : chacun ajoute 30 % des dégâts du coup (le feu 40 %, mais en 3 s) et un contrôle.
+// Sur un boss, le contrôle (ralenti, sonné, éjecté) ne prend pas : il devient +30 % de dégâts.
+// Boss 1 vaincu (k = 1,5) : dégâts et durées +50 %, et chaque élément touche aussi les voisins.
 const ELEMS = ['feu', 'gel', 'eclair', 'pilier'];
 function elemProc(e, dmg) {
   if (e.dead && e.hp <= 0) return;
   const wd = WEAPONS[P.weapon].delay || 0.36, k = P.elemK || 1;
   if (Math.random() >= P.elemP * clamp(Math.sqrt(wd / 0.36), 0.6, 1.5)) return;
   const el = pick(ELEMS), ex = cx(e), ey = cy(e);
-  if (el === 'feu') { const dps = dmg * 0.1 * k; if (!(e.burnT > 0) || dps > e.burnDps) e.burnDps = dps; e.burnT = 3; floatText(ex, e.y - 18, '🔥', '#ff7b25', 14); burst(ex, ey, '#ff7b25', 8, 140, 3); }
-  else if (el === 'gel') { e.slow = Math.max(e.slow || 0, 2 * k); floatText(ex, e.y - 18, '❄️', '#9ad8ff', 14); burst(ex, ey, '#9ad8ff', 8, 120, 3); }
-  else if (el === 'eclair') {
-    const zap = o => { if (!o.boss) o.frozen = Math.max(o.frozen || 0, 0.8 * k); else hurtEnemy(o, dmg * 0.3, 0, true, true); };
-    zap(e); floatText(ex, e.y - 18, '⚡', '#ffe66d', 14);
-    if (k > 1) { const o = room.enemies.filter(q => q !== e && !q.dead && dist(cx(q), cy(q), ex, ey) < 160).sort((a, b) => dist(cx(a), cy(a), ex, ey) - dist(cx(b), cy(b), ex, ey))[0]; if (o) { zaps.push({ x1: ex, y1: ey, x2: cx(o), y2: cy(o), life: 0.18 }); hurtEnemy(o, dmg * 0.5, 0, true, true); zap(o); } }
-  } else {
-    const hit = o => { hurtEnemy(o, dmg * 0.5 * k, 0, true, true); if (!o.boss && !o.dead && !EDEF[o.type].nest) pushEnemy(o, (Math.sign(cx(o) - cx(P)) || 1) * 16, -22); burst(cx(o), o.y + o.h, '#a0522d', 12, 240, 4); };
-    hit(e); floatText(ex, e.y - 18, '🪨', '#c49a6c', 14);
-    if (k > 1) for (const o of room.enemies) if (o !== e && !o.dead && dist(cx(o), cy(o), ex, ey) < 70) hit(o);
-  }
+  const near = r => room.enemies.filter(o => o !== e && !o.dead && dist(cx(o), cy(o), ex, ey) < r);
+  const apply = o => {
+    const ctl = !o.boss && !EDEF[o.type].nest, extra = ctl ? 0 : 0.3; // pas de contrôle sur un boss : des dégâts à la place
+    if (el === 'feu') { const dps = dmg * 0.4 * k / 3; if (!(o.burnT > 0) || dps > o.burnDps) o.burnDps = dps; o.burnT = 3; burst(cx(o), cy(o), '#ff7b25', 8, 140, 3); return; }
+    hurtEnemy(o, dmg * (0.3 + extra) * k, 0, true, true);
+    if (el === 'gel') { if (ctl) o.slow = Math.max(o.slow || 0, 2.5 * k); burst(cx(o), cy(o), '#9ad8ff', 8, 120, 3); }
+    else if (el === 'eclair') { if (ctl) o.frozen = Math.max(o.frozen || 0, 0.8 * k); burst(cx(o), cy(o), '#ffe66d', 8, 160, 3); }
+    else { if (ctl && !o.dead) pushEnemy(o, (Math.sign(cx(o) - cx(P)) || 1) * 16, -22); burst(cx(o), o.y + o.h, '#a0522d', 12, 240, 4); }
+  };
+  apply(e); floatText(ex, e.y - 18, { feu: '🔥', gel: '❄️', eclair: '⚡', pilier: '🪨' }[el], '#fff', 14);
+  if (k <= 1) return;
+  if (el === 'eclair') { let src = e; for (const o of near(180).sort((a, b) => dist(cx(a), cy(a), ex, ey) - dist(cx(b), cy(b), ex, ey)).slice(0, 2)) { zaps.push({ x1: cx(src), y1: cy(src), x2: cx(o), y2: cy(o), life: 0.18 }); apply(o); src = o; } } // rebondit sur 2 trolls
+  else for (const o of near(80)) apply(o); // feu, gel, pilier : les voisins aussi
 }
 function chainZap(src, dmg) {
   const sx = cx(src), sy = cy(src);
@@ -4814,7 +4820,7 @@ function drawNaru() {
   // bandeau ninja
   ctx.fillStyle = band; ctx.fillRect(-15, hy - 9, 30, 6);
   ctx.fillStyle = plate; ctx.fillRect(-6, hy - 10, 12, 8);
-  ctx.fillStyle = band; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ch.letter, 0, hy - 3);
+  ctx.fillStyle = Math.abs(lumOf(band) - lumOf(plate)) < 45 ? '#2d3436' : band; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ch.letter, 0, hy - 3); // initiale lisible : foncée si le bandeau a la couleur de la plaque (Zato)
   // nœud du bandeau
   ctx.strokeStyle = band; ctx.lineWidth = 3;
   const fl = Math.sin(time * 10) * 3;
