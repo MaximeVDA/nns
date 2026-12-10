@@ -1216,6 +1216,7 @@ function updateFigs(dt, F) {
   figs = figs.filter(f => f.life > 0);
 }
 let bullets, ebullets, particles, floats, banner, shake, fade, bossRef, time, retardEvent, stats;
+let hitCtx = null; // 'boss' pendant la mise à jour d'un boss (pas d'un mini-boss), 'foe' pendant celle d'un autre ennemi
 
 function newPlayer() {
   return {
@@ -2982,13 +2983,15 @@ function catsLeave() { // la salle est nettoyée : les chats retournent à leurs
 function addFamiliar(type) { familiars.push({ type, x: P.x, y: P.y, cd: 0, tx: 0, ty: 0, anim: 0, tagT: 12 }); } // tagT : nom et rôle affichés au-dessus au début
 
 // ---------- joueur ----------
-function damagePlayer(n, src) {
+function damagePlayer(n, src, tick = false) { // tick : dégâts en continu (zone où l'on reste) : toujours ½ cœur, même d'un boss
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
   if (P.jakeReady && n > 0) { P.jakeReady = false; P.inv = P.invulnTime; floatText(cx(P), P.y - 34, 'caresse acceptée (Jake)', '#ffb8b8', 13); burst(cx(P), cy(P), '#ffb8b8', 12, 160, 3); if (famLv('lou') >= 3) loveWave(); return; } // Jake (FPTeam) : le premier coup de la salle
   if (P.louReady && n > 0) { P.louReady = false; P.inv = P.invulnTime; floatText(cx(P), P.y - 34, 'pas aujourd\'hui (Lou)', '#ff6b9a', 13); burst(cx(P), cy(P), '#ff6b9a', 14, 180, 3); if (famLv('lou') >= 3) loveWave(); return; } // Lou (boss 1) : un coup par étage
   if (P.zatoCash && n > 0 && P.coins > 0) if (famLv('zato') >= 3 && Math.random() < 0.5) floatText(cx(P), P.y - 48, 'PILE : Narouuuz sauvés !', '#ffd93d', 13); else { const l = Math.min(5, P.coins); P.coins -= l; floatText(cx(P), P.y - 48, `−${l} Narouuuz`, '#ffd93d', 13); for (let k = 0; k < l; k++) particles.push({ x: cx(P), y: cy(P), vx: rand(-160, 160), vy: rand(-260, -120), life: 0.6, max: 0.6, col: '#ffd93d', size: 4 }); } // Zato : perdus pour de bon
   if (P.stars) { P.stars = 0; floatText(cx(P), P.y - 30, 'étoiles perdues', '#aaa', 11); } // Batte rose : touché, plus d'étoiles
-  const heavy = n >= 2; // grosse attaque (boss) : 1 cœur entier
+  // Règle (déc. 2026) : tout coup d'un boss enlève 1 cœur ; tout le reste (trolls, mini-boss, chutes…) ½ cœur
+  n = n <= 0 ? n : tick ? 1 : hitCtx === 'boss' ? 2 : hitCtx === 'foe' ? 1 : n >= 2 && bossRef ? 2 : 1;
+  const heavy = n >= 2; // coup de boss : 1 cœur entier
   P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // D().dmg = 1 dans tous les modes (déc. 2026) : un coup = ½ cœur
   if (P.shield > 0) { // le câlin encaisse en premier
     const a = Math.min(P.shield, n); P.shield -= a; n -= a;
@@ -4581,7 +4584,7 @@ function updateBall(dt) {
   if (b.x - b.rad < TILE) { b.x = TILE + b.rad; b.vx = Math.abs(b.vx) * 0.85; }
   if (b.x + b.rad > W - TILE) { b.x = W - TILE - b.rad; b.vx = -Math.abs(b.vx) * 0.85; }
   const spd = Math.hypot(b.vx, b.vy);
-  if (spd > 220 && dist(b.x, b.y, cx(P), cy(P)) < b.rad + 14 && b.lastHit === 'julien') { damagePlayer(1, b.x); }
+  if (spd > 220 && dist(b.x, b.y, cx(P), cy(P)) < b.rad + 14 && b.lastHit === 'julien') { damagePlayer(2, b.x); } // tir de Julien (boss) : 1 cœur
   const boss = room.enemies.find(e => e.type === 'julien');
   if (boss && b.lastHit === 'naru' && spd > 260 && dist(b.x, b.y, cx(boss), cy(boss)) < b.rad + 34) {
     hurtEnemy(boss, Math.max(14, boss.maxHp * 0.08) * (room.goalK || 1), 0); b.vx *= -0.6; b.vy = -400; b.lastHit = null; shake = 10;
@@ -4770,7 +4773,13 @@ function update(dt) {
 
   // ennemis
   for (const e of room.enemies) {
-    if (e.boss || e.path || (e.x > camX - 220 && e.x < camX + W + 220)) updateEnemy(e, dt);
+    if (e.boss || e.path || (e.x > camX - 220 && e.x < camX + W + 220)) {
+      hitCtx = e.boss && !e.mini ? 'boss' : 'foe'; const nb = ebullets.length, nh = room.hazards.length;
+      updateEnemy(e, dt);
+      for (let i = nb; i < ebullets.length; i++) if (ebullets[i].byBoss === undefined) ebullets[i].byBoss = hitCtx === 'boss'; // tirs et faisceaux : on retient qui les a lancés
+      for (let i = nh; i < room.hazards.length; i++) if (room.hazards[i].byBoss === undefined) room.hazards[i].byBoss = hitCtx === 'boss';
+      hitCtx = null;
+    }
     if (e.y > H + 60 && !e.dead) { e.dead = true; kills++; floatText(cx(e), H - 20, 'tombé !', '#aaa', 12); }
   }
   unstickEnemies();
@@ -4806,7 +4815,7 @@ function update(dt) {
       if (b.slow && P.inv <= 0) { P.slowT = b.slow; P.slowIcon = b.icon || '🐌'; }
       if (b.capture && P.inv <= 0 && P.dashT <= 0) { P.freeze = 0.8; floatText(cx(P), P.y - 30, b.capTxt || 'CAPTURÉ !', b.capTxt ? '#74b9ff' : '#ff7675', 15); if (!b.capTxt) chat(pick(['il s\'est fait capturer KEKW', 'Naru le Pal', 'CDI signé'])); }
       if (b.retard && P.inv <= 0 && P.dashT <= 0) { retard += b.retard; floatText(cx(P), P.y - 24, `+${b.retard} min (reporté)`, '#ff4757', 12); } // le Calendrier des reports
-      damagePlayer(bossRef ? 2 : 1, b.x); b.life = 0;
+      damagePlayer((b.byBoss ?? !!bossRef) ? 2 : 1, b.x); b.life = 0;
     }
   }
   ebullets = ebullets.filter(b => b.life > 0);
@@ -4830,7 +4839,7 @@ function update(dt) {
       continue;
     }
     if (hz.warn > 0) hz.warn -= dt;
-    else { hz.active -= dt; if (Math.abs(cy(P) - hz.y) < 22) damagePlayer(2); if (hz.active <= 0) hz.dead = true; if (!hz.shook) { hz.shook = 1; shake = 6; } }
+    else { hz.active -= dt; if (Math.abs(cy(P) - hz.y) < 22) damagePlayer((hz.byBoss ?? !!bossRef) ? 2 : 1); if (hz.active <= 0) hz.dead = true; if (!hz.shook) { hz.shook = 1; shake = 6; } }
   }
   room.hazards = room.hazards.filter(h => !h.dead);
 
@@ -5218,9 +5227,8 @@ function drawPushups(p) {
   const t = 'Pompe n°' + n + (n > 150 ? ' 😤' : ''); ctx.strokeText(t, x, p.y - 4); ctx.fillStyle = '#fff'; ctx.fillText(t, x, p.y - 4);
 }
 // vie critique : le pire coup possible (1 cœur) pourrait être le dernier
-// Naru clignote quand le prochain coup peut le tuer : ½ cœur restant, ou 1 cœur face à un boss ou un mini-boss vivant (ses grosses attaques enlèvent 1 cœur)
-const bossAlive = () => room && room.enemies.some(e => e.boss && !e.dead);
-const lowLife = () => P.hp + P.shield <= Math.floor((bossAlive() ? 2 : 1) * D().dmg + (P.dmgDebt || 0) + 1e-9);
+// Naru clignote quand le prochain coup peut le tuer : 1 cœur dans la salle du boss (tant qu'il vit : ses coups enlèvent 1 cœur), ½ cœur partout ailleurs
+const lowLife = () => P.hp + P.shield <= Math.floor((room && bossFight() ? 2 : 1) * D().dmg + (P.dmgDebt || 0) + 1e-9);
 function drawNaru() {
   const p = P;
   if (p.freeze > 0 && p.pushT) { drawPushups(p); return; }
@@ -8393,7 +8401,7 @@ function bossLeviathan(e, dt) {
   if (ph >= 2) {
     const inVent = e.vents.some(v => Math.abs(px - v) < 36);
     room.o2 = clamp(room.o2 + (inVent ? 45 : -100 / (diffIdx === 0 ? 20 : 15)) * dt, 0, 100);
-    if (room.o2 <= 0 && (P.o2Cd = (P.o2Cd || 0) - dt) <= 0) { P.o2Cd = 1.4; damagePlayer(1); floatText(px, P.y - 30, 'PLUS D\'OXYGÈNE', '#74b9ff', 14); }
+    if (room.o2 <= 0 && (P.o2Cd = (P.o2Cd || 0) - dt) <= 0) { P.o2Cd = 1.4; damagePlayer(1, undefined, true); floatText(px, P.y - 30, 'PLUS D\'OXYGÈNE', '#74b9ff', 14); }
   }
   if (ph >= 3 && (e.cryT = (e.cryT ?? 3) - dt) <= 0) {
     e.cryT = BCD(8); bossWave(e, 'GRRRBLUB', '#00cec9', 1.4, '😱', 'Le cri du Léviathan !', 340); shake = 10;
@@ -8707,7 +8715,7 @@ function bossPeintresse(e, dt) {
   e.x = W / 2 - e.w / 2 + Math.sin(e.anim * 0.4) * 280; e.y = 45 + Math.sin(e.anim * 0.9) * 14;
   if (e.gom) { // le bas de la toile s'efface
     if (e.gom.warn > 0) e.gom.warn -= dt;
-    else { e.gom.on -= dt; if (P.y + P.h > FY - 46 && (P.gomCd = (P.gomCd || 0) - dt) <= 0) { P.gomCd = 0.8; damagePlayer(1); floatText(px, P.y - 30, 'GOMMÉ', '#f5e6c8', 14); } if (e.gom.on <= 0) e.gom = null; }
+    else { e.gom.on -= dt; if (P.y + P.h > FY - 46 && (P.gomCd = (P.gomCd || 0) - dt) <= 0) { P.gomCd = 0.8; damagePlayer(1, undefined, true); floatText(px, P.y - 30, 'GOMMÉ', '#f5e6c8', 14); } if (e.gom.on <= 0) e.gom = null; }
   }
   if (ph >= 3 && !e.gom && (e.gomT -= dt) <= 0) { e.gomT = BCD(10); e.gom = { warn: 1.6, on: 2.6 }; bossTxt(e, 'Gommage ! Montez !', 1.4); chat(pick(['MONTE', 'les plateformes !!', 'le sol s\'efface']), 'cocoline99'); }
   if (e.turn === 'elle' && e.t <= 0) {
@@ -8893,7 +8901,7 @@ function bossFaucheuse(e, dt) {
   if (ph >= 2 && !e.pool && (e.poolT -= dt) <= 0) { e.pool = { warn: 1.6, on: 4.5 }; floatText(W / 2, FY - 70, 'L\'EAU MONTE : sur les plateformes !', '#74b9ff', 14); }
   if (e.pool) {
     if (e.pool.warn > 0) e.pool.warn -= dt;
-    else { e.pool.on -= dt; if (P.y + P.h > FY - 50 && (P.poolCd = (P.poolCd || 0) - dt) <= 0) { P.poolCd = 1.1; damagePlayer(1); floatText(px, P.y - 30, 'TON ZIM SE NOIE', '#74b9ff', 14); } if (e.pool.on <= 0) { e.pool = null; e.poolT = BCD(9); } }
+    else { e.pool.on -= dt; if (P.y + P.h > FY - 50 && (P.poolCd = (P.poolCd || 0) - dt) <= 0) { P.poolCd = 1.1; damagePlayer(1, undefined, true); floatText(px, P.y - 30, 'TON ZIM SE NOIE', '#74b9ff', 14); } if (e.pool.on <= 0) { e.pool = null; e.poolT = BCD(9); } }
   }
   e.x += (e.tx - e.x) * 1.4 * dt; e.y += (e.ty - e.y) * 1.4 * dt + Math.sin(e.anim * 2.5) * 0.4;
   if (e.t <= 0) {
@@ -8917,7 +8925,7 @@ function faucheuseFire(e, dt) { // phase 3 : les plateformes prennent feu (fumé
   room.burn = room.burn || [];
   for (const b of room.burn) {
     if (b.warn > 0) b.warn -= dt;
-    else { b.t -= dt; if (onPlat(b.pl) && (P.fireCd2 = (P.fireCd2 || 0) - dt) <= 0) { P.fireCd2 = 0.9; damagePlayer(1, cx(P)); floatText(cx(P), P.y - 30, 'ÇA BRÛLE', '#ff9f43', 13); } }
+    else { b.t -= dt; if (onPlat(b.pl) && (P.fireCd2 = (P.fireCd2 || 0) - dt) <= 0) { P.fireCd2 = 0.9; damagePlayer(1, cx(P), true); floatText(cx(P), P.y - 30, 'ÇA BRÛLE', '#ff9f43', 13); } }
   }
   room.burn = room.burn.filter(b => b.t > 0);
   if ((e.fireT -= dt) > 0 || room.burn.length >= 2) return;
@@ -8957,7 +8965,7 @@ function bossPharaon(e, dt, F) {
   if (e.phaseNew) { bossTxt(e, ph === 2 ? 'Mes pièges ! Ils marchent encore !' : 'Que le tombeau s\'écroule !', 1.8); if (ph === 3) { room.ceil = TILE; floatText(W / 2, 100, 'Le plafond descend : chaque vase allumé le fait remonter', '#ffd93d', 14); chat('LE PLAFOND BOUGE', 'Saucisson Normand'); } }
   if (ph >= 3) { // le plafond à pics descend ; il remonte à chaque vase allumé et quand le sarcophage s'ouvre
     room.ceil = Math.min(9 * TILE + 12, (room.ceil ?? TILE) + (e.openT > 0 ? -60 : (diffIdx === 2 ? 15 : 11)) * dt); room.ceil = Math.max(TILE, room.ceil);
-    if (P.y < room.ceil) { P.y = room.ceil; if (P.vy < 0) P.vy = 80; if ((P.ceilCd = (P.ceilCd || 0) - dt) <= 0) { P.ceilCd = 1; damagePlayer(1, cx(P)); floatText(cx(P), P.y + 10, 'LE PLAFOND !', '#ffd93d', 13); } }
+    if (P.y < room.ceil) { P.y = room.ceil; if (P.vy < 0) P.vy = 80; if ((P.ceilCd = (P.ceilCd || 0) - dt) <= 0) { P.ceilCd = 1; damagePlayer(1, cx(P), true); floatText(cx(P), P.y + 10, 'LE PLAFOND !', '#ffd93d', 13); } }
   }
   // les vases : on les allume en les touchant
   if (e.openT <= 0) for (const v of e.vases) if (!v.lit && rectHitP(v.x - 22, v.y - 36, 44, 36)) {
@@ -9872,7 +9880,7 @@ function geoNmpz(e, dt) { // phase 3 : il zoome sur un pixel ; bouger fait mal, 
   if (z.on > 0) {
     z.on -= dt; e.vulnK = 1.4;
     const moved = Math.abs(P.vx) > 40 || !P.onGround || P.dashT > 0;
-    if (moved && (z.cd -= dt) <= 0) { z.cd = 0.8; damagePlayer(1, cx(e)); floatText(cx(P), P.y - 28, 'TU AS BOUGÉ (NMPZ)', '#ff4757', 13); }
+    if (moved && (z.cd -= dt) <= 0) { z.cd = 0.8; damagePlayer(1, cx(e), true); floatText(cx(P), P.y - 28, 'TU AS BOUGÉ (NMPZ)', '#ff4757', 13); }
     if (z.on <= 0) { e.vulnK = null; z.t = BCD(9); bossTxt(e, 'Bon. Tu peux bouger.', 1); }
   } else if (z.warn > 0) { z.warn -= dt; if (z.warn <= 0) { z.on = 2.6; z.cd = 0; } }
   else if (!e.quiz && !(e.stun > 0) && e.roundT > 4.5 && (z.t -= dt) <= 0) {
