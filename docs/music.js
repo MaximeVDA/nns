@@ -429,6 +429,23 @@ const Music = (() => {
       drumVol: 0.3,
     },
 
+    // GeoNaruGuessr — un air de voyage, guilleret, qui saute d'un pays à l'autre
+    geo: {
+      bpm: 112, swing: 0.12, vol: 0.85,
+      chords: ['D2 F#2 A2', 'B1 D2 F#2', 'G2 B2 D3', 'A2 C#3 E3'],
+      parts: c => [
+        ['pluck', melody(`
+          F#5 . A5 . D6 . A5 . F#5 . E5 . D5 . . .
+          F#5 . B5 . D6 . B5 . A5 - - . F#5 . . .
+          G5 . B5 . D6 . E6 . D6 . B5 . G5 . A5 .
+          A5 - - . C#6 - - . E6 - - . D6 - - -`), 0.13],
+        ['arp', fromChords(c, '0 1 2 1 0 1 2 1 0 1 2 1 0 1 2 1', 1), 0.05],
+        ['bass', fromChords(c, '0 . . 0 . . 2 . 0 . . 0 . . 1 .', -1), 0.38],
+      ],
+      drums: { k: 'x.....x...x.....', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.' },
+      drumVol: 0.45,
+    },
+
     // Boss — ninja en panique, gamme in-sen, tout à fond
     boss: {
       bpm: 166, swing: 0, vol: 0.85,
@@ -465,7 +482,7 @@ const Music = (() => {
     zims:        [-1.7, 0.5, 2.9],
     tombeau:     [-2.2, -0.1, 3.9],
     ark:         [0.7, 3.7, -1.2],
-    lane: [3.7, 3.0, 0.1], gta: [1.1, 2.1, 4.9], glade: [-0.2, 0.8, 3.8], sus: [0.0, 0.6, 1.2], pal: [2.4, 3.0, -1.3], nightcite: [4.4, 3.7, 0.2], stray: [0.7, 1.1, 4.9], armored: [1.2, 1.4, -1.4], nms: [-0.5, 0.7, 1.1],
+    lane: [3.7, 3.0, 0.1], gta: [1.1, 2.1, 4.9], glade: [-0.2, 0.8, 3.8], sus: [0.0, 0.6, 1.2], pal: [2.4, 3.0, -1.3], nightcite: [4.4, 3.7, 0.2], stray: [0.7, 1.1, 4.9], armored: [1.2, 1.4, -1.4], nms: [-0.5, 0.7, 1.1], geo: [0, 0, 0],
     boss:        [-2.7, 0.6, -4.4],
   };
 

@@ -213,6 +213,7 @@ const WEAPONS = {
   palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancer en cloche, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.45, delay: 0.7, speed: 500, size: 10, count: 1, gravity: 900, capture: true },
   drone:      { name: 'Drone B-12', desc: 'Stray : le petit drone flotte au-dessus de toi et tire des lasers perçants. Toi, tu fais le chat : tu esquives.', icon: '🛸', col: '#7fd8ff', dmg: 0.55, delay: 0.2, speed: 900, size: 4, count: 1, pierce: true, drone: true },
   multioutil: { name: 'Multi-outil', desc: 'No Naru\'s Sky : laser de minage continu. Pas d\'éblouissement, pas de ralentissement… et un troll miné rapporte 2 Narouuuz. Pour l\'hyperpropulseur.', icon: '🔫', col: '#55efc4', dmg: 0.25, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 360, mining: true },
+  geopin:     { name: 'Le Pin à 5 000 points', desc: 'GeoNaruGuessr : tu cliques, tu valides, tu pries. Le pin se plante (sol, mur ou troll), puis l\'impact tombe 0,6 s plus tard. Pile dessus : ×2 et 5 000 points. Au bord : ×0,5 et 4 999 km. Deux pins en attente au plus.', icon: '📍', col: '#ff4757', dmg: 2, delay: 0.6, speed: 520, size: 7, count: 1, gravity: 650, sticky: true, fuse: 0.6, blast: 80, pin: true, pinTop: 2, pinMax: 2 },
   honteux:    { name: '!honteux', desc: 'La commande du chat. Le troll touché est MARQUÉ !honteux (4 s) : il prend +50 % de dégâts et tes tirs suivants foncent vers lui.', icon: '😳', col: '#ff9ff3', dmg: 1.2, delay: 0.42, speed: 560, size: 7, count: 1, mark: true },
 
 };
@@ -320,6 +321,7 @@ const WPN_CAL = {
   drone: [1.08, 0.987, 1.008],
   multioutil: [1.374, 1.165, 1.225],
   honteux: [0.754, 0.757, 0.676],
+  geopin: [0.565, 0.459, 0.451], // étalonné au banc le 10/12/2026 (le robot plante presque tout sur un troll : ×2)
 };
 // gain moyen de chaque passif, mesuré au banc ; compensé dans les dégâts de base (voir RARITY)
 const PERK_VAL = { gonfle: 0.15, survolte: 0.15, critique: 0.22, perforant: 0.15, executeur: 0.1, electrique: 0.05, chercheur: 0.05, brulure: 0.05, geant: 0.02 };
@@ -371,6 +373,7 @@ const MASTERY = { // refait le 09/12/2026 : chaque maîtrise renforce ce que l'a
   palsphere:  [{ name: 'Super-sphère', desc: 'capture sous 45 % de vie au lieu de 30 %', set: { captureAt: 0.45 } }, { name: 'Ultra-sphère', desc: 'deux Pals capturés à la fois', set: { palMax: 2 } }],
   drone:      [{ name: 'Lasers chauffés', desc: 'les lasers brûlent les trolls', set: { burnHit: 0.25 } }, { name: 'Double drone', desc: 'deux lasers à la fois', set: { count: 2, spread: 0.1 } }],
   multioutil: [{ name: 'Module de minage', desc: 'portée +35 %', mul: { range: 1.35 } }, { name: 'Laser surchargé', desc: 'le laser enflamme les trolls', set: { burnHit: 0.3 } }],
+  geopin:     [{ name: 'Mode Duel', desc: 'pile dessus : ×2,5 au lieu de ×2', set: { pinTop: 2.5 } }, { name: 'Pin sur la capitale', desc: 'zone d\'impact 35 % plus large', mul: { blast: 1.35 } }],
   honteux:    [{ name: '!honteux !honteux', desc: 'la marque dure 7 s au lieu de 4', set: { markDur: 7 } }, { name: 'Ban de la honte', desc: 'un troll marqué sous 25 % de vie est banni', set: { execute: 0.25, executeMarked: true, execTxt: 'BAN DE LA HONTE' } }],
 };
 const WPN_BASE = {}; // valeurs d'origine : les maîtrises ne modifient que l'arme tenue
@@ -1026,7 +1029,7 @@ const TIERS = [
   { hint: 'Miaou ?', items: [['level', 'stray'], ['weapon', 'drone'], ['poti', 'Dubeys']] },
   { hint: 'Une manette pour deux… et un mur.', items: [['char', 'lou'], ['level', 'armored'], ['weapon', 'lanceCroq']] },
   { hint: 'Une planète qui ne ressemble à aucune autre.', items: [['level', 'nms'], ['weapon', 'multioutil'], ['poti', 'Foxyes']] },
-  { hint: '!honteux', items: [['weapon', 'honteux'], ['poti', 'Jake (FPTeam)']] },
+  { hint: '!honteux… et une carte du monde floue.', items: [['level', 'geo'], ['weapon', 'geopin'], ['weapon', 'honteux'], ['poti', 'Jake (FPTeam)']] },
   { hint: 'Le marchand veut passer de l\'autre côté du comptoir.', items: [['char', 'zato'], ['poti', 'Giu']] },
   { hint: '3 000 potichats. Ça mérite de l\'or.', items: [['gold', 'bandeau']] },
 ];
@@ -3104,6 +3107,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.chain) b.chain = true;
   if (wp.deploy) { b.deploy = true; b.life = 2.5; b.pierce = false; b.vx *= rand(0.6, 1.35); } // lancers plus ou moins longs : les figurines s'étalent
   if (wp.sticky) { b.sticky = true; b.life = 3; b.pierce = false; }
+  if (wp.pin) { const mine = bullets.filter(q => q.wp === wkey && q.life > 0); if (mine.length >= (wp.pinMax || 2)) { const o = mine[0]; if (o.fuse === undefined) { o.fuse = 0; o.stuck = null; } else o.fuse = Math.min(o.fuse, 0); } } // le 3e pin fait valider le plus ancien
   if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (flat) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
   if (wp.puddle) { b.puddle = true; b.life = 2; b.pierce = false; }
   if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; }
@@ -3170,6 +3174,20 @@ function catBoom(b) { // MIAOUBOUM
   if (WEAPONS.bazookat.burnHit) for (const e of room.enemies) if (!e.dead && dist(cx(e), cy(e), b.x, b.y) < WEAPONS.bazookat.blast + 20) wpHit(e, b.dmg, { burnHit: WEAPONS.bazookat.burnHit }, b.x, b.y);
   floatText(b.x, b.y - 24, pick(['MIAOUBOUM', 'KABOUMIAOU', 'MRRRAOUM']), '#ff9f43', 17);
   for (let k = 0; k < 6; k++) particles.push({ x: b.x, y: b.y, vx: rand(-200, 200), vy: rand(-320, -80), life: 0.8, max: 0.8, col: pick(['#f7a541', '#b08968', '#dfe6e9']), size: 5 }); // des poils partout
+}
+function pinBoom(b) { // Pin à 5 000 points : plus le troll est près du pin, plus ça fait mal (×pinTop au centre, ×0,5 au bord)
+  const wp = WEAPONS.geopin, r = wp.blast, top = wp.pinTop || 2; let best = -1;
+  for (const e of room.enemies) {
+    if (e.dead) continue;
+    const d = e === b.stuck ? 0 : Math.max(0, dist(cx(e), cy(e), b.x, b.y) - Math.max(e.w, e.h) / 2);
+    if (d >= r) continue;
+    const k = top - (top - 0.5) * d / r; best = Math.max(best, k);
+    hurtEnemy(e, b.dmg * k, Math.sign(cx(e) - b.x) * 220, true);
+  }
+  rings.push({ x: b.x, y: b.y, r: 10, max: r, col: '#ff4757', life: 0.35 }); burst(b.x, b.y, '#ff4757', 18, 260, 4); shake = Math.max(shake, 6);
+  if (best >= top - 0.15) { floatText(b.x, b.y - 26, '5 000 POINTS !', '#ffd93d', 16); if (Math.random() < 0.25) chat(pick(['5K !!', 'le pin parfait', 'GeoNaru diff'])); }
+  else if (best > 0) floatText(b.x, b.y - 24, `${Math.round(5000 * (best - 0.5) / (top - 0.5))} points`, '#ff9f43', 13);
+  else if (Math.random() < 0.5) floatText(b.x, b.y - 24, pick(['4 999 km', '0 point', 'au milieu de l\'océan']), '#b2bec3', 12);
 }
 function explode(x, y, r, dmg, col) {
   for (const e of room.enemies) if (!e.dead && dist(cx(e), cy(e), x, y) < r + Math.max(e.w, e.h) / 2) hurtEnemy(e, dmg, Math.sign(cx(e) - x) * 300, true);
@@ -4244,6 +4262,7 @@ function updateEnemy(e, dt) {
     case 'essaim': bossEssaim(e, dt); break;
     case 'balteux': bossBalteux(e, dt); break;
     case 'creature': bossCreature(e, dt, F); break;
+    case 'globe': bossGlobe(e, dt, F); break;
     default: if (EDEF[e.type].kit) (e.boss || EDEF[e.type].mini ? kitBoss : kitAI)(e, dt, F); // niveaux de l'objectif commun
   }
 
@@ -4356,7 +4375,7 @@ function update(dt) {
     if (b.fuse !== undefined) { // téléphone collé : il suit sa cible, bipe, puis explose
       if (b.stuck && !b.stuck.dead) { b.x = b.stuck.x + b.ox; b.y = b.stuck.y + b.oy; }
       b.fuse -= dt; b.life = 1;
-      if (b.fuse <= 0) { explode(b.x, b.y, WEAPONS.telephone.blast, b.dmg, '#ff4757'); floatText(b.x, b.y - 22, '0 %', '#ff4757', 16); b.life = 0; }
+      if (b.fuse <= 0) { if (WEAPONS[b.wp] && WEAPONS[b.wp].pin) pinBoom(b); else { explode(b.x, b.y, WEAPONS.telephone.blast, b.dmg, '#ff4757'); floatText(b.x, b.y - 22, '0 %', '#ff4757', 16); } b.life = 0; }
       continue;
     }
     if (b.late === 'go' && b.age > 0.16) { b.late = 'wait'; b.vx = b.vy = 0; b.waitT = 0; b.hy = b.y; }
@@ -4431,7 +4450,7 @@ function update(dt) {
       b.clr = (b.clr || 0) + dt; if (b.clr > 0.35) { b.clr = 0; b.hits.clear(); }
     }
     if (b.sticky && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { // téléphone : se colle au décor
-      b.x -= b.vx * dt; b.y -= b.vy * dt; b.vx = b.vy = 0; b.fuse = WEAPONS.telephone.fuse; b.stuck = null; continue;
+      b.x -= b.vx * dt; b.y -= b.vy * dt; b.vx = b.vy = 0; b.fuse = (WEAPONS[b.wp].sticky ? WEAPONS[b.wp] : WEAPONS.telephone).fuse; b.stuck = null; continue;
     }
     if (b.puddle && b.vy > 0) { // thé : flaque à l'atterrissage
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
@@ -4464,7 +4483,7 @@ function update(dt) {
         if (b.trap) { trapBoom({ x: b.x, y: b.y + 10, dmg: b.dmg }); b.life = 0; break; }
         if (b.bubble) { hurtEnemy(e, b.dmg, 0, true); timeBubble(b.x, b.y); b.life = 0; break; }
         if (b.split && !e.dead) { const ca = Math.atan2(b.vy, b.vx), sp = Math.hypot(b.vx, b.vy); for (const sd of [-1, 1]) { const c = Object.assign({}, b, { vx: Math.cos(ca + sd * 0.5) * sp, vy: Math.sin(ca + sd * 0.5) * sp, dmg: b.dmg * 0.7, split: b.split - 1, life: 0.7, hits: new Set(b.hits), r: Math.max(4, b.r - 1) }); if (c.split < 0) delete c.split; bullets.push(c); } }
-        if (b.sticky) { b.stuck = e; b.ox = b.x - e.x; b.oy = b.y - e.y; b.vx = b.vy = 0; b.fuse = WEAPONS.telephone.fuse; b.life = 1; floatText(b.x, b.y - 16, 'bip… bip…', '#ff4757', 12); break; }
+        if (b.sticky) { const sw = WEAPONS[b.wp].sticky ? WEAPONS[b.wp] : WEAPONS.telephone; b.stuck = e; b.ox = b.x - e.x; b.oy = b.y - e.y; b.vx = b.vy = 0; b.fuse = sw.fuse; b.life = 1; floatText(b.x, b.y - 16, sw.pin ? pick(['Valider…', 'clic…']) : 'bip… bip…', sw.pin ? '#ffd93d' : '#ff4757', 12); break; }
         const wasAlive = !e.dead;
         bulletHit = b; hurtEnemy(e, b.dmg, Math.sign(b.vx) * 120, true); bulletHit = null; // les coups de ta bande comptent comme les tiens (déc. 2026)
         if (b.ally && (!b.meme || b.band) && wasAlive) allyOnHit(e, b.dmg);
@@ -5047,7 +5066,7 @@ function drawEnemy(e) {
   if (e.ctlVulnT > time) { ctx.strokeStyle = 'rgba(127,216,255,.8)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.75, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
   if (e.buffT > 0) { ctx.fillStyle = 'rgba(255,217,61,.25)'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.8, 0, 7); ctx.fill(); }
   if (e.type === 'nid') { drawNest(e); ctx.restore(); return; }
-  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx, balteux: drawBalteuxFx, julien: drawJulienFx, pteroAlpha: drawPteroFx }[e.type];
+  const BFX = { calendrier: drawCalendrierFx, moutonArchi: drawMoutonFx, drh: drawDrhFx, tposeGeant: drawTposeFx, lolap: drawLolapFx, leviathan: drawLeviathanFx, xeno: drawXenoFx, soleil: drawSoleilFx, zato: drawZatoFx, peintresse: drawPeintresseFx, demolisseur: drawDemolisseurFx, pooorc: drawPooorcFx, faucheuse: drawFaucheuseFx, pharaon: drawPharaonFx, balteux: drawBalteuxFx, julien: drawJulienFx, pteroAlpha: drawPteroFx, globe: drawGlobeFx }[e.type];
   if (BFX) { ctx.save(); ctx.globalAlpha = 1; BFX(e); ctx.restore(); }
   if (e.type === 'jungler') { drawJunglerFx(e); if (e.hidden) { ctx.restore(); return; } } // caché dans un buisson : on ne voit que les feuilles qui bougent
   switch (e.type) {
@@ -6120,6 +6139,16 @@ function drawShots() {
       if (b.fuse === undefined) ctx.rotate(b.rot * 0.5); else ctx.rotate(-b.rot);
       ctx.fillStyle = '#2d3436'; ctx.fillRect(-5, -8, 10, 16); ctx.fillStyle = b.fuse !== undefined && Math.sin(time * 30) > 0 ? '#ff4757' : '#74b9ff'; ctx.fillRect(-4, -6, 8, 10);
       if (b.fuse !== undefined) { ctx.fillStyle = '#fff'; ctx.font = 'bold 6px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('1%', 0, 0); }
+    }
+    else if (b.wp === 'geopin') { // le pin ; planté, la zone d'impact et l'impact qui tombe
+      ctx.rotate(-b.rot); // pas de toupie
+      if (b.fuse !== undefined) {
+        const R = WEAPONS.geopin.blast, k = clamp(b.fuse / WEAPONS.geopin.fuse, 0, 1);
+        ctx.strokeStyle = `rgba(255,71,87,${0.35 + 0.4 * (1 - k)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,217,61,.8)'; ctx.beginPath(); ctx.arc(0, 0, R * 0.25, 0, 7); ctx.stroke();
+        if (k < 0.4) { ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -12 - 260 * k / 0.4); ctx.lineTo(0, -12 - 260 * k / 0.4 - 40); ctx.stroke(); }
+      } else ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2); // la pointe vers l'avant
+      ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('📍', 0, 4);
     }
     else if (b.wp === 'croquettes') { ctx.fillStyle = '#c0843d'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#7a4e1d'; ctx.fillRect(-3, -1, 6, 2); ctx.fillRect(-1, -3, 2, 6); }
     else if (b.wp === 'ballon') {
@@ -8595,6 +8624,13 @@ const KIT = {
   crabeNms:   { hp: 12, w: 30, h: 20, coin: 2, ai: 'charge', args: [40, 380, 380, 0.8], look: { col: '#ff7979', shape: 'round', hat: '🦀' }, say: ['Clac clac', 'Crabe procédural'] },
   planteNms:  { hp: 16, w: 24, h: 36, coin: 2, ai: 'turret', shoot: { cd: 1.9, spd: 300, kind: 'petal' }, look: { col: '#badc58', shape: 'tall', hat: '🌵' }, say: ['Pfiou', 'Toxique'] },
   flotteur:   { hp: 8, w: 24, h: 22, coin: 2, fly: true, ai: 'dive', args: [150, 400, 150], look: { col: '#7ed6df', shape: 'round', hat: '🪼' }, say: ['Flotte…', 'Gravité ?'] },
+  // --- GeoNaruGuessr ---
+  pietonFlou: { hp: 9, w: 22, h: 30, coin: 2, ai: 'walk', spd: 55, chase: true, look: { col: '#a29bfe', shape: 'tall', hat: '', blur: true }, say: ['*visage flouté*', 'Vie privée !', 'Me prends pas en photo'] },
+  borne:      { hp: 18, w: 18, h: 38, coin: 2, ai: 'turret', shoot: { cd: 1.9, spd: 300, kind: 'text', txt: '?' }, look: { col: '#f5f6fa', shape: 'box', hat: '🚧' }, say: ['Je suis un indice', 'Borne à bande rouge : devine', 'Meta !'] },
+  pinGeo:     { hp: 6, w: 20, h: 24, coin: 1, fly: true, ai: 'dive', args: [160, 430, 160], look: { col: '#ff4757', shape: 'round', hat: '📍' }, say: ['Je me pose ici', '4 999 km', 'Pin !'] },
+  kangourou:  { hp: 11, w: 26, h: 30, coin: 2, ai: 'hop', args: [[0.5, 1.1], [200, 320], [420, 560]], look: { col: '#c8a165', shape: 'tall', hat: '🦘' }, say: ['Australie, facile', 'On roule à gauche', 'Boing'] },
+  panneauGeo: { hp: 14, w: 30, h: 30, coin: 2, ai: 'lob', spd: 25, lob: { cd: 2.4, n: 2, kind: 'text', txt: 'KM' }, look: { col: '#27ae60', shape: 'box', hat: '🪧' }, say: ['Ville : illisible', 'Rue de la Gare', 'Langue : inconnue'] },
+  boussole:   { hp: 8, w: 24, h: 24, coin: 2, fly: true, ai: 'float', shoot: { cd: 2.1, spd: 300, kind: 'text', txt: 'N' }, look: { col: '#dfe6e9', shape: 'round', hat: '🧭' }, say: ['Le nord, c\'est par là', 'Pas de boussole en NMPZ', 'N… NE… NO ?'] },
   // --- invoqués par les boss (refaits en déc. 2026) ---
   tourGuet:    { hp: 14, w: 30, h: 46, coin: 0, ai: 'turret', shoot: { cd: 2.2, spd: 300, kind: 'rock' }, look: { col: '#c8b28a', shape: 'box', hat: '🏰' }, say: ['Tour de guet !', 'Je protège le chef', 'Bâtie avec amour'] },
   leurreSus:   { hp: 6, w: 40, h: 50, coin: 0, ai: 'leurre', harmless: true, look: { col: '#c0392b', shape: 'bean' }, say: ['Pas moi.', 'J\'étais à l\'électricité', 'Je fais mes tâches'] },
@@ -8655,6 +8691,9 @@ const KIT_BOSS = {
       e => { if (!bossSummon(e, pick(['bestiole', 'flotteur']), 2, 'Faune locale !', 6)) bossRain('rock', 7); e.t = 1.8; },
       e => { groundWaves(e, 320); e.say = 'Gravité instable'; e.sayLife = 1; e.t = 1.4; },
       e => { bossFan(e, pick(['zap', 'orb', 'ember']), 5, 340); e.say = pick(['Grrlbz', 'Kwiik', 'Hmmm ?']); e.sayLife = 1; e.t = 1.4; }] },
+  globe: { hp: 150, w: 60, h: 60, title: 'LE GLOBE-TROLLEUR', sub: '« Un pixel flou, 0,1 seconde : Kirghizistan. Toi ? Belgique. Comme d\'hab. »', move: 'jump', spd: 150,
+    look: { col: '#2e86de', shape: 'round', hat: '📍', globe: true }, custom: true /* IA à part : bossGlobe */, attacks: [
+      e => { bossFan(e, 'text', 3, 320, { txt: '📍' }); e.t = 1.5; }] },
 };
 const KIT_LEVELS = [
   { key: 'lane', name: 'La Lane du milieu', bg: ['#0f1e2e', '#24435a'], tile: '#3b4a5a', top: '#6ab0de', plat: '#9ad0f5', grav: 1800, music: 'lane',
@@ -8684,6 +8723,9 @@ const KIT_LEVELS = [
   { key: 'nms', name: 'No Naru\'s Sky', bg: ['#1a0f3a', '#3a7bd5'], tile: '#5a4a7a', top: '#e056fd', plat: '#7ed6df', grav: 1300, music: 'nms',
     enemies: ['sentiNms', 'bestiole', 'bestiole', 'crabeNms', 'planteNms', 'flotteur'], combo: ['bestiole', 'sentiNms'], boss: 'creature',
     sign: ['🪐 NO NARU\'S SKY', '#e056fd'], tag: 'Planète différente à chaque partie. Gravité comprise.', deco: 'nms', random: true },
+  { key: 'geo', name: 'GeoNaruGuessr : où suis-je ?', bg: ['#0b2a4a', '#2e86c1'], tile: '#5d7a3a', top: '#9bd770', plat: '#f5e6c8', grav: 1800, music: 'geo',
+    enemies: ['pietonFlou', 'borne', 'pinGeo', 'kangourou', 'panneauGeo', 'boussole'], combo: ['borne', 'pietonFlou'], boss: 'globe',
+    sign: ['🌍 GEONARUGUESSR', '#7ed6df'], tag: 'On est en Belgique. Non. Au Brésil : la terre est rouge.', deco: 'geo', geo: true },
 ];
 for (const [k, d] of Object.entries(KIT)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: d.coin, fly: !!d.fly, phase: !!d.phase, pack: d.pack, say: d.say, kit: true, harmless: !!d.harmless };
 for (const [k, d] of Object.entries(KIT_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: 0, boss: true, fly: d.move === 'fly', title: d.title, sub: d.sub, kit: true };
@@ -8839,9 +8881,16 @@ const MINI_BOSS = {
       e => { bossRing(e, pick(['spine', 'zap', 'orb']), 10, 200); msay(e, 'Mutation !'); e.t = 1.5; },
       e => { lob(e, 4, 'rock'); msay(e, 'Minerai !'); e.t = 1.5; },
       e => { bossFan(e, 'venom', 5, 300); msay(e, 'Grrlbz'); e.t = 1.4; }] },
+  voitureCamera: { lvl: 'geo', hp: 60, w: 64, h: 34, move: 'walk', spd: 130, title: 'LA VOITURE À CAMÉRA', sub: '« Passée en 2009. Repasse en 2034. Souriez, vous êtes flouté. »',
+    look: { col: '#ecf0f1', shape: 'box', hat: '📷' }, jokes: ['Ruban adhésif sur le toit : on est au Ghana.', 'Un tuba sur la voiture ? Kenya.', 'Ton visage sera flouté. Ton retard aussi.', 'Je ne repasse jamais. Profite.', 'Clic. Panorama.'],
+    last: 'Fin du tracé… (image figée en 2009)', phase2: 'MISE À JOUR DES IMAGES', attacks: [
+      e => { bossDash(e, 'PANORAMA !'); },
+      e => { beamAt(cy(P), 'C L I C   :   P H O T O   3 6 0 °', '255,255,255', 'rgba(20,40,60,.85)', '#7ed6df'); msay(e, 'Souriez !'); e.t = 1.6; },
+      e => { bossRain('text', 7, { txt: 'FLOU' }); msay(e, 'Floutage automatique'); e.t = 1.6; },
+      e => { bossFan(e, 'text', 5, 320, { txt: '📍' }); msay(e, 'Pins !'); e.t = 1.4; }] },
 };
 // PV : étalonnés au banc (calibrateMinis) pour qu'ils tombent tous dans le même temps
-const MINI_CAL = { roiSpoil: 2.777, stalker: 2.28, botAllStar: 2.258, joeChef: 2.579, baudroieMere: 2.201, caisseAuto: 2.763, grandMime: 2.116, hurleuse: 2.936, corbeau: 2.38, simCuistot: 2.355, rocherRoulant: 2.418, dodoAlpha: 2.501, heraut: 2.67, influenceur: 2.956, nuageGrognon: 2.363, crewRose: 3, palGreve: 2.378, voitureCiel: 1.981, sentinelleChef: 2.106, juggernaut: 2.437, verGeant: 2.697 }; // ≈ 22 s au banc (un boss : ≈ 53 s)
+const MINI_CAL = { roiSpoil: 2.777, stalker: 2.28, botAllStar: 2.258, joeChef: 2.579, baudroieMere: 2.201, caisseAuto: 2.763, grandMime: 2.116, hurleuse: 2.936, corbeau: 2.38, simCuistot: 2.355, rocherRoulant: 2.418, dodoAlpha: 2.501, heraut: 2.67, influenceur: 2.956, nuageGrognon: 2.363, crewRose: 3, palGreve: 2.378, voitureCiel: 1.981, sentinelleChef: 2.106, juggernaut: 2.437, verGeant: 2.697, voitureCamera: 2.83 }; // ≈ 22 s au banc (un boss : ≈ 53 s)
 const MINI_OF = {}; for (const [k, d] of Object.entries(MINI_BOSS)) MINI_OF[d.lvl] = k;
 for (const [k, d] of Object.entries(MINI_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h: d.h, coin: 0, fly: d.move === 'fly', title: d.title, sub: d.sub, kit: true, mini: true };
 
@@ -8852,7 +8901,7 @@ EDEF.cible = { hp: 1, w: 28, h: 28, coin: 0, fly: true, harmless: true, target: 
 const TARGET_MOVES = [['fixe', 'fixe', 'h', 'v'], ['fixe', 'h', 'v', 'cercle'], ['fixe', 'h', 'v', 'cercle', 'huit']];
 const TARGET_PER = 2.6; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
 // armes lentes sur cibles en l'air (tir en cloche, pièges au sol…) : plus de temps, mesuré au banc (temps du robot / médiane, plafonné à ×2)
-const TIR_K = { pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, sablier: 2, manette: 2, palsphere: 2, sip: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
+const TIR_K = { pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, geopin: 2, sablier: 2, manette: 2, palsphere: 2, sip: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
 const tirTime = n => Math.round((n * TARGET_PER + 8) * [1.15, 1, 0.9][diffIdx] * (TIR_K[P.weapon] || 1));
 function targetPos(p, t) {
   const a = p.ph + t * p.w;
@@ -8912,7 +8961,8 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // Pooorc et le Pharaon : le robot les fait mal (charge dans un mur, vases) ; il donnait ×0,33, gardé à ×0,5 pour un humain.
 const BOSS_CAL = { lolap: 0.75, leviathan: 1.628, julien: 1.614, xeno: 1.234, soleil: 1.062, zato: 1.402, peintresse: 0.607, demolisseur: 1.12,
   pooorc: 0.33, faucheuse: 1.06, pharaon: 0.36, rex: 0.998, pteroAlpha: 0.998, jungler: 0.909, calendrier: 1.275, moutonArchi: 1.0,
-  imposteur: 0.944, drh: 0.91, tposeGeant: 1.093, essaim: 1.324, balteux: 0.912, creature: 1.028 };
+  imposteur: 0.944, drh: 0.91, tposeGeant: 1.093, essaim: 1.324, balteux: 0.912, creature: 1.028, globe: 1.68 };
+// Globe-Trolleur (10/12/2026) : ×1,771 au banc avec un robot qui trouve toutes les manches, ×1,68 retenu (un joueur en trouve environ une sur deux ; les ignorer toutes rallonge le combat d'environ 11 %).
 Object.assign(ZATO.level, {
   lane: ['Une ward ? 30 Narouuuz. La vision, ça se paie.', 'Je farm les sbires depuis 20 minutes. Toi, tu farm mes prix.'],
   gta: ['Précommande de GTA 6 : 80 Narouuuz. Livraison : un jour.', 'Une batte rose ? Elle est d\'occasion. Elle a beaucoup servi.'],
@@ -8923,6 +8973,7 @@ Object.assign(ZATO.level, {
   stray: ['Un chat est passé, il a renversé tout mon stock. Je t\'ai rien dit.', 'Je vends des croquettes au drone. Il les mange pas.'],
   armored: ['Un réacteur d\'épaule ? Occasion, 3 propriétaires, dont Balteux.', 'Ici on assemble. Toi, tu paies.'],
   nms: ['Ressources rares : 40 Narouuuz. Ou 18 quintillions de cailloux.', 'Chaque planète a son marchand. Toujours moi.'],
+  geo: ['Une carte du monde, 30 Narouuuz. Floue, mais dédicacée.', 'On est où ? Chez Zato. Comme partout sur la carte.'],
 });
 Object.assign(LOU.level, {
   lane: ['On se marie au milieu de la lane ? Le jungler sera témoin. S\'il vient.'],
@@ -8934,6 +8985,7 @@ Object.assign(LOU.level, {
   stray: ['Tu es un chat, je suis une chatte, c\'est le destin.'],
   armored: ['Notre amour a un bouclier pulse. Comme Balteux.'],
   nms: ['Sur cette planète-ci, on dira oui. Sur la suivante aussi.'],
+  geo: ['N\'importe où sur la carte, c\'est oui. Même en Belgique, sous la pluie.'],
 });
 
 // --- comportements ---
@@ -9029,6 +9081,8 @@ function kitDraw(e) {
   } else if (L.shape === 'tpose') { // bras à l'horizontale, raides comme un bug
     ctx.fillRect(-w / 2, -h / 6, w, h / 6); ctx.beginPath(); ctx.roundRect(-w / 6, -h / 2 + 8, w / 3, h - 8, 4); ctx.fill(); ctx.beginPath(); ctx.arc(0, -h / 2 + 6, w / 7, 0, 7); ctx.fill();
   }
+  if (L.globe) { ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); ctx.clip(); ctx.fillStyle = '#27ae60'; for (const [x, y, rx, ry] of [[-0.25, -0.2, 0.22, 0.14], [-0.15, 0.22, 0.12, 0.2], [0.25, 0.05, 0.2, 0.26]]) { ctx.beginPath(); ctx.ellipse((x + Math.sin(time * 0.6) * 0.1) * w, y * h, rx * w, ry * h, 0.3, 0, 7); ctx.fill(); } ctx.restore(); } // le globe tourne
+  if (L.blur) ctx.filter = 'blur(2.5px)'; // visage flouté
   if (L.shape !== 'bean') { // yeux
     const ey = L.shape === 'tall' || L.shape === 'tpose' ? -h / 2 + 5 : -h / 8, s = Math.max(2.5, Math.min(w, h) / 9), ox = e.dir * 2;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-s * 1.3 + ox, ey, s, 0, 7); ctx.arc(s * 1.3 + ox, ey, s, 0, 7); ctx.fill();
@@ -9043,6 +9097,7 @@ function kitDraw(e) {
 // --- gimmicks de niveau ---
 function kitLevelUpdate(dt) {
   const L = LV(); if (!L || state !== 'play') return;
+  if (L.geo && room && !room.geoSaid && room.type !== 'boss') { room.geoSaid = true; const g = pick(GEO_PAYS); chat(pick([`${g[0]}. Je reconnais les poteaux.`, `${g[1]} 100 % ${g[0]}, regarde la terre`, `on est en ${g[0]} non ?`, 'Belgique. Il pleut. Évident.', 'aucune idée, je clique au milieu de l\'océan', `${g[0]} ! (5 000 points)`])); }
   if (L.wanted && room.type !== 'boss') { // GTA : tuer vite fait monter les étoiles ; à 3, la police débarque
     P.wantedT = Math.max(0, (P.wantedT || 0) - dt * 0.35);
     if (P.wantedT >= 3 && !room.policeT && room.enemies.some(e => !e.dead)) {
@@ -9065,10 +9120,162 @@ function kitBg(b, F, first) {
     case 'nightcite': for (let x = 0; x < W; x += 60) { const hh = rand(180, 360); b.fillStyle = '#140a24'; b.fillRect(x, 430 - hh, 52, hh); for (let y = 430 - hh + 10; y < 420; y += 16) { b.fillStyle = pick(['#fcee0a', '#00f0ff', '#ff2a6d', '#140a24', '#140a24']); b.fillRect(x + 8 + randi(0, 3) * 10, y, 6, 6); } } break;
     case 'stray': for (let x = 0; x < W; x += 90) { const hh = rand(200, 330); b.fillStyle = '#2b2b40'; b.fillRect(x, 430 - hh, 84, hh); b.fillStyle = pick(['#e056fd', '#e0a458', '#7ed6df']); b.fillRect(x + 10, 430 - hh + 20, 40, 10); } b.strokeStyle = '#555'; b.lineWidth = 2; for (let k = 0; k < 5; k++) { b.beginPath(); b.moveTo(rand(0, W), 40); b.quadraticCurveTo(rand(0, W), 140, rand(0, W), 60); b.stroke(); } break;
     case 'armored': for (let k = 0; k < 6; k++) { const x = rand(0, W - 120); b.fillStyle = '#2d2d2d'; b.fillRect(x, rand(200, 300), rand(60, 140), 300); } b.fillStyle = '#e17055'; for (let k = 0; k < 10; k++) b.fillRect(rand(0, W), rand(60, 200), 3, 3); b.fillStyle = 'rgba(255,120,60,.5)'; b.fillRect(0, 410, W, 20); break;
+    case 'geo': { // une carte du monde : méridiens, continents, pins
+      b.strokeStyle = '#9ad0f5'; b.lineWidth = 1; for (let x = 0; x < W; x += 80) { b.beginPath(); b.moveTo(x, 40); b.lineTo(x, 430); b.stroke(); } for (let y = 60; y < 430; y += 60) { b.beginPath(); b.moveTo(0, y); b.lineTo(W, y); b.stroke(); }
+      b.fillStyle = '#7bc96f'; for (const [x, y, rx, ry] of [[170, 170, 110, 70], [230, 300, 55, 90], [470, 150, 70, 40], [500, 280, 60, 95], [690, 170, 150, 70], [800, 330, 60, 35]]) { b.beginPath(); b.ellipse(x, y, rx, ry, 0.2, 0, 7); b.fill(); }
+      for (let k = 0; k < 7; k++) T('📍', rand(40, W - 40), rand(110, 360), 26); T('🧭', W - 70, 90, 40); break; }
     case 'nms': { const hue = (F.hue ?? 260); b.fillStyle = `hsl(${hue},60%,55%)`; b.beginPath(); b.arc(W * 0.75, 140, 70, 0, 7); b.fill(); b.fillStyle = `hsl(${(hue + 120) % 360},60%,65%)`; b.beginPath(); b.arc(W * 0.2, 90, 30, 0, 7); b.fill(); for (let k = 0; k < 40; k++) { b.fillStyle = '#fff'; b.fillRect(rand(0, W), rand(20, 260), 2, 2); } for (let k = 0; k < 6; k++) T(pick(['🍄', '🌵', '🪨', '🌿']), rand(20, W - 20), rand(390, 430), 30); break; }
   }
   b.globalAlpha = 1;
   if (first) { bgSign(b, F.sign[0], W / 2, 130, F.sign[1], '#fff', 24); b.fillStyle = '#eee'; b.font = 'italic 13px "Trebuchet MS"'; b.textAlign = 'center'; b.fillText(F.tag, W / 2, 156); }
+}
+// === GEONARUGUESSR : LE GLOBE-TROLLEUR ===
+// Le cœur du jeu : des MANCHES. Un indice s'affiche, des pays sont posés au sol ; Naru doit être au-dessus du bon
+// (sol ou plateforme) à la fin du chrono. Bonne réponse : « 5 000 POINTS », le globe est sonné (+60 % de dégâts) ; mauvaise : +2 min de
+// retard et des pins tombent sur Naru. Entre les manches : pins visés (repère au sol), rose des vents, éventails.
+// Phase 2 (Duel) : une bonne réponse inflige aussi des dégâts directs (×1,5), et la caméra à 360° balaie le sol (saute).
+// Phase 3 (NMPZ) : 4 pays, chrono plus court, Naru spawne au hasard à chaque manche ; et le globe « zoome sur un pixel » :
+// ne bouge plus pendant 2,6 s (tirer est permis, il encaisse +40 %), sinon chaque mouvement fait mal.
+const GEO_PAYS = [
+  ['Belgique', '🇧🇪', '🧇 Gaufres, frites, il pleut… et Naru est en retard'],
+  ['France', '🇫🇷', '🥖 Baguette sous le bras, grève à la gare'],
+  ['Australie', '🇦🇺', '🦘 Un kangourou traverse. On roule à gauche.'],
+  ['Japon', '🇯🇵', '🍣 Sushis, et le train est pile à l\'heure'],
+  ['Brésil', '🇧🇷', '⚽ Terre rouge, foot sur la plage'],
+  ['Canada', '🇨🇦', '🍁 Sirop d\'érable, un élan, « désolé »'],
+  ['Italie', '🇮🇹', '🍝 Pâtes, scooters, on parle avec les mains'],
+  ['Mexique', '🇲🇽', '🌮 Tacos, cactus, sombrero'],
+  ['Suisse', '🇨🇭', '🏔️ Chocolat, montres, montagnes'],
+  ['Kenya', '🇰🇪', '🦁 Savane, et la voiture-caméra a un tuba'],
+  ['Égypte', '🇪🇬', '🐫 Pyramides, chameaux, sable à perte de vue'],
+  ['Norvège', '🇳🇴', '❄️ Fjords, aurores boréales, saumon'],
+];
+function bossGlobe(e, dt, F) {
+  const ph = bossPhase(e, ['Manche 1 : où suis-je ?', 'Duel : dégâts ×1,5', 'NMPZ : pas bouger, pas tourner, pas zoomer']);
+  if (!e.pins) { e.pins = []; e.t = 1.2; e.roundT = 2.5; }
+  if (e.phaseNew && ph === 2) { bossTxt(e, 'Duel ! Tes bonnes réponses me font mal. Si tu en as.', 1.8); floatText(W / 2, 100, 'Bonne réponse = gros dégâts. La caméra à 360° balaie le sol : saute !', '#7ed6df', 14); chat(pick(['DUEL', 'multiplicateur ×1,5 KEKW']), 'Klorokin'); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'NMPZ. Et tu spawnes au hasard.', 1.8); floatText(W / 2, 100, 'NMPZ : quand il zoome, NE BOUGE PLUS (mais tire !)', '#ffd93d', 14); chat('NMPZ ??? il est fou', 'Valentin'); }
+  if (e.geoRes) { e.geoRes.t -= dt; if (e.geoRes.t <= 0) e.geoRes = null; }
+  // pins : un repère suit Naru, se fige, puis le pin tombe du ciel
+  for (const p of e.pins) {
+    if (p.follow > 0) { p.follow -= dt; p.x = clamp(cx(P), 40, W - 40); }
+    p.t -= dt;
+    if (p.t <= 0 && !p.done) { p.done = true; shake = 4; burst(p.x, FY, '#ff4757', 10, 200, 3); if (rectHitP(p.x - 22, 0, 44, FY)) { damagePlayer(1, p.x); floatText(cx(P), P.y - 26, pick(['PIN PILE DESSUS', '0 km. Aïe.']), '#ff4757', 12); } }
+  }
+  e.pins = e.pins.filter(p => p.t > -0.5);
+  // la caméra à 360° qui balaie le sol (phase 2+)
+  if (e.sweep) {
+    const s = e.sweep;
+    if ((s.warn -= dt) <= 0) {
+      s.x += s.dir * s.spd * dt;
+      if (!s.hit && rectHitP(s.x - 16, FY - 44, 32, 44)) { s.hit = true; damagePlayer(1, s.x); floatText(cx(P), P.y - 26, 'PHOTOGRAPHIÉ (et flouté)', '#7ed6df', 12); }
+      if (s.x < -60 || s.x > W + 60) e.sweep = null;
+    }
+  }
+  geoRound(e, dt, ph);
+  if (ph >= 3) geoNmpz(e, dt);
+  if (e.stun > 0) { e.stun -= dt; e.vx = 0; moveBody(e, dt, F.grav); if (e.stun <= 0) { e.vulnK = null; bossTxt(e, pick(['Coup de chance.', 'J\'avais mal cliqué.', 'La carte était floue !']), 1.2); } return; }
+  if (e.nmpz && e.nmpz.on > 0) { e.vx = 0; moveBody(e, dt, F.grav); return; } // il zoome : il ne bouge pas, il n'attaque pas
+  // déplacement : il rebondit comme un globe qu'on a fait tourner trop fort
+  e.vx *= 0.92; if (e.onGround && Math.random() < dt * 0.7) { e.vy = -580; e.vx = clamp((cx(P) - cx(e)) * 1.1, -300, 300); }
+  moveBody(e, dt, F.grav);
+  if (e.t > 0 || (e.nmpz && e.nmpz.warn > 0)) return;
+  const q = e.quiz ? 1.6 : 1, r = Math.random(); // pendant une manche, il laisse réfléchir (un peu)
+  if (r < 0.35) {
+    const n = Math.round((ph >= 2 ? 3 : 2) * BK());
+    for (let i = 0; i < n; i++) e.pins.push({ x: clamp(cx(P) + (i ? rand(-170, 170) : 0), 40, W - 40), t: 1.25 + i * 0.3, follow: i ? 0 : 0.6 });
+    bossTxt(e, pick(['Je place mon pin… ici.', 'Pin !', 'Clic. Valider.']), 1); e.t = BCD(1.9) * q;
+  } else if (r < 0.55 && ph >= 2 && !e.sweep) {
+    const dir = Math.random() < 0.5 ? 1 : -1; e.sweep = { dir, x: dir > 0 ? -30 : W + 30, spd: 340 * (diffIdx === 2 ? 1.15 : 1), warn: 0.9 };
+    bossTxt(e, 'Panorama à 360° !', 1.2); e.t = BCD(2) * q;
+  } else if (r < 0.77) { bossRing(e, 'text', Math.round(8 * BK()), 200, { txt: pick(['N', 'S', 'E', 'O']) }); bossTxt(e, pick(['Le nord ? Par là.', 'Rose des vents !']), 1); e.t = BCD(1.7) * q; }
+  else { bossFan(e, 'text', ph >= 3 ? 5 : 3, 320, { txt: '📍' }); bossTxt(e, '4 999 km. Presque.', 1); e.t = BCD(1.5) * q; }
+}
+function geoSpawn() { // phase 3 : Naru apparaît au hasard dans l'arène (sur une case libre)
+  for (let k = 0; k < 40; k++) {
+    const x = rand(60, W - 60 - P.w), y = rand(2, 8) * TILE, free = (px, py) => !tileAt(Math.floor(px / TILE), Math.floor(py / TILE));
+    if (free(x, y) && free(x + P.w, y) && free(x, y + P.h) && free(x + P.w, y + P.h)) { P.x = x; P.y = y; P.vx = P.vy = 0; burst(cx(P), cy(P), '#7ed6df', 14, 200, 3); floatText(cx(P), P.y - 20, 'Spawn au hasard !', '#7ed6df', 13); return; }
+  }
+}
+function geoRound(e, dt, ph) {
+  const qz = e.quiz;
+  if (!qz) {
+    if ((e.roundT -= dt) > 0 || (e.nmpz && (e.nmpz.on > 0 || e.nmpz.warn > 0))) return;
+    const n = ph >= 3 ? 4 : 3, opts = shuffle(GEO_PAYS.slice()).slice(0, n), zw = (W - 80) / n;
+    e.quiz = { opts, ans: randi(0, n - 1), zones: opts.map((o, i) => ({ x: 40 + i * zw + 8, w: zw - 16 })) };
+    e.quiz.t = e.quiz.max = ([6.5, 5.5, 4.5][ph - 1] + (diffIdx === 0 ? 1 : 0)) / (diffIdx === 2 ? 1.15 : 1);
+    e.round = (e.round || 0) + 1;
+    if (e.round === 1) floatText(W / 2, 235, 'Place-toi au-dessus du bon pays avant la fin du chrono !', '#7ed6df', 14, 2.5); // l'encart du haut dit déjà « MANCHE n »
+    if (ph >= 3) geoSpawn();
+    return;
+  }
+  if ((qz.t -= dt) > 0) return;
+  const got = qz.zones.findIndex(z => cx(P) >= z.x && cx(P) <= z.x + z.w), good = qz.opts[qz.ans]; // la colonne compte, à n'importe quelle hauteur
+  e.quiz = null; e.roundT = BCD([12, 10.5, 9][ph - 1]);
+  if (got === qz.ans) {
+    if (ph >= 2) { const k = ph >= 3 ? 2 : 1.5; hurtEnemy(e, e.maxHp * 0.05 * k, 0, false, true); floatText(cx(e), e.y - 46, `DUEL ×${k === 2 ? 2 : '1,5'}`, '#ffd93d', 15); }
+    if (e.dead) return;
+    e.stun = 2.6; e.vulnK = 1.6; e.vy = 0; shake = 8; burst(cx(e), cy(e), '#ffd93d', 24, 280, 4);
+    e.geoRes = { ok: true, txt: `5 000 POINTS : ${good[1]} ${good[0]} !`, t: 1.8 };
+    bossTxt(e, pick(['Impossible. Tu as triché.', 'Il a regardé le chat !', 'Même les pros font pas ça.']), 1.6);
+    chat(pick(['5K !!!', 'GG le 5 000', 'il connaît ses drapeaux', `${good[0]} évidemment`]));
+  } else {
+    retard += 2;
+    e.geoRes = { ok: false, txt: `0 POINT. C'était ${good[1]} ${good[0]}. (+2 min)`, t: 2 };
+    for (let i = 0; i < Math.round(3 * BK()); i++) e.pins.push({ x: clamp(cx(P) + (i - 1) * 70, 40, W - 40), t: 0.9 + i * 0.12, follow: 0 });
+    bossTxt(e, got < 0 ? pick(['Pas de réponse ? 0 point.', 'Le chrono, fiston.']) : pick(['12 000 km. Joli.', 'Belgique ? Encore ?', 'Tu as cliqué en mer.']), 1.6);
+    chat(pick(['0 point KEKW', 'c\'était évident pourtant', 'NARU LA CARTE', `c'était ${good[0]} !!`]));
+  }
+}
+function geoNmpz(e, dt) { // phase 3 : il zoome sur un pixel ; bouger fait mal, tirer est permis (il encaisse +40 %)
+  const z = e.nmpz || (e.nmpz = { t: 3, warn: 0, on: 0, cd: 0 });
+  if (z.on > 0) {
+    z.on -= dt; e.vulnK = 1.4;
+    const moved = Math.abs(P.vx) > 40 || !P.onGround || P.dashT > 0;
+    if (moved && (z.cd -= dt) <= 0) { z.cd = 0.8; damagePlayer(1, cx(e)); floatText(cx(P), P.y - 28, 'TU AS BOUGÉ (NMPZ)', '#ff4757', 13); }
+    if (z.on <= 0) { e.vulnK = null; z.t = BCD(9); bossTxt(e, 'Bon. Tu peux bouger.', 1); }
+  } else if (z.warn > 0) { z.warn -= dt; if (z.warn <= 0) { z.on = 2.6; z.cd = 0; } }
+  else if (!e.quiz && !(e.stun > 0) && e.roundT > 4.5 && (z.t -= dt) <= 0) {
+    z.warn = 1.1; e.pins = []; e.sweep = null;
+    showBanner('NMPZ', 'Il zoome sur un pixel : ne bouge plus… mais tire !', '#ffd93d', 1.4, true, true);
+    bossTxt(e, 'Zoom… sur… un… pixel…', 2.2); chat(pick(['personne bouge', 'NMPZ !!', 'chut, il zoome']));
+  }
+}
+function drawGlobeFx(e) {
+  const q = e.quiz;
+  if (q) { // les pays au sol, et l'indice en haut avec son chrono
+    q.zones.forEach((z, i) => {
+      const o = q.opts[i], on = cx(P) >= z.x && cx(P) <= z.x + z.w;
+      ctx.fillStyle = on ? 'rgba(126,214,223,.12)' : 'rgba(245,230,200,.04)'; ctx.fillRect(z.x, TILE, z.w, FY - 8 - TILE); // toute la colonne
+      ctx.fillStyle = on ? 'rgba(126,214,223,.55)' : 'rgba(245,230,200,.28)'; ctx.fillRect(z.x, FY - 8, z.w, 8);
+      ctx.strokeStyle = on ? '#7ed6df' : 'rgba(245,230,200,.6)'; ctx.lineWidth = 2; ctx.strokeRect(z.x, FY - 8, z.w, 8);
+      ctx.font = 'bold 15px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.fillStyle = on ? '#7ed6df' : '#fff';
+      ctx.strokeText(`${o[1]} ${o[0]}`, z.x + z.w / 2, FY - 16); ctx.fillText(`${o[1]} ${o[0]}`, z.x + z.w / 2, FY - 16);
+    });
+    const clue = q.opts[q.ans][2], bw = Math.max(420, clue.length * 9.5), bx = W / 2 - bw / 2, by = 98; // sous la mini-carte
+    ctx.fillStyle = 'rgba(11,42,74,.9)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 50, 8); ctx.fill(); ctx.strokeStyle = '#7ed6df'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#7ed6df'; ctx.font = 'bold 11px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.fillText(`MANCHE ${e.round} : OÙ SOMMES-NOUS ?`, W / 2, by + 15);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px "Trebuchet MS"'; ctx.fillText(clue, W / 2, by + 35);
+    const k = Math.max(0, q.t / q.max); ctx.fillStyle = k < 0.3 ? '#ff4757' : '#ffd93d'; ctx.fillRect(bx + 6, by + 43, (bw - 12) * k, 4);
+  }
+  if (e.geoRes) { const r = e.geoRes; ctx.font = 'bold 20px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#111'; ctx.fillStyle = r.ok ? '#ffd93d' : '#ff4757'; ctx.strokeText(r.txt, W / 2, 176); ctx.fillText(r.txt, W / 2, 176); }
+  for (const p of e.pins) { // repère au sol, puis le pin qui tombe
+    if (!p.done) {
+      const lock = p.follow <= 0; ctx.strokeStyle = lock ? '#ff4757' : 'rgba(255,71,87,.5)'; ctx.lineWidth = lock ? 3 : 2; ctx.beginPath(); ctx.ellipse(p.x, FY - 2, 24, 7, 0, 0, 7); ctx.stroke();
+      if (p.t < 0.35) { const y = FY - 14 - (p.t / 0.35) * (FY - 40); ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📍', p.x, y); }
+    } else { ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = Math.max(0, 1 + p.t * 2); ctx.fillText('📍', p.x, FY - 6); ctx.globalAlpha = 1; }
+  }
+  const s = e.sweep;
+  if (s) {
+    if (s.warn > 0) { const x = s.dir > 0 ? 40 : W - 40; ctx.fillStyle = `rgba(126,214,223,${0.5 + 0.5 * Math.sin(time * 18)})`; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.dir > 0 ? '⮕' : '⬅', x, FY - 16); }
+    else { ctx.fillStyle = 'rgba(126,214,223,.25)'; ctx.fillRect(s.x - 16, FY - 44, 32, 44); ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('📷', s.x, FY - 14); }
+  }
+  const z = e.nmpz;
+  if (z && (z.warn > 0 || z.on > 0)) { // le viseur du zoom sur le globe, et l'avertissement au-dessus de Naru
+    const R = 30 + (z.on > 0 ? Math.sin(time * 6) * 4 : 14); ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx(e), cy(e), R, 0, 7); ctx.moveTo(cx(e) - R - 8, cy(e)); ctx.lineTo(cx(e) + R + 8, cy(e)); ctx.moveTo(cx(e), cy(e) - R - 8); ctx.lineTo(cx(e), cy(e) + R + 8); ctx.stroke();
+    ctx.font = 'bold 13px "Trebuchet MS"'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#111'; ctx.fillStyle = z.on > 0 ? '#ff4757' : '#ffd93d';
+    const t = z.on > 0 ? `🚫 NE BOUGE PLUS ${z.on.toFixed(1)}` : 'NMPZ…'; ctx.strokeText(t, cx(P), P.y - 34); ctx.fillText(t, cx(P), P.y - 34);
+  }
 }
 // No Naru's Sky : une planète différente à chaque partie (couleurs et gravité)
 function rollPlanet() {

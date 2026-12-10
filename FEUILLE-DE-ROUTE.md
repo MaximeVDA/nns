@@ -123,6 +123,7 @@ Parodies avec noms déformés et dessins faits maison.
 | Palmonde (Palworld) | Capturer des trolls qui se battent pour toi | Le DRH des Pals | Pal-sphère |
 | Stray : la ville des chats | Le **personnage joué en version chat** : passages étroits, « miaou » pour distraire | L'Essaim | Drone B-12 |
 | No Naru's Sky | Planète différente à chaque partie, gravité aléatoire | La Créature procédurale | Multi-outil |
+| GeoNaruGuessr (GeoGuessr), palier 10 | Piétons floutés, bornes-indices ; le chat devine le pays à chaque salle | Le Globe-Trolleur : manches « où sommes-nous ? », Duel, NMPZ | Le Pin à 5 000 points |
 
 ## Nouvelles armes (toutes font de vrais dégâts)
 
