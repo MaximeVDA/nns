@@ -43,6 +43,9 @@ function botStep() {
     else if (ib.sub) goal = ib.sub;
     if (goal) { mv = { x: goal.x - 1, y: goal.y - 24, w: 2, h: 2 }; r = 10; best = ib; bd = dist(goal.x, goal.y - 20, cx(P), cy(P)); }
   }
+  // le Globe-Trolleur : pendant une manche, se placer au-dessus du bon pays (la colonne compte, pas la hauteur)
+  const gb = room.enemies.find(e => e.type === 'globe' && !e.dead);
+  if (gb && gb.quiz) { const z = gb.quiz.zones[gb.quiz.ans]; goal = { x: z.x + z.w / 2, y: Math.max(cy(P) + 20, 80) }; mv = { x: goal.x - 1, y: cy(P) - 1, w: 2, h: 2 }; r = 8; best = gb; bd = Math.abs(goal.x - cx(P)); }
   const dx = cx(mv) - cx(P), dy = cy(mv) - cy(P);
   if (Math.abs(dx) > r) keys[dx > 0 ? 'KeyD' : 'KeyA'] = true;
   if ((dy < -60 || (P.vx === 0 && Math.abs(dx) > r)) && P.onGround) { keys.Space = true; pressed.Space = true; }
@@ -66,6 +69,7 @@ function botStep() {
     if (bodyInSolid(P)) unstick(P);
     botStep.noDmg = 0;
   }
+  if (gb && gb.nmpz && (gb.nmpz.on > 0 || gb.nmpz.warn > 0.3)) { delete keys.KeyA; delete keys.KeyD; delete keys.Space; delete pressed.Space; } // NMPZ : il ne bouge plus, il tire
   mouse.x = cx(best) - camX; mouse.y = cy(best); mouse.down = true;
   const w = WEAPONS[P.weapon];
   if (w.charge && P.charge && P.chargeMax && P.charge >= P.chargeMax) mouse.down = false; // la Patience : relâcher à pleine charge
