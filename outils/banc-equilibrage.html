@@ -28,12 +28,16 @@ damagePlayer = function (n) { // compte les coups sans les appliquer
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
   hitsTaken += n * D().dmg; P.inv = P.invulnTime;
 };
-const RANGE = k => { const w = WEAPONS[k]; return w.melee ? 45 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
+const RANGE = k => { const w = WEAPONS[k]; return w.melee ? 45 : w.whip ? 190 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
 
+// Visée du robot : parfaite par défaut ; AIM.human = true pour viser comme un joueur (déc. 2026 : ~0,2 s de réaction, ~7° d'erreur).
+// Les durées cibles du jeu (troll 2-3 s, mini-boss ~11 s, boss ~33 s en Normal) se mesurent en visée humaine.
+const AIM = { human: false, err: 0.12, lag: 0.2 };
+const gauss = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); };
 function botStep() {
   for (const k in keys) delete keys[k];
   let best = null, bd = 1e9;
-  for (const e of room.enemies) { if (e.dead) continue; const d = dist(cx(e), cy(e), cx(P), cy(P)); if (d < bd) { bd = d; best = e; } }
+  for (const e of room.enemies) { if (e.dead || e.down) continue; const d = dist(cx(e), cy(e), cx(P), cy(P)); if (d < bd) { bd = d; best = e; } }
   if (!best) { mouse.down = false; return; }
   // boss à mécanique (pilotage « parfait ») : allumer les vases du Pharaon, se placer dans le cercle des abonnés de Lolaptite
   let mv = best, r = RANGE(P.weapon), goal = null;
@@ -70,7 +74,13 @@ function botStep() {
     botStep.noDmg = 0;
   }
   if (gb && gb.nmpz && (gb.nmpz.on > 0 || gb.nmpz.warn > 0.3)) { delete keys.KeyA; delete keys.KeyD; delete keys.Space; delete pressed.Space; } // NMPZ : il ne bouge plus, il tire
-  mouse.x = cx(best) - camX; mouse.y = cy(best); mouse.down = true;
+  if (AIM.human) { // visée humaine : la cible vue avec un temps de réaction, plus une erreur d'angle qui change de temps en temps
+    const h = botStep; if (h.aimT !== best) { h.aimT = best; h.hist = []; h.err = gauss() * AIM.err; }
+    h.hist.push({ x: cx(best), y: cy(best) }); while (h.hist.length > Math.max(1, Math.round(AIM.lag / STEP))) h.hist.shift();
+    if (Math.random() < STEP * 1.5) h.err = gauss() * AIM.err;
+    const o = h.hist[0], ang = Math.atan2(o.y - (P.y + 14), o.x - cx(P)) + h.err, d = dist(o.x, o.y, cx(P), P.y + 14);
+    mouse.x = cx(P) + Math.cos(ang) * d - camX; mouse.y = P.y + 14 + Math.sin(ang) * d; mouse.down = true;
+  } else { mouse.x = cx(best) - camX; mouse.y = cy(best); mouse.down = true; }
   const w = WEAPONS[P.weapon];
   if (w.charge && P.charge && P.chargeMax && P.charge >= P.chargeMax) mouse.down = false; // la Patience : relâcher à pleine charge
   if (w.late) { botStep.lt = ((botStep.lt || 0) + STEP) % 2; if (botStep.lt > 1.5) mouse.down = false; } // quart d'heure béarnais : un joueur tire 1,5 s puis lâche la salve (0,5 s)
@@ -217,24 +227,24 @@ async function refineCal({ weapons = Object.keys(WEAPONS), iters = 2, k = 2, tar
 // ---------- ÉTALONNAGE DES BOSS ----------
 // Chaque boss doit tomber, en moyenne, dans le même temps : mêmes armes (déjà étalonnées), build moyen (rare, Nv 3), étages 1 à 3.
 // calibrateBosses() ajuste BOSS_CAL (PV) vers la médiane des boss ; asynchrone, résultat dans BCAL.out.
-const BOSS_DUO = { rex: ['pteroAlpha'] };
+const BOSS_DUO = { rex: ['pteroAlpha'], calendrier: ['braqueuse'] };
 const BCAL = { log: [], done: false, out: null };
 function bossTime(level, { weapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'], floors = [0, 1, 2], rar = 1, xp = 25 } = {}) {
   let t = 0, n = 0;
   for (const f of floors) for (const w of weapons) { t += runBoss({ weapon: w, rar, floor: f, diff: 1, level, seed: 1, xp, maxT: 400 }).t; n++; }
   return t / n;
 }
-async function calibrateBosses({ iters = 3, levels = LEVEL_KEYS } = {}) {
+async function calibrateBosses({ iters = 3, levels = LEVEL_KEYS, target: fixed = null, keep = false } = {}) { // fixed : durée cible en s (sinon la médiane) ; keep : partir de BOSS_CAL actuel
   BCAL.done = false; BCAL.log = [];
   const bossOf = l => LEVELS.find(q => q.key === l).boss;
-  for (const l of levels) { const b = bossOf(l); BOSS_CAL[b] = 1; for (const p of BOSS_DUO[b] || []) BOSS_CAL[p] = 1; }
-  let target = null, T = {};
+  if (!keep) for (const l of levels) { const b = bossOf(l); BOSS_CAL[b] = 1; for (const p of BOSS_DUO[b] || []) BOSS_CAL[p] = 1; }
+  let target = fixed, T = {};
   for (let it = 0; it <= iters; it++) {
     T = {};
     for (const l of levels) { T[l] = bossTime(l); await tick(); BCAL.log.push(`it${it} ${l} ${T[l].toFixed(1)}`); }
     if (!target) { const v = levels.map(l => T[l]).sort((a, b) => a - b); target = v[Math.floor(v.length / 2)]; }
     if (it === iters) break;
-    for (const l of levels) { const b = bossOf(l), c = +clamp(BOSS_CAL[b] * Math.pow(target / T[l], 1.1), 0.3, 3).toFixed(3); BOSS_CAL[b] = c; for (const p of BOSS_DUO[b] || []) BOSS_CAL[p] = c; }
+    for (const l of levels) { const b = bossOf(l), c = +clamp(BOSS_CAL[b] * Math.pow(target / T[l], 1.1), 0.1, 3).toFixed(3); BOSS_CAL[b] = c; for (const p of BOSS_DUO[b] || []) BOSS_CAL[p] = c; }
   }
   BCAL.out = { BOSS_CAL: { ...BOSS_CAL }, target, final: T }; BCAL.done = true; return BCAL.out;
 }
