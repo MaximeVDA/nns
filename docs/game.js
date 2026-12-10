@@ -948,7 +948,7 @@ const POTI_CAGES = [2, 2, 1], HEART_DROP = 0.03, HALF_HEART = 0.75, PRICE_K = 1.
 // ---------- classement en ligne (Cloudflare Worker, dossier worker/ du dépôt) ----------
 // En local (python3 -m http.server), le jeu parle au Worker lancé avec « npx wrangler dev » dans worker/.
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787/scores'
-  : 'https://nns-scores.nns-scores.workers.dev/scores';
+  : 'https://nns-scores.pages.dev/scores'; // même serveur que le Worker, servi par Cloudflare Pages : certains réseaux bloquent *.workers.dev (déc. 2026)
 const boards = {};           // clé de difficulté -> { status: 'loading' | 'ok' | 'off', list: [] }
 let online = null;           // null = inconnu, true/false après le premier appel
 let entry = null;            // saisie du pseudo en fin de partie

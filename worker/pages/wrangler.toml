@@ -1,0 +1,10 @@
+# Copie du Worker sur Cloudflare Pages (adresse nns-scores.pages.dev), pour les réseaux qui bloquent *.workers.dev.
+# Déployer depuis ce dossier : npx wrangler pages deploy
+name = "nns-scores"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nns-scores"
+database_id = "21eba261-6a90-448d-bde6-b44052f6cdda"
