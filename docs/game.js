@@ -2360,22 +2360,24 @@ function drawKey(x, y, s = 1) {
 const RING_BONUS = [ // tier 2 = gros effet, tier 1 = moyen ; un bonus est toujours tiré avec un malus du même tier
   { tier: 2, desc: 'Arme de mariage : ton arme monte d\'une rareté (un passif de plus)', fx: () => { if (!upgradeWeapon()) P.dmg += 0.5; } },
   { tier: 2, desc: '+2 cœurs max', fx: () => { P.maxHp += 4; P.hp += 4; } },
-  { tier: 2, desc: '« Merci mon chaton » : Lou-Marine rejoint l\'équipe et tire à tes côtés (bien plus fort qu\'un potichat)', fx: () => { allies.push({ name: 'Lou Prems', col: '#ff6b9a', x: cx(P), y: cy(P), cd: 1, lou: true, power: 2.5 }); } },
+  // un allié qui tire (les potichats, eux, ne tirent plus) ; quand on joue Lou, c'est Naru, à genoux tout à l'heure, qui rejoint l'équipe
+  { tier: 2, get desc() { return P.char === 'lou' ? '« Merci mon chaton » : Naru se relève et rejoint l\'équipe ; il tire à tes côtés pour le reste de la partie' : '« Merci mon chaton » : Lou-Marine rejoint l\'équipe et tire à tes côtés pour le reste de la partie'; },
+    fx: () => { const n = P.char === 'lou'; allies.push({ name: n ? 'Naru' : 'Lou Prems', col: n ? '#ff8c1a' : '#ff6b9a', x: cx(P), y: cy(P), cd: 1, lou: !n, naru: n, power: 2.5 }); } },
   { tier: 2, desc: 'Un potichat témoin : sa cage apparaît dans la salle (2 Bibiffles s\'il n\'en reste plus)', fx: () => { const cg = makeCage(W / 2 - 60, (ROWS - 1) * TILE - 30); if (cg) room.cages.push(cg); else P.bibites = Math.min(bibMax(), P.bibites + 2); } },
-  { tier: 1, desc: 'Voyage de noces : +1 dash et +1 saut', fx: () => { P.maxDashes++; P.dashes++; P.maxJumps++; } },
+  { tier: 1, get desc() { return P.fly ? 'Voyage de noces : +2 dashs (en vol libre, un saut ne sert plus)' : 'Voyage de noces : +1 dash et +1 saut'; }, fx: () => { const d = P.fly ? 2 : 1; P.maxDashes += d; P.dashes += d; if (!P.fly) P.maxJumps++; } },
   { tier: 1, desc: 'La cagnotte des mariés : +30 Narouuuz', fx: () => { P.coins += 30; } },
   { tier: 1, desc: 'Le cadeau de Bibite : +2 Bibiffles, et tu peux en porter 5', fx: () => { P.bibiteMax = 5; P.bibites = Math.min(5, P.bibites + 2); bibiteIntro(); } },
   { tier: 1, desc: '+2 clés (pour les coffres de la liste de mariage)', fx: () => { P.keys += 2; } },
-  { tier: 1, desc: 'Lou gère l\'agenda : le retard monte 40 % moins vite', fx: () => { P.retardMul *= 0.6; } },
+  { tier: 1, desc: 'Lou gère l\'agenda : le retard monte 40 % moins vite jusqu\'à la fin de l\'étage', fx: () => { P.agendaFloor = floorIdx; } },
 ];
 const RING_MALUS = [
   { tier: 2, desc: '−1 cœur max', ok: () => P.maxHp > 4, fx: () => { P.maxHp -= 2; P.hp = Math.min(P.hp, P.maxHp); } },
   { tier: 2, desc: 'Arme rayée par l\'émotion : ton arme perd une rareté (et un passif)', ok: () => P.rarity > 0 && WEAPONS[P.weapon].fixedRar === undefined, fx: () => { P.rarity--; (P.wpPerks || []).pop(); } },
   // jamais moins d'un saut : sans double saut, ce malus n'est pas tiré
-  { tier: 2, desc: '−1 saut (la robe de mariée est trop longue)', ok: () => P.maxJumps >= 2, fx: () => { P.maxJumps--; } },
+  { tier: 2, desc: '−1 saut (la robe de mariée est trop longue)', ok: () => P.maxJumps >= 2 && P.char !== 'julien', fx: () => { P.maxJumps--; } },
   { tier: 2, desc: 'Les invités débarquent : 2 trolls de plus dans chaque salle de combat, jusqu\'à la fin de l\'étage suivant', fx: () => { P.guestsUntil = floorIdx + 1; } },
   { tier: 1, desc: 'Belle-maman passe dire bonjour : +45 min de retard', fx: () => { retard += 45; } },
-  { tier: 1, desc: 'Zato facture le traiteur : la moitié de tes Narouuuz', fx: () => { P.coins = Math.floor(P.coins / 2); } },
+  { tier: 1, desc: 'Zato facture le traiteur : la moitié de tes Narouuuz', ok: () => P.char !== 'zato', fx: () => { P.coins = Math.floor(P.coins / 2); } },
   { tier: 1, desc: '−1 dash (la traîne de la robe)', ok: () => P.maxDashes >= 2, fx: () => { P.maxDashes--; P.dashes = Math.min(P.dashes, P.maxDashes); } },
   { tier: 1, desc: 'Lune de miel : la prochaine salle de combat se joue dans le noir', fx: () => { P.blackoutNext = true; } },
 ];
@@ -3112,7 +3114,7 @@ function firePatience() {
   bullets.push(b); P.charge = 0; P.fireCd = wp.delay * RAR(P.rarity).delay * P.rate; shake = 2 + 6 * f;
   if (f >= 1 && Math.random() < 0.4) chat(pick(['il a attendu, respect', 'PATIENCE', 'Nindô n°6 respecté']));
 }
-const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1) / (P.zatoCash && P.talent >= 2 ? 1 + Math.min(P.coins, 100) / 400 : 1); // Zato (boss 2) : la richesse accélère // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
+const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1) * (P.soreFloor === floorIdx ? 1.25 : 1) / (P.zatoCash && P.talent >= 2 ? 1 + Math.min(P.coins, 100) / 400 : 1); // Zato (boss 2) : la richesse accélère // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
 function naruDmg() { return P.dmg * zatoDmgK() * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1); } // Naru seul (Bibiffle, piétinement, potichats…)
 function playerDmg() { return naruDmg() * wpPower() * (P.weapon === 'batte' ? 1 + 0.1 * (P.stars || 0) : 1); } // wpPower : niveau, étalonnage et passifs de l'arme
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
@@ -4496,7 +4498,7 @@ const bossFight = () => room.type === 'boss' && room.enemies.some(e => e.boss &&
 function retardRate() {
   if (room.type === 'temps' && !room.timeDone) return 0; // Stand de tir : le retard est figé
   if (room.type === 'shop' || room.type === 'prems' || room.type === 'naroue') return 0; // chez Zato, Lou Prems et à la Naroue : on prend le temps de choisir
-  return P.retardMul * (bossFight() ? 1 : CAPTIVE);
+  return P.retardMul * (P.agendaFloor === floorIdx ? 0.6 : 1) * (bossFight() ? 1 : CAPTIVE);
 }
 function update(dt) {
   time += dt;
@@ -4982,7 +4984,7 @@ const upgradeWeapon = () => { // la Naroue fait monter l'arme d'une rareté : un
 };
 const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
   { label: 'Arme améliorée', col: '#a55eea', good: true, fx: () => { const t = upgradeWeapon(); if (t) { chat('UPGRADE PAR LA ROUE', 'VinsGecko'); return t + '.'; } const o = P.dmg; P.dmg += 0.5; return `Ton arme est déjà au maximum : +0,5 Attaque à la place (${o.toFixed(1)} → ${P.dmg.toFixed(1)}).`; } },
-  { label: '200 pompes', col: '#636e72', good: false, fx: () => { P.freeze = P.pushT = 4; P.vx = 0; chat('ALLEZ LES POMPES', 'Lolaptite'); return 'Malus : Naru fait ses 200 pompes. Personne ne bouge tant que ce n\'est pas fini.'; } },
+  { label: '200 pompes', col: '#636e72', good: false, fx: () => { P.freeze = P.pushT = 4; P.vx = 0; P.soreFloor = floorIdx; chat('ALLEZ LES POMPES', 'Lolaptite'); return 'Malus : Naru fait ses 200 pompes. Bras en compote : cadence de tir −20 % jusqu\'à la fin de l\'étage.'; } }, // bloqué 4 s dans une salle sans troll et au temps figé, ça ne coûtait rien
   { label: '+1 Cœur', col: '#ff8ad8', good: true, fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
   { label: 'Batterie 1 %', col: '#2d3436', good: false, fx: () => { P.hp = Math.max(1, P.hp - 2); chat('il a 1% de vie comme son tel', 'Julien'); return 'Malus : −1 cœur. Le chargeur est resté au Narubar.'; } },
   { label: 'Potichat !', col: '#55efc4', good: true, fx: () => {
@@ -4991,10 +4993,12 @@ const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
       P.bibites = Math.min(bibMax(), P.bibites + 2); bibiteIntro(); return 'Tous les potichats sont déjà libres : 2 Bibiffles de Bibite à la place.'; } },
   { label: 'Spoilers !', col: '#6c5ce7', good: false, fx: () => { room.open = false; for (let k = 0; k < 3; k++) spawnEnemy(room, 'spoileur'); chat('PAS DE SPOIL', 'Zato'); return 'Malus : 3 Spoileurs débarquent.'; } },
   { label: 'Mode tryhard', col: '#ffeaa7', good: true, fx: () => { P.tryhardFloor = floorIdx; chat('il tryhard là', 'Julien'); return 'Cadence de tir ×1,5 jusqu\'à la fin de l\'étage. Naru a mis ses lunettes de compétition.'; } },
-  { label: 'Taxe Zato', col: '#b8860b', good: false, fx: () => { const t = Math.ceil(P.coins / 2); P.coins -= t; chat('je prends ma commission', 'Zato'); return t ? `Malus : Zato prélève ${t} Narouuuz (la moitié).` : 'Malus : Zato voulait la moitié de tes Narouuuz… tu n\'en as pas. Il note ça dans son carnet.'; } },
+  { label: 'Taxe Zato', col: '#b8860b', good: false, fx: () => {
+      if (P.char === 'zato') { retard += 20; chat('il négocie sa propre taxe KEKW', 'Julien'); return 'Malus : Zato refuse de se taxer lui-même et négocie avec la roue pendant 20 min. Retard +20 min.'; } // ses Narouuuz, ce sont ses dégâts
+      const t = Math.ceil(P.coins / 2); P.coins -= t; chat('je prends ma commission', 'Zato'); return t ? `Malus : Zato prélève ${t} Narouuuz (la moitié).` : 'Malus : Zato voulait la moitié de tes Narouuuz… tu n\'en as pas. Il note ça dans son carnet.'; } },
   { label: 'Clé', col: '#f9ca24', good: true, fx: () => { P.keys++; chat('une clé !! trouve le coffre', 'VinsGecko'); return 'Une clé de coffre ! Elle ouvre un coffre de ton choix.'; } },
   { label: 'Connexion pourrie', col: '#4b4b5e', good: false, fx: () => { P.blackoutNext = true; chat('ça freeze là', 'Tonewa2020'); return 'Malus : PC en carton, connexion pourrie. La prochaine salle de combat se joue dans le noir : on ne voit qu\'autour de Naru.'; } },
-  { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { P.hp = P.maxHp; chat('câlin collectif !!', 'Lolaptite'); return 'Câlin collectif : toute ta vie est restaurée.'; } },
+  { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { chat('câlin collectif !!', 'Lolaptite'); if (P.hp >= P.maxHp) { P.shield += 2; return 'Câlin collectif : tu es déjà en pleine forme, alors tu gardes un câlin qui encaissera le prochain coup.'; } P.hp = P.maxHp; return 'Câlin collectif : toute ta vie est restaurée.'; } },
   { label: 'Arme rayée', col: '#a4b0be', good: false, fx: () => { const wp = WEAPONS[P.weapon];
       if (P.rarity > 0 && wp.fixedRar === undefined) { P.rarity--; const lost = (P.wpPerks || []).pop(); chat('elle est rayée KEKW', 'VinsGecko'); return `Malus : ${wp.name} redescend ${RAR(P.rarity).name}` + (lost ? ` et perd ${WEAPON_PERKS[lost].icon} ${WEAPON_PERKS[lost].name}.` : '.'); }
       const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : patch d'équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
@@ -6577,6 +6581,9 @@ function drawFamiliars() {
     if (a.lou) { // Lou Prems, en mini : visage, cheveux châtain-blond, cœur
       ctx.fillStyle = '#a8743f'; ctx.beginPath(); ctx.arc(a.x, a.y - 1, 9, Math.PI, 0); ctx.fill(); ctx.fillRect(a.x - 9, a.y - 1, 4, 10); ctx.fillRect(a.x + 5, a.y - 1, 4, 10);
       ctx.fillStyle = '#f3c9a8'; ctx.beginPath(); ctx.arc(a.x, a.y + 1, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#ff6b9a'; ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♥', a.x, a.y - 11);
+    } else if (a.naru) { // Naru, en mini : cheveux bruns, bandeau bleu
+      ctx.fillStyle = '#3b2a20'; ctx.beginPath(); ctx.arc(a.x, a.y - 1, 8.5, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#f3c9a8'; ctx.beginPath(); ctx.arc(a.x, a.y + 1, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#25408f'; ctx.fillRect(a.x - 7.5, a.y - 4, 15, 3);
     } else drawCatHead(a.x, a.y, talk ? 9 : 7, a.col);
     if (talk) drawBubble(a.x, Math.min(a.y - 12, P.y - 10), a.say, '#ffe0d1', { name: a.name, col: a.col });
   }
@@ -6869,7 +6876,7 @@ function drawBuild() {
   // stats
   col(40, 170 + oy, '📊  STATS (la Naroue)', '#ff7675');
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
-  [`Dégâts : ${(naruDmg() * LVL_MUL[wpLevel(P.wpXp) - 1]).toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Cadence : ${Math.round(100 / rateK())} %${P.tryhardFloor === floorIdx ? ' (mode tryhard)' : ''}`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}  ·  Bibiffles : ${P.bibites}`]
+  [`Dégâts : ${(naruDmg() * LVL_MUL[wpLevel(P.wpXp) - 1]).toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Cadence : ${Math.round(100 / rateK())} %${P.tryhardFloor === floorIdx ? ' (mode tryhard)' : ''}${P.soreFloor === floorIdx ? ' (bras en compote)' : ''}`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}  ·  Bibiffles : ${P.bibites}`]
     .forEach((t, i) => ctx.fillText(t, 50, 194 + oy + i * 19));
   // talent du perso
   const ch = CH(), lv = P.talent || 0;
