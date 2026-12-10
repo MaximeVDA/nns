@@ -194,15 +194,15 @@ const WEAPONS = {
   gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. À 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 3.9, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.25, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Tranche fort mais de près, et ton dash découpe tout.', icon: '🗡️', col: '#e8ecf5', dmg: 1.8, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 75, dashSlash: 3 },
-  bazookat:  { name: 'Le BazooKat', desc: 'N\'existe qu\'en légendaire. Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85, fixedRar: 3 },
+  bazookat:  { name: 'Le BazooKat', desc: 'Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85 },
   bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts, et la salve se répartit entre les trolls.', icon: '⏰', col: '#ff9f43', dmg: 0.78, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
   comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.33, delay: 0.6, speed: 330, size: 11, count: 1, roll: true },
   painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1.2, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
   manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2.09, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
   terminal:  { name: 'Le Terminal sans contact de Zato', desc: 'Loué par Zato, frais de dossier offerts (pas les autres). Chaque tir encaisse 1 Narouuuz et lance une grosse pièce perçante. Plus un sou ? Il tire « à crédit » : un petit ticket d\'ardoise qui pique moins fort. Zato note tout.', icon: '💳', col: '#ffd93d', dmg: 1.11, delay: 0.42, speed: 560, size: 9, count: 1, pay: true, broke: 0.35 },
   micro:     { name: 'Le Micro de karaoké', desc: 'Tiré du clip « Karaoké ». Les ondes traversent les murs et s\'élargissent en avançant : de plus en plus larges, de moins en moins justes.', icon: '🎤', col: '#ff9ff3', dmg: 1.54, delay: 0.65, speed: 300, size: 10, count: 1, grow: true },
-  sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'Toujours épique. À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti. 22 minutes, version slow-mo.', icon: '⏳', col: '#7fd8ff', dmg: 1.95, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true, fixedRar: 2 },
-  yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Toujours épique. Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.75, delay: 0.32, speed: 560, size: 7, count: 1, rich: true, fixedRar: 2 },
+  sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti. 22 minutes, version slow-mo.', icon: '⏳', col: '#7fd8ff', dmg: 1.95, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true },
+  yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.75, delay: 0.32, speed: 560, size: 7, count: 1, rich: true },
   // --- une par niveau de base qui n'en avait pas (10/12/2026) ---
   propulsion: { name: 'Le Canon de propulsion', desc: 'Les abysses de Subnauticaca : il attrape le premier troll touché et le relance sur les autres. Contre un mur, ça fait mal aussi. Les boss sont trop lourds : ils prennent juste le coup.', icon: '🌀', col: '#48dbfb', dmg: 1.4, delay: 0.55, speed: 600, size: 9, count: 1, fling: 560, flingK: 1 },
   bruiteur:   { name: 'Le Bruiteur', desc: 'Station Sébastopoubelle : il se colle (sol, mur ou troll) et bipe. Tous les trolls accourent pour voir, et leurs tirs visent le bruit. 1,8 s plus tard, il explose. Deux à la fois au plus. « Cours Forest ! »', icon: '📟', col: '#ffb142', dmg: 2.2, delay: 0.9, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, noise: true, fuse: 1.8, blast: 95, noiseMax: 2 },
@@ -270,11 +270,26 @@ const RARITY = [
 // chances de tirage (%) selon l'étage : une rare, c'est courant ; une épique, de la chance ; une légendaire, l'exception
 // bonus : les récompenses méritées (coffre, élite, défi, salle du temps) tirent une ligne plus haut
 const RARITY_ODDS = [[60, 33, 6.5, 0.5], [50, 40, 9, 1], [40, 46, 12, 2], [32, 50, 15, 3]];
-const RAR_UP_MAX = 3; // les améliorations (roue, bonus, bague, doublon, talent de Naru) vont jusqu'à légendaire
+const RAR_UP_MAX = 3; // les améliorations (roue, bague, talent de Naru) vont jusqu'à légendaire
+// RARETÉ DE LA PARTIE (10/12/2026) : tirée au départ, c'est la meilleure rareté qu'on TROUVERA pendant la partie
+// (trésor, boutique, coffre, défi, mini-boss, Stand de tir). Sur une partie complète : une rare au moins à coup sûr,
+// une épique au moins ~1 fois sur 2, une légendaire ~1 fois sur 4 (RUN_TOP_ODDS). Les tirages ne la dépassent jamais ;
+// tant qu'elle n'est pas sortie, chaque arme proposée a RUN_TOP_PITY[étage] de chances d'être de cette rareté,
+// et si elle n'est toujours pas sortie au boss de l'étage 2, il la lâche (filet). Elle peut sortir n'importe où.
+// Les améliorations (Naroue, bague, talent de Naru) ne sont pas des trouvailles : elles peuvent la dépasser.
+const RUN_TOP_ODDS = [0.5, 0.25, 0.25], RUN_TOP_PITY = [0.15, 0.3, 0.5]; // rare / épique / légendaire
+let runRar = { top: 1, seen: 0 };
+function rollRunTop() {
+  const u = Math.random();
+  let top = u < RUN_TOP_ODDS[2] ? 3 : u < RUN_TOP_ODDS[2] + RUN_TOP_ODDS[1] ? 2 : 1;
+  if (P && P.unlucky && top > 1 && Math.random() < 1 / 3) top--; // VinsGecko : pas de chance
+  runRar = { top, seen: 0 };
+}
 function rollRarity(bonus = 0) {
+  if (runRar.seen < runRar.top && Math.random() < RUN_TOP_PITY[Math.min(floorIdx, RUN_TOP_PITY.length - 1)]) return runRar.top;
   const odds = RARITY_ODDS[Math.min(floorIdx + bonus, RARITY_ODDS.length - 1)];
   let r = Math.random() * 100;
-  for (let i = 0; i < odds.length; i++) { if (r < odds[i]) return i > 0 && P && P.unlucky && Math.random() < 1 / 3 ? i - 1 : i; r -= odds[i]; } // VinsGecko : pas de chance
+  for (let i = 0; i < odds.length; i++) { if (r < odds[i]) return Math.min(runRar.top, i > 0 && P && P.unlucky && Math.random() < 1 / 3 ? i - 1 : i); r -= odds[i]; } // VinsGecko : pas de chance
   return 0;
 }
 const RAR = i => RARITY[i || 0];
@@ -1224,7 +1239,7 @@ function talentUp() { // à chaque boss vaincu (sauf le dernier), le talent du p
 
 function startGame() {
   if (!charOk(charKey)) charKey = 'naru';
-  P = newPlayer(); P.char = charKey; P.unarmed = true; CH().apply(P); applyMastery(); // l'arme vient du Potichapon (salle de départ) // remet les armes à leurs valeurs d'origine
+  P = newPlayer(); P.char = charKey; P.unarmed = true; CH().apply(P); applyMastery(); rollRunTop(); // l'arme vient du Potichapon (salle de départ) // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
   potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name))); // le potichat du perso joué peut apparaître aussi (sinon sa famille serait désavantagée)
   zatoBeaten = false; propHinted = new Set();
@@ -1599,9 +1614,9 @@ function drawBibite(x, y, s = 1, lit = true, rot = 0) { // la bibiffle : une pel
 // ---------- STAND DE TIR (type 'temps') : une fois par partie. Toutes les cibles, avant la fin du chrono ----------
 // Réussite : la plus grosse récompense du jeu hors boss. Échec : les trolls s'en vont en riant, et le temps rattrape Naru.
 // MINI-BOSS, DÉFI (déc. 2026) : la récompense rembourse TOUJOURS le temps investi.
-// Une autre arme, une rareté au-dessus de la tienne (rare au moins ; épique au plus, sauf coup de chance), AU MÊME NIVEAU
-// que la tienne (elle a déjà servi) : à niveau égal, une rareté de plus est toujours meilleure. Déjà épique ou légendaire ?
-// L'arme ne peut plus monter : un potichat en cage s'ajoute (ou un boost s'il n'en reste plus).
+// Une autre arme, une rareté au-dessus de la tienne (rare au moins ; jamais au-delà de la rareté de la partie, runRar.top),
+// AU MÊME NIVEAU que la tienne (elle a déjà servi) : à niveau égal, une rareté de plus est toujours meilleure. Déjà à la
+// rareté de la partie ? L'arme ne peut plus monter : un potichat en cage s'ajoute (ou un boost s'il n'en reste plus).
 function flatTx(x, lo = 3, avoid = null) { // case de sol plat la plus proche de x (hors tremplins), loin de « avoid »
   const tx = clamp(Math.floor(x / TILE), lo, room.cols - lo - 2);
   const ok = c => c >= lo && c <= room.cols - lo - 2 && room.gh[c - 1] === room.gh[c] && room.gh[c + 1] === room.gh[c] && room.gh[c + 2] === room.gh[c]
@@ -1611,9 +1626,9 @@ function flatTx(x, lo = 3, avoid = null) { // case de sol plat la plus proche de
 }
 function riskPrize(x, lo = 3) {
   const tx = flatTx(x, lo), fy = (ROWS - room.gh[tx]) * TILE;
-  const capped = (WEAPONS[P.weapon].fixedRar ?? P.rarity) >= RAR_UP_MAX;
-  const o = weaponOffer([P.weapon], 1), fixed = WEAPONS[o.k].fixedRar;
-  const rar = fixed !== undefined ? fixed : Math.max(o.rar, Math.min((P.rarity || 0) + 1, RAR_UP_MAX), 1);
+  const capped = (P.rarity || 0) >= runRar.top; // déjà à la rareté de la partie : l'arme ne peut plus monter
+  const o = weaponOffer([P.weapon], 1);
+  const rar = Math.max(o.rar, Math.min((P.rarity || 0) + 1, runRar.top), 1);
   const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.xp = P.wpXp || 0; room.pedestals.push(pd);
   let txt = `une arme ${RAR(rar).name} déjà niveau ${wpLevel(pd.xp)}`;
   if (capped) {
@@ -2225,18 +2240,17 @@ function zatoPrice(pd) {
   const full = Math.max(1, Math.round(pd.base * (1 + ZATO_INFL) ** P.zatoBuys * (P.priceK || 1))); // Naru : +25 %
   pd.price = zatoBeaten ? Math.max(1, Math.round(full / 2)) : full; pd.full = zatoBeaten ? full : undefined;
 }
-function makePedestal(x, floorY, item, price, rar = 0) { return { x, y: floorY - 40, w: 30, h: 40, item, price, rar, perks: rollPerks(item, rar), taken: false, bob: Math.random() * 6 }; }
+function makePedestal(x, floorY, item, price, rar = 0) {
+  if (WEAPONS[item] && rar > runRar.seen) runRar.seen = rar; // rareté de la partie : une arme posée = une arme rencontrée
+  return { x, y: floorY - 40, w: 30, h: 40, item, price, rar, perks: rollPerks(item, rar), taken: false, bob: Math.random() * 6 }; }
 
-// Une arme proposée (trésor, boutique). Retomber sur l'arme qu'on porte = la même, une rareté au-dessus.
-// Le shuriken n'est jamais proposé, ni ton arme si elle est déjà épique (les améliorations s'arrêtent là).
+// Une arme proposée (trésor, boutique, coffre). Retomber sur l'arme qu'on porte = la même, une rareté au-dessus
+// (jamais au-delà de la rareté de la partie). Toutes les armes existent dans toutes les raretés.
 function weaponOffer(exclude = [], bonus = 0) {
-  const pool = Object.keys(WEAPONS).filter(w => unlocked('weapon', w) && !exclude.includes(w) && !(w === P.weapon && (P.rarity >= RAR_UP_MAX || WEAPONS[w].fixedRar !== undefined)));
-  if (pool.includes(P.weapon)) pool.push(P.weapon); // ton arme compte double : environ 1 chance sur 10 de la retrouver (une rareté de plus, jusqu'à épique)
+  const pool = Object.keys(WEAPONS).filter(w => unlocked('weapon', w) && !exclude.includes(w) && !(w === P.weapon && P.rarity >= Math.min(RAR_UP_MAX, runRar.top)));
+  if (pool.includes(P.weapon)) pool.push(P.weapon); // ton arme compte double : environ 1 chance sur 25 de la retrouver, une rareté de plus
   const rar = rollRarity(bonus);
-  let k = pick(pool);
-  // les armes à rareté fixe (BazooKat légendaire, armes toujours épiques) ne sortent que si le tirage atteint leur rareté
-  if (WEAPONS[k].fixedRar !== undefined && rar < WEAPONS[k].fixedRar) k = pick(pool.filter(w => WEAPONS[w].fixedRar === undefined)) || k;
-  if (WEAPONS[k].fixedRar !== undefined) return { k, rar: WEAPONS[k].fixedRar, up: false };
+  const k = pick(pool);
   if (k === P.weapon) return { k, rar: P.rarity + 1, up: true };
   return { k, rar, up: false };
 }
@@ -2384,7 +2398,7 @@ const RING_BONUS = [ // tier 2 = gros effet, tier 1 = moyen ; un bonus est toujo
 ];
 const RING_MALUS = [
   { tier: 2, desc: '−1 cœur max', ok: () => P.maxHp > 4, fx: () => { P.maxHp -= 2; P.hp = Math.min(P.hp, P.maxHp); } },
-  { tier: 2, desc: 'Arme rayée par l\'émotion : ton arme perd une rareté (et un passif)', ok: () => P.rarity > 0 && WEAPONS[P.weapon].fixedRar === undefined, fx: () => { P.rarity--; (P.wpPerks || []).pop(); } },
+  { tier: 2, desc: 'Arme rayée par l\'émotion : ton arme perd une rareté (et un passif)', ok: () => P.rarity > 0, fx: () => { P.rarity--; (P.wpPerks || []).pop(); } },
   // jamais moins d'un saut : sans double saut, ce malus n'est pas tiré
   { tier: 2, desc: '−1 saut (la robe de mariée est trop longue)', ok: () => P.maxJumps >= 2 && P.char !== 'julien', fx: () => { P.maxJumps--; } },
   { tier: 2, desc: 'Les invités débarquent : 2 trolls de plus dans chaque salle de combat, jusqu\'à la fin de l\'étage suivant', fx: () => { P.guestsUntil = floorIdx + 1; } },
@@ -3801,6 +3815,10 @@ function killEnemy(e) {
     if (floorIdx < levels.length - 1) talentUp();
     const comp = ['kyubi', 'biscuit'][floorIdx];
     if (comp && !P.companions.includes(comp)) room.pedestals.push(makePedestal(W / 2 - 15, (ROWS - 1) * TILE, comp, 0));
+    if (floorIdx === 1 && runRar.seen < runRar.top) { // filet : la rareté de la partie n'est pas encore sortie, le boss la lâche
+      const o = weaponOffer([P.weapon]); room.pedestals.push(makePedestal(W / 2 + 90, (ROWS - 1) * TILE, o.k, 0, runRar.top));
+      chat(pick(['il a lâché une arme !', 'le boss drop du stuff', 'ça brille là']));
+    }
     room.pickups.push({ kind: 'heart', x: W / 2 - 60, y: 300, vx: 0, vy: 0, w: 14, h: 12, t: 0 });
     room.ball = null; room.hazards = []; ebullets = []; room.blackout = 0;
     room.enemies.forEach(o => { if (o !== e) o.dead = true; });
@@ -5023,7 +5041,7 @@ function takePedestal(pd) {
 // autant de cases positives que négatives (sauf avec cocoline99, qui triche) ; bonus et malus alternent
 const upgradeWeapon = () => { // la Naroue fait monter l'arme d'une rareté : un passif de plus
   const wp = WEAPONS[P.weapon];
-  if (P.rarity >= RAR_UP_MAX || wp.fixedRar !== undefined) return null;
+  if (P.rarity >= RAR_UP_MAX) return null;
   P.rarity++;
   const extra = rollPerks(P.weapon, 3).filter(q => !(P.wpPerks || []).includes(q))[0];
   if (extra) (P.wpPerks = P.wpPerks || []).push(extra);
@@ -5047,7 +5065,7 @@ const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
   { label: 'Connexion pourrie', col: '#4b4b5e', good: false, fx: () => { P.blackoutNext = true; chat('ça freeze là', 'Tonewa2020'); return 'Malus : PC en carton, connexion pourrie. La prochaine salle de combat se joue dans le noir : on ne voit qu\'autour de Naru.'; } },
   { label: 'Soin complet', col: '#55efc4', good: true, fx: () => { chat('câlin collectif !!', 'Lolaptite'); if (P.hp >= P.maxHp) { P.shield += 2; return 'Câlin collectif : tu es déjà en pleine forme, alors tu gardes un câlin qui encaissera le prochain coup.'; } P.hp = P.maxHp; return 'Câlin collectif : toute ta vie est restaurée.'; } },
   { label: 'Arme rayée', col: '#a4b0be', good: false, fx: () => { const wp = WEAPONS[P.weapon];
-      if (P.rarity > 0 && wp.fixedRar === undefined) { P.rarity--; const lost = (P.wpPerks || []).pop(); chat('elle est rayée KEKW', 'VinsGecko'); return `Malus : ${wp.name} redescend ${RAR(P.rarity).name}` + (lost ? ` et perd ${WEAPON_PERKS[lost].icon} ${WEAPON_PERKS[lost].name}.` : '.'); }
+      if (P.rarity > 0) { P.rarity--; const lost = (P.wpPerks || []).pop(); chat('elle est rayée KEKW', 'VinsGecko'); return `Malus : ${wp.name} redescend ${RAR(P.rarity).name}` + (lost ? ` et perd ${WEAPON_PERKS[lost].icon} ${WEAPON_PERKS[lost].name}.` : '.'); }
       const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : patch d'équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
   { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.rate /= 1.09; P.skin = 'narudjette'; P.invulnTime += 0.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, cadence +9 %, invincibilité prolongée.'; } },
   { label: '+30 min', col: '#d63031', good: false, fx: () => { retard += 30; chat('il arrive quand ?'); return 'Malus : quart d\'heure béarnais ×2. Retard +30 min.'; } },
@@ -9068,7 +9086,7 @@ function drawPtero(e) {
 // Chaque partie commence sans arme : dans la salle de départ, une machine à capsules en forme de tête de potichat
 // tourne toute seule et crache une arme au hasard parmi celles débloquées (commune, niveau 1), qui file droit dans
 // les mains du perso.
-const startPool = () => Object.keys(WEAPONS).filter(w => unlocked('weapon', w) && WEAPONS[w].fixedRar === undefined);
+const startPool = () => Object.keys(WEAPONS).filter(w => unlocked('weapon', w));
 const GACHA_SPIN = 3.4, GACHA_FLY = 0.7; // ~4 s : le perso attend devant la machine (bloqué), deux punchlines tombent
 // ce que raconte le Potichapon pendant qu'il tourne (deux au hasard par partie)
 const GACHA_LINES = [

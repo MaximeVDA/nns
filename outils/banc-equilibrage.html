@@ -147,7 +147,7 @@ function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs
   for (const weapon of weapons) for (const rar of rars) for (const floor of floors) for (const diff of diffs) {
     let t = 0, h = 0, f = 0, n = 0, fail = 0;
     for (const level of lv) for (let s = 1; s <= reps; s++) {
-      const r = runRoom({ weapon, rar: WEAPONS[weapon].fixedRar !== undefined ? Math.max(rar, WEAPONS[weapon].fixedRar) : rar, floor, diff, level, seed: s + level.length * 31, perks, xp, char });
+      const r = runRoom({ weapon, rar, floor, diff, level, seed: s + level.length * 31, perks, xp, char });
       t += r.t; h += r.hits; f += r.foes; n++; if (!r.done) fail++;
     }
     out.push({ weapon, rar, floor, diff, time: +(t / n).toFixed(1), hits: +(h / n).toFixed(1), foes: +(f / n).toFixed(1), fail });
