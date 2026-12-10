@@ -89,6 +89,12 @@ cd pages && npx wrangler pages deploy # la copie sur nns-scores.pages.dev, celle
 ```
 Tant que ce n'est pas fait, le jeu continue de marcher normalement : le serveur ignore simplement les statistiques.
 
+**Détail des parties** (ajouté le 10/12/2026, colonne `detail` en JSON) : cœurs perdus par source (victoires comprises), chaque combat de boss et de mini-boss (durée, cœurs à l'entrée et à la fin, gagné ou non), chaque étage (niveau, durée, cœurs perdus et soignés, salles, kills, retard), armes tenues, power-ups de talent pris ou vendus, achats chez Zato, potichats par famille. La page stats.html les affiche dans « Détail des parties », filtrables par difficulté. Une seule commande, depuis `worker/`, avant de redéployer :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "ALTER TABLE runs ADD COLUMN detail TEXT"
+```
+Sans elle, le serveur enregistre quand même les parties, sans le détail.
+
 Requêtes utiles :
 ```bash
 npx wrangler d1 execute nns-scores --remote --command "SELECT difficulty, outcome, COUNT(*) FROM runs GROUP BY difficulty, outcome"

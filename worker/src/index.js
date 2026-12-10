@@ -68,7 +68,7 @@ async function total(db) {
 }
 
 const LEVEL_RE = /^[a-z0-9_]{1,24}$/i;
-const NAME_RE = /^[\p{L}\p{N} '’\-.!,:«»()]{1,48}$/u;
+const NAME_RE = /^[\p{L}\p{N} '’\-—–.!?,:«»()&+/]{1,48}$/u; // noms de boss : « JULIEN — 1v1 ROCKET LEAGUE »…
 const str = (v, re) => (typeof v === 'string' && re.test(v) ? v : null);
 
 // Une ligne par partie, pour les statistiques. Rien de bloquant : si ça échoue, l'objectif commun passe quand même.
@@ -81,13 +81,18 @@ async function saveRun(req, env, db, input, rescued, time) {
   const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} '’\-.!]{1,32}$/u.test(n))
     ? JSON.stringify(input.potis) : null;
   const num = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
-  await db.prepare(`INSERT INTO runs (date, difficulty, outcome, time, retard, rescued, potis, char, weapon, rar, lvl, floor, level, room, killer, killer_kind, max_hp, talent, who, pid)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+  // détail de la partie (déc. 2026) : dégâts par source, étages, combats de boss, armes, achats… gardé tel quel en JSON
+  let detail = null;
+  if (input.detail && typeof input.detail === 'object' && !Array.isArray(input.detail)) { const d = JSON.stringify(input.detail); if (d.length <= 12000) detail = d; }
+  const cols = 'date, difficulty, outcome, time, retard, rescued, potis, char, weapon, rar, lvl, floor, level, room, killer, killer_kind, max_hp, talent, who, pid';
+  const ins = (withDetail) => db.prepare(`INSERT INTO runs (${cols}${withDetail ? ', detail' : ''})
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${withDetail ? ', ?' : ''})`).bind(
     new Date().toISOString(), input.difficulty, outcome, time, int(input.retard, 0, 100000), rescued, potis,
     CHARS.includes(String(input.char ?? '')) ? String(input.char) : null, str(input.weapon, /^[a-z0-9_]{1,24}$/i),
     int(input.rar, 0, 3), int(input.lvl, 0, 9), int(input.floor, 1, 9), str(input.level, LEVEL_RE), str(input.room, LEVEL_RE),
     outcome === 'dead' ? str(input.killer, NAME_RE) : null, outcome === 'dead' ? str(input.killerKind, /^(boss|mini|troll|chute|autre)$/) : null,
-    num(input.maxHp, 0, 99), int(input.talent, 0, 9), who, pid).run();
+    num(input.maxHp, 0, 99), int(input.talent, 0, 9), who, pid, ...(withDetail ? [detail] : [])).run();
+  try { await ins(true); } catch (e) { await ins(false); } // colonne detail pas encore créée : on garde au moins l'essentiel
 }
 
 async function community(req, db, url, env) {
@@ -118,7 +123,8 @@ async function stats(req, db, url) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   const all = async (sql, ...b) => (await db.prepare(sql).bind(since, ...b).all()).results;
   const player = "COALESCE(who, pid, 'anonyme')";
-  const [byDiff, byFloor, killers, byChar, potis, byRescued] = await Promise.all([
+  const opt = async (sql) => { try { return await all(sql); } catch (e) { return []; } }; // requêtes sur la colonne detail : vides si elle n'existe pas encore
+  const [byDiff, byFloor, killers, byChar, potis, byRescued, byWeapon, byTalent, dmgSrc, bossFights, levels, held, talents, buys, fams, byLevel] = await Promise.all([
     all(`SELECT difficulty, COUNT(*) AS runs, SUM(outcome = 'win') AS wins, SUM(outcome = 'dead') AS deaths, SUM(outcome = 'quit') AS quits,
          COUNT(DISTINCT ${player}) AS players, ROUND(AVG(rescued), 1) AS rescued, ROUND(AVG(CASE WHEN outcome = 'win' THEN time END)) AS winTime
          FROM runs WHERE date >= ? GROUP BY difficulty`),
@@ -130,8 +136,34 @@ async function stats(req, db, url) {
     all(`SELECT j.value AS name, COUNT(*) AS runs, SUM(outcome = 'win') AS wins FROM runs, json_each(runs.potis) AS j
          WHERE date >= ? AND outcome != 'quit' AND potis IS NOT NULL GROUP BY j.value ORDER BY runs DESC`),
     all(`SELECT outcome, ROUND(AVG(rescued), 1) AS rescued, COUNT(*) AS runs FROM runs WHERE date >= ? GROUP BY outcome`),
+    // arme tenue à la fin, et niveau du talent, face au taux de victoire
+    all(`SELECT difficulty, weapon, COUNT(*) AS runs, SUM(outcome = 'win') AS wins, ROUND(AVG(rar), 1) AS rar FROM runs WHERE date >= ? AND outcome != 'quit' AND weapon IS NOT NULL GROUP BY difficulty, weapon`),
+    all(`SELECT difficulty, talent, COUNT(*) AS runs, SUM(outcome = 'win') AS wins FROM runs WHERE date >= ? AND outcome != 'quit' GROUP BY difficulty, talent`),
+    // ce qui fait perdre des cœurs, victoires comprises (demi-cœurs)
+    opt(`SELECT difficulty, j.key AS name, SUM(j.value) AS dmg, COUNT(*) AS runs FROM runs, json_each(runs.detail, '$.dmg') AS j
+         WHERE date >= ? AND detail IS NOT NULL GROUP BY difficulty, j.key ORDER BY dmg DESC LIMIT 120`),
+    // combats de boss et de mini-boss : durée, cœurs perdus, issue
+    opt(`SELECT difficulty, json_extract(j.value, '$.n') AS name, json_extract(j.value, '$.k') AS kind, COUNT(*) AS fights, SUM(json_extract(j.value, '$.won')) AS won,
+         ROUND(AVG(CASE WHEN json_extract(j.value, '$.won') = 1 THEN json_extract(j.value, '$.t') END)) AS t, ROUND(AVG(json_extract(j.value, '$.dmg')) / 2.0, 1) AS dmg,
+         ROUND(AVG(json_extract(j.value, '$.hp0')), 1) AS hp0, ROUND(AVG(CASE WHEN json_extract(j.value, '$.won') = 1 THEN json_extract(j.value, '$.hp1') END), 1) AS hp1
+         FROM runs, json_each(runs.detail, '$.bf') AS j WHERE date >= ? AND detail IS NOT NULL GROUP BY difficulty, name ORDER BY fights DESC`),
+    // niveaux traversés : temps, cœurs perdus et soignés, salles visitées
+    opt(`SELECT difficulty, json_extract(j.value, '$.lv') AS lv, COUNT(*) AS passes, ROUND(AVG(json_extract(j.value, '$.t'))) AS t, ROUND(AVG(json_extract(j.value, '$.dmg')) / 2.0, 1) AS dmg,
+         ROUND(AVG(json_extract(j.value, '$.heal')) / 2.0, 1) AS heal, ROUND(AVG(json_extract(j.value, '$.rooms')), 1) AS rooms, ROUND(AVG(json_extract(j.value, '$.retard'))) AS retard
+         FROM runs, json_each(runs.detail, '$.fl') AS j WHERE date >= ? AND detail IS NOT NULL GROUP BY difficulty, lv`),
+    // armes tenues à un moment de la partie (une fois par partie)
+    opt(`SELECT difficulty, w AS weapon, COUNT(*) AS runs, SUM(outcome = 'win') AS wins FROM (SELECT DISTINCT runs.id, difficulty, outcome, json_extract(j.value, '$[0]') AS w
+         FROM runs, json_each(runs.detail, '$.wp') AS j WHERE date >= ? AND detail IS NOT NULL AND outcome != 'quit') GROUP BY difficulty, w`),
+    opt(`SELECT difficulty, substr(j.value, 1, 1) AS act, substr(j.value, 2) AS floor, COUNT(*) AS n FROM runs, json_each(runs.detail, '$.tal') AS j
+         WHERE date >= ? AND detail IS NOT NULL GROUP BY difficulty, act, floor`),
+    opt(`SELECT j.value AS item, COUNT(*) AS n, SUM(outcome = 'win') AS wins FROM runs, json_each(runs.detail, '$.buy') AS j
+         WHERE date >= ? AND detail IS NOT NULL AND outcome != 'quit' GROUP BY j.value ORDER BY n DESC LIMIT 40`),
+    opt(`SELECT j.key AS fam, MIN(j.value, 3) AS lvl, COUNT(*) AS runs, SUM(outcome = 'win') AS wins FROM runs, json_each(runs.detail, '$.fam') AS j
+         WHERE date >= ? AND detail IS NOT NULL AND outcome != 'quit' GROUP BY j.key, lvl`),
+    // morts et abandons par niveau (colonne level)
+    all(`SELECT difficulty, level AS lv, SUM(outcome = 'dead') AS deaths, SUM(outcome = 'quit') AS quits FROM runs WHERE date >= ? AND outcome != 'win' AND level IS NOT NULL GROUP BY difficulty, level`),
   ]);
-  return json(req, { days, since, byDiff, byFloor, killers, byChar, potis, byRescued });
+  return json(req, { days, since, byDiff, byFloor, killers, byChar, potis, byRescued, byWeapon, byTalent, dmgSrc, bossFights, levels, held, talents, buys, fams, byLevel });
 }
 
 export default {

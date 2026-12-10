@@ -113,6 +113,100 @@ function potiTable(s) {
     <p class="mute">Toutes difficultés confondues, parties terminées. Un potichat « gagnant » n'est pas forcément trop fort : on en sauve plus quand on va loin.</p></div>`;
 }
 
+// ---- détail des parties (déc. 2026) ----
+const DIFF_TABS = () => DIFFS.map(([k, n]) => `<button class="${k === diffSel ? 'on' : ''}" data-diff="${k}">${n}</button>`).join('') + `<button class="${diffSel === 'all' ? 'on' : ''}" data-diff="all">Toutes</button>`;
+let diffSel = 'all', last = null;
+const inDiff = x => diffSel === 'all' || x.difficulty === diffSel;
+function merge(rows, key, sums) { // regroupe les lignes des difficultés choisies
+  const m = new Map();
+  for (const r of rows.filter(inDiff)) { const k = typeof key === 'function' ? key(r) : r[key]; const o = m.get(k) || { ...r, _w: 0 }; if (m.has(k)) for (const f of sums) o[f] = (o[f] || 0) + (r[f] || 0); m.set(k, o); }
+  return [...m.values()];
+}
+function wavg(rows, key, field, weight) { // moyenne pondérée d'une colonne déjà moyennée par difficulté
+  const m = new Map();
+  for (const r of rows.filter(inDiff)) { if (r[field] == null) continue; const k = r[key], o = m.get(k) || [0, 0]; o[0] += r[field] * r[weight]; o[1] += r[weight]; m.set(k, o); }
+  return k => { const o = m.get(k); return o && o[1] ? o[0] / o[1] : null; };
+}
+const winCell = (w, n) => n ? `${pct(w / n)}${n < 20 ? ' <span class="mute">(peu)</span>' : ''}` : '—';
+const fmt1 = x => x == null ? '—' : String(Math.round(x * 10) / 10).replace('.', ',');
+const mmss = t => t == null ? '—' : `${Math.floor(t / 60)} min ${String(Math.round(t % 60)).padStart(2, '0')}`;
+const card = (inner, note) => `<div class="card scroll">${inner}${note ? `<p class="mute">${note}</p>` : ''}</div>`;
+const none = '<p class="mute">Pas encore de données (les parties jouées avec la nouvelle version du jeu apparaîtront ici).</p>';
+
+function bossTable(s) {
+  const rows = merge(s.bossFights, 'name', ['fights', 'won']);
+  if (!rows.length) return none;
+  const t = wavg(s.bossFights, 'name', 't', 'won'), d = wavg(s.bossFights, 'name', 'dmg', 'fights'), h0 = wavg(s.bossFights, 'name', 'hp0', 'fights'), h1 = wavg(s.bossFights, 'name', 'hp1', 'won');
+  rows.sort((a, b) => (a.won / a.fights) - (b.won / b.fights));
+  return card(`<table><tr><th>Boss / mini-boss</th><th>Type</th><th class="n">Combats</th><th class="n">Gagnés</th><th class="n">Durée (gagné)</th><th class="n">♥ perdus</th><th class="n">♥ à l'entrée → à la fin</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="mute">${KINDS[r.kind] || esc(r.kind)}</td><td class="n">${r.fights}</td><td class="n">${winCell(r.won, r.fights)}</td><td class="n">${mmss(t(r.name))}</td><td class="n">${fmt1(d(r.name))}</td><td class="n">${fmt1(h0(r.name))} → ${fmt1(h1(r.name))}</td></tr>`).join('')}</table>`,
+    'Du plus meurtrier au plus facile. Durées cibles : mini-boss ~11 s, boss ~3× plus. ♥ perdus = moyenne par combat (y compris ceux perdus).');
+}
+function dmgTable(s) {
+  const rows = merge(s.dmgSrc, 'name', ['dmg', 'runs']).sort((a, b) => b.dmg - a.dmg);
+  if (!rows.length) return none;
+  const tot = rows.reduce((a, r) => a + r.dmg, 0);
+  return card(`<table><tr><th>Source</th><th class="n">♥ perdus en tout</th><th class="n">Part</th><th class="n">Parties touchées</th><th class="n">♥ par partie touchée</th></tr>
+    ${rows.slice(0, 25).map(r => `<tr><td>${esc(r.name)}</td><td class="n">${fmt1(r.dmg / 2)}</td><td class="n">${pct(r.dmg / tot)}</td><td class="n">${r.runs}</td><td class="n">${fmt1(r.dmg / 2 / r.runs)}</td></tr>`).join('')}</table>`,
+    'Tous les cœurs perdus, victoires comprises : ce qui fait mal sans forcément tuer. Les câlins qui encaissent ne comptent pas.');
+}
+function levelTable(s) {
+  const rows = merge(s.levels, 'lv', ['passes']);
+  if (!rows.length) return none;
+  const f = k => wavg(s.levels, 'lv', k, 'passes'), t = f('t'), d = f('dmg'), h = f('heal'), ro = f('rooms'), re = f('retard');
+  const dead = merge(s.byLevel, 'lv', ['deaths', 'quits']), D = k => dead.find(x => x.lv === k) || { deaths: 0, quits: 0 };
+  rows.sort((a, b) => D(b.lv).deaths / b.passes - D(a.lv).deaths / a.passes);
+  return card(`<table><tr><th>Niveau</th><th class="n">Passages</th><th class="n">Morts</th><th class="n">Abandons</th><th class="n">Durée</th><th class="n">♥ perdus</th><th class="n">♥ soignés</th><th class="n">Salles</th><th class="n">Retard pris</th></tr>
+    ${rows.map(r => { const x = D(r.lv); return `<tr><td>${esc(r.lv)}</td><td class="n">${r.passes}</td><td class="n">${x.deaths} <span class="mute">(${pct(x.deaths / r.passes)})</span></td><td class="n">${x.quits}</td><td class="n">${mmss(t(r.lv))}</td><td class="n">${fmt1(d(r.lv))}</td><td class="n">${fmt1(h(r.lv))}</td><td class="n">${fmt1(ro(r.lv))}</td><td class="n">${re(r.lv) == null ? '—' : Math.round(re(r.lv)) + ' min'}</td></tr>`; }).join('')}</table>`,
+    'Moyennes par passage dans le niveau. Trié du niveau le plus meurtrier au moins meurtrier.');
+}
+function weaponTable(s) {
+  const fin = merge(s.byWeapon, 'weapon', ['runs', 'wins']), held = merge(s.held, 'weapon', ['runs', 'wins']);
+  const keys = [...new Set([...fin.map(r => r.weapon), ...held.map(r => r.weapon)])];
+  if (!keys.length) return none;
+  const F = k => fin.find(r => r.weapon === k) || { runs: 0, wins: 0 }, H = k => held.find(r => r.weapon === k) || { runs: 0, wins: 0 };
+  keys.sort((a, b) => (H(b).runs || F(b).runs) - (H(a).runs || F(a).runs));
+  return card(`<table><tr><th>Arme</th><th class="n">Tenue en cours de partie</th><th class="n">Victoires</th><th class="n">Gardée jusqu'au bout</th><th class="n">Victoires</th></tr>
+    ${keys.map(k => `<tr><td>${esc(k)}</td><td class="n">${H(k).runs}</td><td class="n">${winCell(H(k).wins, H(k).runs)}</td><td class="n">${F(k).runs}</td><td class="n">${winCell(F(k).wins, F(k).runs)}</td></tr>`).join('')}</table>`,
+    'Une arme qu\'on prend souvent mais qu\'on lâche vite est sans doute faible ; une arme gardée jusqu\'au bout avec beaucoup de victoires est peut-être trop forte.');
+}
+function talentTable(s) {
+  const rows = merge(s.byTalent, 'talent', ['runs', 'wins']).sort((a, b) => a.talent - b.talent);
+  const tal = merge(s.talents, r => r.act + r.floor, ['n']);
+  const T = (a, f) => (tal.find(r => r.act === a && +r.floor === f) || { n: 0 }).n;
+  if (!rows.length) return none;
+  return card(`<table><tr><th>Power-ups de talent pris</th><th class="n">Parties</th><th class="n">Victoires</th></tr>
+    ${rows.map(r => `<tr><td>${r.talent || 0}</td><td class="n">${r.runs}</td><td class="n">${winCell(r.wins, r.runs)}</td></tr>`).join('')}</table>
+    <table style="margin-top:10px"><tr><th>Power-up du boss</th><th class="n">Pris</th><th class="n">Vendu sur Vinted</th></tr>
+    ${[1, 2].map(f => `<tr><td>Étage ${f}</td><td class="n">${T('p', f)}</td><td class="n">${T('v', f)}</td></tr>`).join('')}</table>`);
+}
+function famTable(s) {
+  if (!s.fams.length) return none;
+  const N = { mob: '💨 Mobilité', chaos: '🔥 Chaos', team: '🐱 Équipe', chat: '📢 Chat', calin: '💗 Câlin', biz: '💰 Business' };
+  const fams = [...new Set(s.fams.map(r => r.fam))];
+  const cell = (f, l) => { const r = s.fams.find(x => x.fam === f && x.lvl === l); return `<td class="n">${r ? winCell(r.wins, r.runs) + ` <span class="mute">(${r.runs})</span>` : '—'}</td>`; };
+  return card(`<table><tr><th>Famille (potichats sauvés)</th><th class="n">1</th><th class="n">2</th><th class="n">3 et +</th></tr>
+    ${fams.map(f => `<tr><td>${N[f] || esc(f)}</td>${[1, 2, 3].map(l => cell(f, l)).join('')}</tr>`).join('')}</table>`, 'Victoires selon le nombre de potichats de la famille en fin de partie, toutes difficultés.');
+}
+function buyTable(s) {
+  if (!s.buys.length) return none;
+  return card(`<table><tr><th>Acheté chez Zato</th><th class="n">Achats</th><th class="n">Victoires</th></tr>
+    ${s.buys.map(r => `<tr><td>${esc(r.item)}</td><td class="n">${r.n}</td><td class="n">${winCell(r.wins, r.n)}</td></tr>`).join('')}</table>`, 'Toutes difficultés.');
+}
+function drawDetail() {
+  const s = last; if (!s) return;
+  document.getElementById('dtabs').innerHTML = DIFF_TABS();
+  document.querySelectorAll('#dtabs button').forEach(b => b.onclick = () => { diffSel = b.dataset.diff; drawDetail(); });
+  document.getElementById('detail').innerHTML = `
+    <h2>Boss et mini-boss</h2>${bossTable(s)}
+    <h2>Ce qui fait perdre des cœurs</h2>${dmgTable(s)}
+    <h2>Niveaux</h2>${levelTable(s)}
+    <h2>Armes</h2>${weaponTable(s)}
+    <h2>Talent</h2>${talentTable(s)}
+    <h2>Familles</h2>${famTable(s)}
+    <h2>Boutique de Zato</h2>${buyTable(s)}`;
+}
+
 async function load() {
   drawDays();
   const st = document.getElementById('status'); st.textContent = 'Chargement…';
@@ -127,7 +221,9 @@ async function load() {
       <h2>Où Naru meurt</h2>${floorTable(s)}
       <h2>Ce qui tue Naru</h2>${killerTable(s)}
       <h2>Par perso</h2>${charTable(s)}
-      <h2>Potichats sauvés</h2>${potiTable(s)}`;
+      <h2>Potichats sauvés</h2>${potiTable(s)}
+      <h2 style="margin-top:40px">Détail des parties</h2><div class="bar" id="dtabs"></div><div id="detail"></div>`;
+    last = s; drawDetail();
   } catch (e) {
     st.textContent = 'Statistiques indisponibles (' + e.message + '). Le serveur a-t-il été redéployé avec la table runs ?';
   }

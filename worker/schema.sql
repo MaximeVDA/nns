@@ -60,7 +60,9 @@ CREATE TABLE IF NOT EXISTS runs (
   max_hp      REAL,            -- cœurs max à la fin
   talent      INTEGER,         -- power-ups de talent pris
   who         TEXT,            -- joueur : IP hachée (comme le classement)
-  pid         TEXT             -- joueur : jeton du navigateur
+  pid         TEXT,            -- joueur : jeton du navigateur
+  detail      TEXT             -- JSON : dégâts par source, étages, combats de boss, armes, achats… (ajouté le 10/12/2026 :
+                               --   ALTER TABLE runs ADD COLUMN detail TEXT)
 );
 CREATE INDEX IF NOT EXISTS runs_date ON runs (date);
 CREATE INDEX IF NOT EXISTS runs_diff ON runs (difficulty, date);

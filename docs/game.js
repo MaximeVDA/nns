@@ -1110,12 +1110,35 @@ const commPts = () => Math.round(Math.min(rescued, 12) * D().commK); // ce que l
 const commTag = d => `🐱 ×${String(d.commK).replace('.', ',')} pour l'objectif commun`;
 // Statistiques des parties (déc. 2026) : chaque partie, gagnée, perdue ou abandonnée, est enregistrée sur le serveur
 // (difficulté, étage, ce qui a tué Naru, build complet…) pour régler la difficulté. Voir stats.html.
+// Détail de la partie (déc. 2026) : tout ce qui sert à équilibrer, en plus des colonnes de base. Envoyé dans « detail ».
+// dmg : demi-cœurs perdus par source · fl : par étage (niveau, durée, dégâts, soins, salles, kills) · bf : combats de boss et mini-boss
+// wp : armes tenues · buy : achats chez Zato · tal : power-ups de talent pris (p) ou vendus (v) · fam : potichats par famille
+let RS = null;
+const newRS = () => ({ dmg: {}, fl: [], bf: [], cur: null, wp: [], buy: [], tal: [], heal: 0, hp: null });
+function rsFloor() { // étage en cours (créé à l'entrée de l'étage)
+  if (!RS) return null;
+  let f = RS.fl[RS.fl.length - 1];
+  if (!f || f.i !== floorIdx) { f = { i: floorIdx, lv: LV().key, t0: runTime, k0: kills, r0: retard, dmg: 0, heal: 0, rooms: 0 }; RS.fl.push(f); }
+  return f;
+}
+function rsBossEnd(won) { // fin d'un combat de boss ou de mini-boss
+  const b = RS && RS.cur; if (!b) return; RS.cur = null;
+  RS.bf.push({ n: b.n, k: b.k, f: b.f, t: Math.round(runTime - b.t0), dmg: b.dmg, hp0: b.hp0 / 2, hp1: Math.max(0, P.hp) / 2, won: won ? 1 : 0 });
+}
+function runDetail() {
+  if (!RS) return null;
+  const fl = RS.fl.map(f => ({ lv: f.lv, t: Math.round((f.t1 ?? runTime) - f.t0), dmg: f.dmg, heal: f.heal, rooms: f.rooms, kills: (f.k1 ?? kills) - f.k0, retard: Math.floor((f.r1 ?? retard) - f.r0) }));
+  const fam = {}; for (const f in FAMILIES) { const n = famN(f); if (n) fam[f] = n; }
+  return { dmg: RS.dmg, fl, bf: RS.bf.slice(0, 12), wp: RS.wp.slice(0, 16), buy: RS.buy.slice(0, 20), tal: RS.tal, heal: RS.heal, kills, coins: P.coins || 0, zato: P.zatoBuys || 0,
+    items: stats.items || 0, fam, wpPerks: (P.wpPerks || []).slice(0, 8), shield: P.shield || 0, hp: Math.max(0, P.hp) / 2 };
+}
 function runReport(outcome) {
+  if (RS && RS.cur) rsBossEnd(false); // mort ou abandon en plein combat
   const k = P.lastHit || null;
   return { outcome, rescued, difficulty: D().key, time: Math.round(runTime), retard: Math.floor(retard), pid: PID,
     potis: (P.perks || []).map(pc => pc.name), char: P.char || 'naru', weapon: P.unarmed ? null : P.weapon, rar: P.rarity || 0, lvl: wpLevel(P.wpXp),
     floor: floorIdx + 1, level: LV().key, room: room ? room.type : null, killer: outcome === 'dead' && k ? k.name : null, killerKind: outcome === 'dead' && k ? k.kind : null,
-    maxHp: P.maxHp / 2, talent: P.talent || 0 };
+    maxHp: P.maxHp / 2, talent: P.talent || 0, detail: runDetail() };
 }
 function sendRun(outcome = 'dead') { // fin de partie (victoire ou défaite) : les potichats sauvés comptent pour tout le monde
   if (runSent) return; runSent = true;
@@ -1253,6 +1276,7 @@ function talentNext() { // ce que donnera le prochain niveau du talent (bulle du
 }
 function talentUp() { // power-up pris sur le piédestal d'un boss (déc. 2026 : la montée n'est plus automatique)
   const c = CH(), from = (P.talent || 0) + 1; let txt = talentNext(); P.talent = from;
+  if (RS) RS.tal.push('p' + (floorIdx + 1));
   const lvl = P.talent;
   if (P.char === 'naru') { const t = upgradeWeapon(); if (t) txt = t; else { P.dmg += 0.5; txt = 'arme déjà au maximum : +0,5 Attaque'; } }
   else if (P.char === 'julien') { if (lvl === 1) P.jet = true; else { P.fly = true; const x = P.maxJumps - 2; if (x > 0) { P.maxDashes += x; P.dashes += x; txt += ` (tes ${x} saut${x > 1 ? 's' : ''} en plus devien${x > 1 ? 'nent' : 't'} des dashs)`; } } } // en vol, un saut en plus ne sert plus
@@ -1276,7 +1300,7 @@ function startGame() {
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // le Stand de tir : pareil, une seule fois par partie
   floorCages = POTI_CAGES.slice(); // 2-2-1 dans tous les modes
-  runTime = 0; entry = null; runSent = false;
+  runTime = 0; entry = null; runSent = false; RS = newRS();
   decoy = null; chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = []; planks = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
@@ -1357,7 +1381,8 @@ function goRoom(dir) {
   cell = n; enterRoom(DIRS[dir][2]);
 }
 function nextFloor() {
-  if (floorIdx === levels.length - 1) { state = 'win'; sendRun('win'); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: false, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; submitScore(true); return; }
+  if (floorIdx === levels.length - 1) { const f = rsFloor(); if (f) { f.t1 = runTime; f.k1 = kills; f.r1 = retard; } state = 'win'; sendRun('win'); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: false, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; submitScore(true); return; }
+  const f = rsFloor(); if (f) { f.t1 = runTime; f.k1 = kills; f.r1 = retard; }
   floorIdx++; startFloor();
 }
 
@@ -1381,6 +1406,8 @@ function enterRoom(from) {
   room = cell.room; RC = room.cols; RW = RC * TILE;
   familiars = familiars.filter(f => !f.temp); // Kyubi et Biscuit restent dans leur salle
   const firstVisit = !cell.visited; revealAround(cell);
+  if (RS && firstVisit) { const f = rsFloor(); if (f) f.rooms++; }
+  if (RS && !RS.cur && room.enemies) { const b = room.enemies.find(e => e.boss && !e.dead); if (b && P) { const fi = foeInfo(b); RS.cur = { n: fi.name, k: fi.kind, f: floorIdx + 1, t0: runTime, hp0: P.hp, dmg: 0 }; } } // combat de boss ou de mini-boss
   lashes = []; if (P) P.echoQ = [];
   bullets = []; ebullets = []; particles = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; trailPts = []; slashFx = []; traps = []; bubbles = []; planks = []; bombs = [];
   const floorY = (ROWS - 1) * TILE - P.h;
@@ -3016,6 +3043,7 @@ function damagePlayer(n, src, tick = false) { // tick : dégâts en continu (zon
     if (famLv('lou') >= 3) loveWave(); // Lou (niv. 3)
   }
   if (n > 0) P.lastHit = foeInfo(hitFoe) || foeInfo(bossRef) || { name: 'autre (' + room.type + ')', kind: 'autre' }; // pour les statistiques
+  if (n > 0 && RS) { const nm = P.lastHit.name.slice(0, 40); RS.dmg[nm] = (RS.dmg[nm] || 0) + n; const f = rsFloor(); if (f) f.dmg += n; if (RS.cur) RS.cur.dmg += n; RS.hp = P.hp - n; }
   P.hp -= n; P.inv = P.invulnTime; shake = heavy ? 12 : 8; rumble(heavy ? 260 : 160, heavy ? 1 : 0.7, 0.4);
   if (heavy && n > 0) { floatText(cx(P), P.y - 52, n >= 2 ? '−1 ♥' : '−½ ♥', '#ff2e4d', 24, 1.4); burst(cx(P), cy(P), '#ff2e4d', 22, 300, 4); } // coup lourd : bien visible
   P.roomHit = true; // Bits : la salle n'est plus « propre »
@@ -3822,6 +3850,7 @@ function killEnemy(e) {
   if (P.album && !EDEF[e.type].nest && (P.vign += famLv('vins') >= 2 && e.lastByAlly ? 2 : 1) >= albumMax()) { P.vign = 0; if (potiQueue.length) { const lvV = famLv('vins'), nC = lvV >= 3 ? 3 : lvV >= 1 ? 2 : 1, grp = nC > 1 ? Math.random() + 0.01 : 0; let c = null; for (let q = 0; q < nC; q++) { const s = freeSpot(room), cq = makeCage(s.x, s.y - 30); if (cq) { cq.bonus = true; cq.grp = grp; room.cages.push(cq); c = cq; } } if (c) { floatText(cx(P), P.y - 50, nC > 1 ? '📒 ALBUM COMPLET : choisis ton potichat !' : '📒 ALBUM COMPLET : un potichat !', '#55efc4', 15); chat(pick(['il manquait plus que celle-là', 'la vignette brillante !!', 'album complet, GG']), 'VinsGecko'); } } } // VinsGecko
   if (zatoTier() >= 1 && !e.boss && !EDEF[e.type].nest && room.type !== 'boss') room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 }); // Zato : palier 30
   if (e.boss && !e.mini) arenaRestore();
+  if (e.boss && RS && RS.cur && !room.enemies.some(o => o !== e && o.boss && !o.dead)) rsBossEnd(true); // stats : combat gagné
   if (e.twin && !e.twin.dead) { e.twin.dead = true; burst(cx(e.twin), cy(e.twin), e.twin.rcol || '#e056fd', 24, 260, 4); } // la Créature : sa moitié tombe avec elle
   if (e.type === 'demolisseur') { for (const b of room.barricades || []) demoUnbar(b.tx); room.barricades = []; for (const b of room.broken || []) for (let k = 0; k < b.n; k++) room.grid[b.y][b.x + k] = 2; room.broken = []; } // l'arène redevient normale
   gainXp((e.mini ? 8 : e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1) * (famLv('naru') >= 1 && ctlTroll(e) ? 2 : 1)); // XP de l'arme tenue (Naru, famille Chat : ×2 sur un troll contrôlé)
@@ -4625,6 +4654,7 @@ function update(dt) {
   if (state !== 'play') return;
   const F = LV();
   retard += dt * retardRate(); runTime += dt;
+  if (RS && P) { if (RS.hp !== null && P.hp > RS.hp) { const h = P.hp - RS.hp; RS.heal += h; const f = rsFloor(); if (f) f.heal += h; } RS.hp = P.hp; } // soins reçus (demi-cœurs), pour les statistiques
   if (retard >= retardEvent) {
     retardEvent += 90;
     showBanner('Retard : ' + fmtRetard(retard), 'Le chat s\'impatiente…', '#ff9f43', 3, true);
@@ -4968,6 +4998,7 @@ function update(dt) {
       if (pd.price > P.coins) { if (interact) { floatText(cx(pd), pd.y - 30, 'Pas assez de Narouuuz', '#ff6b6b'); if (room.npc) zatoSay([deal(zatoLines('broke'))]); } continue; }
       const zatoSale = pd.price > 0 && room.npc;
       if (zatoSale) zatoSay([deal(zatoLines('buy'))]);
+      if (zatoSale && RS) RS.buy.push(String(pd.item).slice(0, 24));
       P.coins -= pd.price; pd.price = 0;
       takePedestal(pd);
       if (zatoSale) { // inflation : les articles restants (et ceux des boutiques suivantes) montent
@@ -5077,6 +5108,7 @@ function sellWeapon(pd) {
   const k = pd.item, v = sellValue(pd), x = pd.x + 15, y = pd.y;
   pd.taken = true; pd.sell = 0;
   if (k === 'talent') { // le power-up de talent part sur Vinted
+    if (RS) RS.tal.push('v' + (floorIdx + 1));
     for (let i = 0; i < v; i++) room.pickups.push({ kind: 'coin', x: x + rand(-6, 6), y: y, vx: rand(-70, 70), vy: rand(-340, -180), w: 10, h: 10, t: 0 });
     burst(x, y + 4, '#ffd93d', 26, 260); shake = 5;
     floatText(x, y - 30, `Power-up de talent vendu sur Vinted : +${v} Narouuuz`, '#ffd93d', 14);
@@ -5100,6 +5132,7 @@ function takePedestal(pd) {
   if (k === 'calin') { pd.taken = true; P.shield += 2; showBanner('🤗 Câlin à emporter', 'Il encaisse le prochain coup à ta place', '#ff9ff3', 2.5, false, true); chat('!calin', pick(USERS)); return; }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
   const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; applyMastery(); stats.items++;
+  if (RS) RS.wp.push([k, P.rarity, floorIdx + 1]);
   // bandeau court : nom, rareté, icônes des passifs. Le détail (description, passifs, comparaison) est à la pause.
   const wp = WEAPONS[k], R = RAR(P.rarity), icons = perkIcons(P.wpPerks);
   if (k === old && P.rarity > oldRar) {
@@ -9204,6 +9237,7 @@ function gachaGive(g) {
   if (g.st === 'done' || !P.unarmed) return;
   g.st = 'done'; P.unarmed = false;
   P.weapon = g.k; P.rarity = 0; P.wpPerks = []; P.wpXp = 0; applyMastery();
+  if (RS) RS.wp.push([g.k, 0, floorIdx + 1]);
   const wp = WEAPONS[g.k];
   showBanner(`${wp.icon} ${wp.name}`, `Potichapon : commune, niveau 1 — ${detailsHint()}`, '#dfe6e9', 2.8, false, true);
   burst(cx(P), cy(P), wp.col || '#fff', 22, 240, 4);
