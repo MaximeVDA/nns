@@ -75,6 +75,27 @@ npx wrangler d1 execute nns-scores --remote --command "UPDATE community SET resc
 
 Sur une base créée avant décembre 2026, la colonne du perso joué a été ajoutée avec `ALTER TABLE scores ADD COLUMN char TEXT NOT NULL DEFAULT 'naru'` (déjà fait sur la base en ligne).
 
+## Statistiques des parties (10/12/2026)
+
+Chaque partie, gagnée, perdue ou **abandonnée** (onglet fermé ou page rechargée en pleine partie), est enregistrée dans la table `runs` : difficulté, résultat, étage et niveau atteints, ce qui a tué Naru (boss, mini-boss, troll, chute), perso, arme, **potichats sauvés (détail)**, cœurs max, power-ups de talent pris, durée et retard. Les abandons ne comptent pas pour l'objectif commun, et le délai anti-spam ne retire aucune partie des statistiques.
+
+Lecture : **https://maximevda.github.io/nns/stats.html** (taux de victoire par difficulté avec la cible 75 / 60 / 40 % et la marge d'erreur, morts par étage, ce qui tue Naru, persos, potichats). `?days=7` pour changer la période.
+
+Mise en place (une seule fois), depuis le dossier `worker/` :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, difficulty TEXT NOT NULL, outcome TEXT NOT NULL, time INTEGER, retard INTEGER, rescued INTEGER, potis TEXT, char TEXT, weapon TEXT, rar INTEGER, lvl INTEGER, floor INTEGER, level TEXT, room TEXT, killer TEXT, killer_kind TEXT, max_hp REAL, talent INTEGER, who TEXT, pid TEXT); CREATE INDEX IF NOT EXISTS runs_date ON runs (date); CREATE INDEX IF NOT EXISTS runs_diff ON runs (difficulty, date);"
+npx wrangler deploy                  # le Worker (nns-scores.workers.dev)
+cd pages && npx wrangler pages deploy # la copie sur nns-scores.pages.dev, celle qu'utilise le jeu
+```
+Tant que ce n'est pas fait, le jeu continue de marcher normalement : le serveur ignore simplement les statistiques.
+
+Requêtes utiles :
+```bash
+npx wrangler d1 execute nns-scores --remote --command "SELECT difficulty, outcome, COUNT(*) FROM runs GROUP BY difficulty, outcome"
+npx wrangler d1 execute nns-scores --remote --command "SELECT * FROM runs ORDER BY id DESC LIMIT 20"
+npx wrangler d1 execute nns-scores --remote --command "DELETE FROM runs WHERE date < '2026-12-10'"   # repartir de zéro après un gros rééquilibrage
+```
+
 ## Tester en local
 Dans un terminal, le classement (base de test locale, sans compte Cloudflare) :
 ```bash

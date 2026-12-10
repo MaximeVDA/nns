@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nns — statistiques des parties</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #17131f; --card: #221c2e; --line: #3a3150; --txt: #eee; --mute: #9a90ad; --ok: #7bed9f; --warn: #ffd93d; --bad: #ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt); font: 15px/1.45 "Trebuchet MS", system-ui, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; color: var(--warn); }
+  .sub { color: var(--mute); margin: 0 0 16px; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  button { background: var(--card); color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button.on { border-color: var(--warn); color: var(--warn); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: 16px; }
+  .big { font-size: 34px; font-weight: bold; }
+  .gauge { position: relative; height: 10px; background: #0d0a13; border-radius: 5px; margin: 8px 0 4px; }
+  .gauge .fill { position: absolute; inset: 0 auto 0 0; border-radius: 5px; }
+  .gauge .target { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: normal; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .mute { color: var(--mute); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Statistiques des parties</h1>
+  <p class="sub">Toutes les parties lancées : gagnées, perdues ou abandonnées (onglet fermé en pleine partie). Objectif : 75 % de victoires en Facile, 60 % en Normal, 40 % en Lolaptite énervée.</p>
+  <div class="bar" id="days"></div>
+  <p class="mute" id="status">Chargement…</p>
+  <div id="out"></div>
+</main>
+<script>
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://nns-scores.pages.dev';
+const DIFFS = [['facile', 'Facile', 0.75], ['normal', 'Normal', 0.60], ['difficile', 'Lolaptite énervée', 0.40]];
+const CHARS = { naru: '🥷 Naru', julien: 'Julien', lola: 'Lola', vins: 'VinsGecko', lou: 'Lou', zato: '💳 Zato' };
+const KINDS = { boss: 'boss', mini: 'mini-boss', troll: 'troll', chute: 'chute', autre: 'autre' };
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const pct = x => Math.round(x * 100) + ' %';
+// marge d'erreur à 95 % : ce qu'on peut vraiment conclure avec si peu de parties
+const margin = (p, n) => n ? 1.96 * Math.sqrt(p * (1 - p) / n) : 1;
+
+let days = +(new URLSearchParams(location.search).get('days') || 30);
+function drawDays() {
+  document.getElementById('days').innerHTML = [7, 30, 90, 365].map(d => `<button class="${d === days ? 'on' : ''}" data-d="${d}">${d === 365 ? '1 an' : d + ' jours'}</button>`).join('');
+  document.querySelectorAll('#days button').forEach(b => b.onclick = () => { days = +b.dataset.d; history.replaceState(null, '', '?days=' + days); load(); });
+}
+
+function diffCard([key, name, target], s) {
+  const r = s.byDiff.find(x => x.difficulty === key);
+  if (!r || !r.runs) return `<div class="card"><h3>${name}</h3><p class="mute">Aucune partie sur la période.</p></div>`;
+  const done = r.wins + r.deaths, p = done ? r.wins / done : 0, m = margin(p, done);
+  const pAll = r.runs ? r.wins / r.runs : 0;
+  const cls = done < 30 ? 'mute' : Math.abs(p - target) <= Math.max(0.05, m) ? 'ok' : p > target ? 'warn' : 'bad';
+  const verdict = !done ? '' : done < 30 ? 'trop peu de parties pour conclure' : Math.abs(p - target) <= Math.max(0.05, m) ? 'dans la cible' : p > target ? 'trop facile' : 'trop difficile';
+  return `<div class="card"><h3>${name}</h3>
+    <div class="big ${cls}">${done ? pct(p) : '—'}</div>
+    <div class="gauge"><div class="fill" style="width:${p * 100}%;background:var(--${cls === 'mute' ? 'mute' : cls})"></div><div class="target" style="left:${target * 100}%"></div></div>
+    <div class="mute">cible ${pct(target)} · ${done ? '± ' + pct(m) + ' · ' : ''}${verdict}</div>
+    <table style="margin-top:10px">
+      <tr><td>Parties</td><td class="n">${r.runs}</td></tr>
+      <tr><td>Victoires / défaites / abandons</td><td class="n">${r.wins} / ${r.deaths} / ${r.quits}</td></tr>
+      <tr><td>Victoires, abandons compris</td><td class="n">${pct(pAll)}</td></tr>
+      <tr><td>Joueurs différents</td><td class="n">${r.players}</td></tr>
+      <tr><td>Potichats sauvés (moyenne)</td><td class="n">${r.rescued ?? '—'}</td></tr>
+      <tr><td>Durée d'une victoire (moyenne)</td><td class="n">${r.winTime ? Math.round(r.winTime / 60) + ' min' : '—'}</td></tr>
+    </table></div>`;
+}
+
+function floorTable(s) {
+  const rows = DIFFS.map(([key, name]) => {
+    const r = s.byDiff.find(x => x.difficulty === key); if (!r || !r.runs) return '';
+    const cells = [1, 2, 3].map(f => {
+      const x = s.byFloor.find(y => y.difficulty === key && y.floor === f);
+      return `<td class="n">${x ? x.deaths + (x.bossDeaths ? ` <span class="mute">(${x.bossDeaths} au boss)</span>` : '') : 0}</td>`;
+    }).join('');
+    return `<tr><td>${name}</td>${cells}</tr>`;
+  }).join('');
+  return rows ? `<div class="card scroll"><table><tr><th>Morts</th><th class="n">Étage 1</th><th class="n">Étage 2</th><th class="n">Étage 3</th></tr>${rows}</table></div>` : '<p class="mute">Aucune mort sur la période.</p>';
+}
+
+function killerTable(s) {
+  const out = DIFFS.map(([key, name]) => {
+    const k = s.killers.filter(x => x.difficulty === key); if (!k.length) return '';
+    const deaths = (s.byDiff.find(x => x.difficulty === key) || {}).deaths || 1;
+    return `<div class="card scroll"><h3>${name}</h3><table><tr><th>Qui a tué Naru</th><th>Type</th><th class="n">Morts</th><th class="n">Part</th></tr>
+      ${k.slice(0, 12).map(x => `<tr><td>${esc(x.killer)}</td><td class="mute">${KINDS[x.kind] || esc(x.kind)}</td><td class="n">${x.deaths}</td><td class="n">${pct(x.deaths / deaths)}</td></tr>`).join('')}</table></div>`;
+  }).join('');
+  return out ? `<div class="grid">${out}</div>` : '<p class="mute">Aucune mort sur la période.</p>';
+}
+
+function charTable(s) {
+  if (!s.byChar.length) return '<p class="mute">Aucune partie terminée.</p>';
+  const chars = [...new Set(s.byChar.map(x => x.char))];
+  const rows = chars.map(c => `<tr><td>${CHARS[c] || esc(c || '?')}</td>${DIFFS.map(([key]) => { const x = s.byChar.find(y => y.char === c && y.difficulty === key); return `<td class="n">${x ? pct(x.wins / x.runs) + ` <span class="mute">(${x.runs})</span>` : '—'}</td>`; }).join('')}</tr>`).join('');
+  return `<div class="card scroll"><table><tr><th>Perso</th>${DIFFS.map(d => `<th class="n">${d[1]}</th>`).join('')}</tr>${rows}</table><p class="mute">Victoires sur les parties terminées (nombre de parties entre parenthèses).</p></div>`;
+}
+
+function potiTable(s) {
+  if (!s.potis.length) return '<p class="mute">Aucun potichat sauvé sur la période.</p>';
+  const rows = s.potis.map(x => `<tr><td>${esc(x.name)}</td><td class="n">${x.runs}</td><td class="n">${pct(x.wins / x.runs)}${x.runs < 20 ? ' <span class="mute">(peu de parties)</span>' : ''}</td></tr>`).join('');
+  return `<div class="card scroll"><table><tr><th>Potichat sauvé</th><th class="n">Parties</th><th class="n">Victoires</th></tr>${rows}</table>
+    <p class="mute">Toutes difficultés confondues, parties terminées. Un potichat « gagnant » n'est pas forcément trop fort : on en sauve plus quand on va loin.</p></div>`;
+}
+
+async function load() {
+  drawDays();
+  const st = document.getElementById('status'); st.textContent = 'Chargement…';
+  try {
+    const r = await fetch(`${API}/stats?days=${days}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = await r.json();
+    st.textContent = `Depuis le ${new Date(s.since).toLocaleDateString('fr-BE')} (${s.days} jours).`;
+    document.getElementById('out').innerHTML = `
+      <h2>Taux de victoire</h2><div class="grid">${DIFFS.map(d => diffCard(d, s)).join('')}</div>
+      <p class="mute">Le grand chiffre compte les parties terminées (victoires et défaites) ; la marge ± dit à quel point il peut encore bouger. En dessous de 30 parties, ne rien corriger.</p>
+      <h2>Où Naru meurt</h2>${floorTable(s)}
+      <h2>Ce qui tue Naru</h2>${killerTable(s)}
+      <h2>Par perso</h2>${charTable(s)}
+      <h2>Potichats sauvés</h2>${potiTable(s)}`;
+  } catch (e) {
+    st.textContent = 'Statistiques indisponibles (' + e.message + '). Le serveur a-t-il été redéployé avec la table runs ?';
+  }
+}
+load();
+</script>
+</body>
+</html>

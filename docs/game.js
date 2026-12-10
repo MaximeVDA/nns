@@ -1101,11 +1101,25 @@ function fetchCommunity() {
     .catch(() => { comm.status = 'off'; });
 }
 let runSent = false;
+addEventListener('pagehide', () => { // partie abandonnée (onglet fermé, page rechargée) : comptée aussi, sinon le taux de victoire serait gonflé
+  if (runSent || !P || !['play', 'pause'].includes(state)) return;
+  runSent = true;
+  try { navigator.sendBeacon(API_BASE + '/run', new Blob([JSON.stringify(runReport('quit'))], { type: 'text/plain' })); } catch (e) {}
+});
 const commPts = () => Math.round(Math.min(rescued, 12) * D().commK); // ce que la partie rapporte à l'objectif commun (même calcul que le serveur)
 const commTag = d => `🐱 ×${String(d.commK).replace('.', ',')} pour l'objectif commun`;
-function sendRun() { // fin de partie (victoire ou défaite) : les potichats sauvés comptent pour tout le monde
+// Statistiques des parties (déc. 2026) : chaque partie, gagnée, perdue ou abandonnée, est enregistrée sur le serveur
+// (difficulté, étage, ce qui a tué Naru, build complet…) pour régler la difficulté. Voir stats.html.
+function runReport(outcome) {
+  const k = P.lastHit || null;
+  return { outcome, rescued, difficulty: D().key, time: Math.round(runTime), retard: Math.floor(retard), pid: PID,
+    potis: (P.perks || []).map(pc => pc.name), char: P.char || 'naru', weapon: P.unarmed ? null : P.weapon, rar: P.rarity || 0, lvl: wpLevel(P.wpXp),
+    floor: floorIdx + 1, level: LV().key, room: room ? room.type : null, killer: outcome === 'dead' && k ? k.name : null, killerKind: outcome === 'dead' && k ? k.kind : null,
+    maxHp: P.maxHp / 2, talent: P.talent || 0 };
+}
+function sendRun(outcome = 'dead') { // fin de partie (victoire ou défaite) : les potichats sauvés comptent pour tout le monde
   if (runSent) return; runSent = true;
-  fetch(API_BASE + '/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rescued, difficulty: D().key, time: Math.round(runTime) }) })
+  fetch(API_BASE + '/run', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(runReport(outcome)) })
     .then(r => r.ok ? r.json() : Promise.reject()).then(j => { comm.status = 'ok'; comm.total = j.total; store.set('nns-comm-total', comm.total); }).catch(() => {});
 }
 // saisie clavier du pseudo (écran de victoire)
@@ -1217,6 +1231,8 @@ function updateFigs(dt, F) {
 }
 let bullets, ebullets, particles, floats, banner, shake, fade, bossRef, time, retardEvent, stats;
 let hitCtx = null; // 'boss' pendant la mise à jour d'un boss (pas d'un mini-boss), 'foe' pendant celle d'un autre ennemi
+let hitFoe = null; // qui frappe Naru en ce moment (ennemi, ou { name, kind }) : pour les statistiques (ce qui l'a tué)
+const foeInfo = o => !o ? null : o.kind && o.name ? o : { name: o.mini ? o.elite.name : o.boss ? (EDEF[o.type].title || o.type) : (EDEF[o.type].name || o.type), kind: o.mini ? 'mini' : o.boss ? 'boss' : 'troll' };
 
 function newPlayer() {
   return {
@@ -1341,7 +1357,7 @@ function goRoom(dir) {
   cell = n; enterRoom(DIRS[dir][2]);
 }
 function nextFloor() {
-  if (floorIdx === levels.length - 1) { state = 'win'; sendRun(); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: false, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; submitScore(true); return; }
+  if (floorIdx === levels.length - 1) { state = 'win'; sendRun('win'); banner = null; bannerNext = null; chat('CÂLIN COLLECTIF', 'Lolaptite'); entry = { active: false, name: store.get('nns-pseudo') || '', err: null, sending: false, result: null }; submitScore(true); return; }
   floorIdx++; startFloor();
 }
 
@@ -2999,6 +3015,7 @@ function damagePlayer(n, src, tick = false) { // tick : dégâts en continu (zon
     if (Math.random() < 0.5) chat(pick(['NON PAS LE CÂLIN', '!calin', 'il a perdu un câlin :(']));
     if (famLv('lou') >= 3) loveWave(); // Lou (niv. 3)
   }
+  if (n > 0) P.lastHit = foeInfo(hitFoe) || foeInfo(bossRef) || { name: 'autre (' + room.type + ')', kind: 'autre' }; // pour les statistiques
   P.hp -= n; P.inv = P.invulnTime; shake = heavy ? 12 : 8; rumble(heavy ? 260 : 160, heavy ? 1 : 0.7, 0.4);
   if (heavy && n > 0) { floatText(cx(P), P.y - 52, n >= 2 ? '−1 ♥' : '−½ ♥', '#ff2e4d', 24, 1.4); burst(cx(P), cy(P), '#ff2e4d', 22, 300, 4); } // coup lourd : bien visible
   P.roomHit = true; // Bits : la salle n'est plus « propre »
@@ -3019,7 +3036,7 @@ function damagePlayer(n, src, tick = false) { // tick : dégâts en continu (zon
     const t1 = 'IMMORTALITÉ PRÊTÉE', s1 = 'ctarwen te prête son immortalité : retour à 2 cœurs. Une fois par étage.'; showBanner(t1, s1, '#dff9fb', 5); chat('pas aujourd\'hui', 'ctarwen');
   }
   if (P.hp > 0 && P.hp <= 2 && cbOn('calin+chat') && P.supFloor !== floorIdx) { P.supFloor = floorIdx; P.shield += 2; floatText(cx(P), P.y - 60, '💗 le chat t\'envoie un câlin', '#ff9ff3', 14); chat(pick(['<3 <3 <3', 'tiens bon Naru', '!calin', 'on est avec toi']), pick(USERS)); } // Chat + Câlin
-  if (P.hp <= 0) { P.hp = 0; state = 'dead'; sendRun(); chat('NOOOON', 'Lolaptite'); chat('le stream a coupé ?', 'Julien'); }
+  if (P.hp <= 0) { P.hp = 0; state = 'dead'; sendRun('dead'); chat('NOOOON', 'Lolaptite'); chat('le stream a coupé ?', 'Julien'); }
 }
 
 function updatePlayer(dt) {
@@ -3133,7 +3150,7 @@ function updatePlayer(dt) {
   }
   if (P.y > H + 6 && room.down !== null && room.open) pendingMove = 'D'; // trappe : on tombe dans la salle du dessous
   else if (P.y > H + 30) {
-    P.inv = 0; P.dashT = 0; damagePlayer(1);
+    P.inv = 0; P.dashT = 0; hitFoe = { name: 'chute dans le vide', kind: 'chute' }; damagePlayer(1); hitFoe = null;
     P.x = P.safe.x; P.y = P.safe.y - 2; P.vx = 0; P.vy = 0; P.inv = 1.2;
     floatText(cx(P), P.y - 20, 'Chute !', '#ff6b6b', 15);
     chat(pick(['il est tombé KEKW', 'Bye la station', 'la gravité 1 - Naru 0']));
@@ -3827,7 +3844,7 @@ function killEnemy(e) {
   }
   if (d.boom) { // il explose en mourant
     burst(cx(e), cy(e), '#7bed9f', 26, 300, 5); shake = Math.max(shake, 7);
-    if (dist(cx(e), cy(e), cx(P), cy(P)) < d.boom) damagePlayer(1, cx(e));
+    if (dist(cx(e), cy(e), cx(P), cy(P)) < d.boom) { hitFoe = e; damagePlayer(1, cx(e)); hitFoe = null; }
     floatText(cx(e), e.y - 18, 'BLURP !', '#7bed9f', 15);
   }
   if (P.figDrop && !e.boss && !EDEF[e.type].nest && Math.random() < 0.2) dropFig(cx(e), e.y + e.h); // VinsGecko : une figurine
@@ -4774,11 +4791,11 @@ function update(dt) {
   // ennemis
   for (const e of room.enemies) {
     if (e.boss || e.path || (e.x > camX - 220 && e.x < camX + W + 220)) {
-      hitCtx = e.boss && !e.mini ? 'boss' : 'foe'; const nb = ebullets.length, nh = room.hazards.length;
+      hitCtx = e.boss && !e.mini ? 'boss' : 'foe'; hitFoe = e; const nb = ebullets.length, nh = room.hazards.length;
       updateEnemy(e, dt);
-      for (let i = nb; i < ebullets.length; i++) if (ebullets[i].byBoss === undefined) ebullets[i].byBoss = hitCtx === 'boss'; // tirs et faisceaux : on retient qui les a lancés
-      for (let i = nh; i < room.hazards.length; i++) if (room.hazards[i].byBoss === undefined) room.hazards[i].byBoss = hitCtx === 'boss';
-      hitCtx = null;
+      for (let i = nb; i < ebullets.length; i++) if (ebullets[i].byBoss === undefined) { ebullets[i].byBoss = hitCtx === 'boss'; ebullets[i].src = e; } // tirs et faisceaux : on retient qui les a lancés
+      for (let i = nh; i < room.hazards.length; i++) if (room.hazards[i].byBoss === undefined) { room.hazards[i].byBoss = hitCtx === 'boss'; room.hazards[i].src = e; }
+      hitCtx = null; hitFoe = null;
     }
     if (e.y > H + 60 && !e.dead) { e.dead = true; kills++; floatText(cx(e), H - 20, 'tombé !', '#aaa', 12); }
   }
@@ -4815,7 +4832,7 @@ function update(dt) {
       if (b.slow && P.inv <= 0) { P.slowT = b.slow; P.slowIcon = b.icon || '🐌'; }
       if (b.capture && P.inv <= 0 && P.dashT <= 0) { P.freeze = 0.8; floatText(cx(P), P.y - 30, b.capTxt || 'CAPTURÉ !', b.capTxt ? '#74b9ff' : '#ff7675', 15); if (!b.capTxt) chat(pick(['il s\'est fait capturer KEKW', 'Naru le Pal', 'CDI signé'])); }
       if (b.retard && P.inv <= 0 && P.dashT <= 0) { retard += b.retard; floatText(cx(P), P.y - 24, `+${b.retard} min (reporté)`, '#ff4757', 12); } // le Calendrier des reports
-      damagePlayer((b.byBoss ?? !!bossRef) ? 2 : 1, b.x); b.life = 0;
+      hitFoe = b.src || bossRef; damagePlayer((b.byBoss ?? !!bossRef) ? 2 : 1, b.x); hitFoe = null; b.life = 0;
     }
   }
   ebullets = ebullets.filter(b => b.life > 0);
@@ -4839,7 +4856,7 @@ function update(dt) {
       continue;
     }
     if (hz.warn > 0) hz.warn -= dt;
-    else { hz.active -= dt; if (Math.abs(cy(P) - hz.y) < 22) damagePlayer((hz.byBoss ?? !!bossRef) ? 2 : 1); if (hz.active <= 0) hz.dead = true; if (!hz.shook) { hz.shook = 1; shake = 6; } }
+    else { hz.active -= dt; if (Math.abs(cy(P) - hz.y) < 22) { hitFoe = hz.src || bossRef; damagePlayer((hz.byBoss ?? !!bossRef) ? 2 : 1); hitFoe = null; } if (hz.active <= 0) hz.dead = true; if (!hz.shook) { hz.shook = 1; shake = 6; } }
   }
   room.hazards = room.hazards.filter(h => !h.dead);
 

@@ -38,3 +38,29 @@ CREATE TABLE IF NOT EXISTS community (
 -- un seul temps par joueur (ajouté le 09/12/2026). Sur une base existante :
 --   ALTER TABLE scores ADD COLUMN who TEXT; ALTER TABLE scores ADD COLUMN pid TEXT;
 --   CREATE INDEX IF NOT EXISTS scores_who ON scores (who); CREATE INDEX IF NOT EXISTS scores_pid ON scores (pid);
+
+-- Statistiques des parties (ajouté le 10/12/2026) : une ligne par partie, gagnée, perdue ou abandonnée.
+-- Sur une base existante, exécuter juste ce bloc (voir DEPLOIEMENT.md).
+CREATE TABLE IF NOT EXISTS runs (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  date        TEXT NOT NULL,
+  difficulty  TEXT NOT NULL,
+  outcome     TEXT NOT NULL,   -- win, dead, quit (page fermée en pleine partie)
+  time        INTEGER,         -- durée réelle (s)
+  retard      INTEGER,         -- retard final (min)
+  rescued     INTEGER,         -- potichats sauvés
+  potis       TEXT,            -- leurs noms (tableau JSON)
+  char        TEXT,            -- perso joué
+  weapon      TEXT, rar INTEGER, lvl INTEGER, -- arme tenue à la fin
+  floor       INTEGER,         -- étage atteint (1 à 3)
+  level       TEXT,            -- niveau (clé de LEVELS)
+  room        TEXT,            -- type de salle à la fin (boss, combat, elite…)
+  killer      TEXT,            -- ce qui a tué Naru (nom du boss, du mini-boss ou du troll ; « chute dans le vide »…)
+  killer_kind TEXT,            -- boss, mini, troll, chute, autre
+  max_hp      REAL,            -- cœurs max à la fin
+  talent      INTEGER,         -- power-ups de talent pris
+  who         TEXT,            -- joueur : IP hachée (comme le classement)
+  pid         TEXT             -- joueur : jeton du navigateur
+);
+CREATE INDEX IF NOT EXISTS runs_date ON runs (date);
+CREATE INDEX IF NOT EXISTS runs_diff ON runs (difficulty, date);

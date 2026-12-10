@@ -9,7 +9,11 @@
 //       weapon/rar/lvl : arme de fin de run ; potis : noms des potichats secourus (déc. 2026)
 //       -> { ok, id, rank, total, scores }
 //  GET  /community                -> { total, tiers: [seuils] }
-//  POST /run   {rescued, difficulty, time}  -> { ok, added, total, tiers }
+//  POST /run   {outcome, rescued, difficulty, time, …}  -> { ok, added, total, tiers }
+//       outcome : 'win' | 'dead' | 'quit' (page fermée en pleine partie, envoyé par sendBeacon : on ne lit pas la réponse)
+//       Chaque partie est aussi enregistrée dans la table runs (statistiques, déc. 2026) : étage, ce qui a tué Naru,
+//       perso, arme, potichats sauvés… Les abandons ne comptent pas pour l'objectif commun.
+//  GET  /stats?days=30 -> taux de victoire par difficulté, morts par étage et par tueur, potichats, persos (stats.html)
 //       added : potichats × COMM_K de la difficulté (Facile ×1, Normal ×1,5, Lolaptite ×2), arrondi
 //       Objectif commun : les potichats sauvés par tous les joueurs (parties perdues comprises)
 //       débloquent du contenu par paliers. Les seuils sont ici : on les règle sans republier le jeu.
@@ -63,7 +67,30 @@ async function total(db) {
   return (await db.prepare('SELECT rescued FROM community WHERE id = 1').first('rescued')) || 0;
 }
 
-async function community(req, db, url) {
+const LEVEL_RE = /^[a-z0-9_]{1,24}$/i;
+const NAME_RE = /^[\p{L}\p{N} '’\-.!,:«»()]{1,48}$/u;
+const str = (v, re) => (typeof v === 'string' && re.test(v) ? v : null);
+
+// Une ligne par partie, pour les statistiques. Rien de bloquant : si ça échoue, l'objectif commun passe quand même.
+async function saveRun(req, env, db, input, rescued, time) {
+  const outcome = ['win', 'dead', 'quit'].includes(input.outcome) ? input.outcome : null;
+  if (!outcome || (outcome === 'quit' && time < 10)) return; // ancienne version du jeu, ou page rechargée aussitôt lancée
+  const ipRaw = req.headers.get('CF-Connecting-IP') || '';
+  const who = ipRaw ? await sha(ipRaw + (env.SALT || 'nns') + 'joueur') : null; // même identité que le classement
+  const pid = /^[a-z0-9]{16,40}$/.test(String(input.pid ?? '')) ? String(input.pid) : null;
+  const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} '’\-.!]{1,32}$/u.test(n))
+    ? JSON.stringify(input.potis) : null;
+  const num = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
+  await db.prepare(`INSERT INTO runs (date, difficulty, outcome, time, retard, rescued, potis, char, weapon, rar, lvl, floor, level, room, killer, killer_kind, max_hp, talent, who, pid)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+    new Date().toISOString(), input.difficulty, outcome, time, int(input.retard, 0, 100000), rescued, potis,
+    CHARS.includes(String(input.char ?? '')) ? String(input.char) : null, str(input.weapon, /^[a-z0-9_]{1,24}$/i),
+    int(input.rar, 0, 3), int(input.lvl, 0, 9), int(input.floor, 1, 9), str(input.level, LEVEL_RE), str(input.room, LEVEL_RE),
+    outcome === 'dead' ? str(input.killer, NAME_RE) : null, outcome === 'dead' ? str(input.killerKind, /^(boss|mini|troll|chute|autre)$/) : null,
+    num(input.maxHp, 0, 99), int(input.talent, 0, 9), who, pid).run();
+}
+
+async function community(req, db, url, env) {
   if (req.method === 'GET' && url.pathname === '/community') return json(req, { total: await total(db), tiers: TIERS });
   if (req.method !== 'POST' || url.pathname !== '/run') return json(req, { error: 'Méthode non autorisée' }, 405);
   let input;
@@ -71,10 +98,12 @@ async function community(req, db, url) {
   if (!input || typeof input !== 'object') return json(req, { error: 'Requête invalide' }, 400);
   const rescued = int(input.rescued, 0, 30), time = int(input.time, 0, 100000);
   if (rescued === null || time === null || !DIFFS.includes(String(input.difficulty ?? ''))) return json(req, { error: 'Partie invalide' }, 400);
+  try { await saveRun(req, env, db, input, rescued, time); } catch (e) { /* table runs absente : on continue */ }
+  if (input.outcome === 'quit') return json(req, { ok: true, added: 0 }); // un abandon ne compte pas pour l'objectif commun
   const now = Math.floor(Date.now() / 1000);
   const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + 'nns-run');
   const last = await db.prepare('SELECT last FROM cooldown WHERE ip = ?').bind(ip).first('last');
-  if (last && now - last < RUN_COOLDOWN) return json(req, { error: 'Doucement !' }, 429);
+  if (last && now - last < RUN_COOLDOWN) return json(req, { error: 'Doucement !' }, 429); // la partie est quand même dans les statistiques
   const n = Math.round(Math.min(rescued, RUN_MAX) * COMM_K[input.difficulty]);
   await db.batch([
     db.prepare('INSERT INTO cooldown (ip, last) VALUES (?, ?) ON CONFLICT(ip) DO UPDATE SET last = excluded.last').bind(ip, now),
@@ -83,12 +112,35 @@ async function community(req, db, url) {
   return json(req, { ok: true, added: n, total: await total(db), tiers: TIERS });
 }
 
+// Statistiques des parties : tout est calculé ici, la page stats.html ne fait qu'afficher.
+async function stats(req, db, url) {
+  const days = Math.min(365, Math.max(1, parseInt(url.searchParams.get('days') || '30', 10) || 30));
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const all = async (sql, ...b) => (await db.prepare(sql).bind(since, ...b).all()).results;
+  const player = "COALESCE(who, pid, 'anonyme')";
+  const [byDiff, byFloor, killers, byChar, potis, byRescued] = await Promise.all([
+    all(`SELECT difficulty, COUNT(*) AS runs, SUM(outcome = 'win') AS wins, SUM(outcome = 'dead') AS deaths, SUM(outcome = 'quit') AS quits,
+         COUNT(DISTINCT ${player}) AS players, ROUND(AVG(rescued), 1) AS rescued, ROUND(AVG(CASE WHEN outcome = 'win' THEN time END)) AS winTime
+         FROM runs WHERE date >= ? GROUP BY difficulty`),
+    all(`SELECT difficulty, floor, SUM(outcome = 'dead') AS deaths, SUM(outcome = 'quit') AS quits, SUM(room = 'boss' AND outcome = 'dead') AS bossDeaths
+         FROM runs WHERE date >= ? AND outcome != 'win' GROUP BY difficulty, floor ORDER BY difficulty, floor`),
+    all(`SELECT difficulty, killer, killer_kind AS kind, COUNT(*) AS deaths FROM runs WHERE date >= ? AND outcome = 'dead' AND killer IS NOT NULL
+         GROUP BY difficulty, killer ORDER BY deaths DESC LIMIT 60`),
+    all(`SELECT difficulty, char, COUNT(*) AS runs, SUM(outcome = 'win') AS wins FROM runs WHERE date >= ? AND outcome != 'quit' GROUP BY difficulty, char`),
+    all(`SELECT j.value AS name, COUNT(*) AS runs, SUM(outcome = 'win') AS wins FROM runs, json_each(runs.potis) AS j
+         WHERE date >= ? AND outcome != 'quit' AND potis IS NOT NULL GROUP BY j.value ORDER BY runs DESC`),
+    all(`SELECT outcome, ROUND(AVG(rescued), 1) AS rescued, COUNT(*) AS runs FROM runs WHERE date >= ? GROUP BY outcome`),
+  ]);
+  return json(req, { days, since, byDiff, byFloor, killers, byChar, potis, byRescued });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     const db = env.DB;
-    if (url.pathname === '/community' || url.pathname === '/run') return community(req, db, url);
+    if (url.pathname === '/community' || url.pathname === '/run') return community(req, db, url, env);
+    if (url.pathname === '/stats' && req.method === 'GET') return stats(req, db, url);
     if (url.pathname !== '/scores') return json(req, { error: 'Introuvable' }, 404);
 
     if (req.method === 'GET') {
