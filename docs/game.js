@@ -7254,7 +7254,7 @@ function bossJungler(e, dt, F) {
       if (e.t <= 0) {
         const r = Math.random();
         if (ph >= 3 && r < 0.3) { e.st = 'cull'; e.t = 0.85; e.dir = Math.sign(px - ex) || 1; e.cullA = Math.atan2(py - cy(e), px - ex); e.vx = 0; bossTxt(e, 'ABATTAGE…', 1); break; }
-        if (r < 0.55) { e.st = 'unleash'; e.uN = Math.round(3 * BK()); e.t = 0.35; e.vx = 0; bossTxt(e, pick(['DÉCHAÎNEMENT !', 'Griffes, griffes, griffes.']), 1); break; }
+        if (r < 0.45) { e.st = 'unleash'; e.uN = Math.round(3 * BK()); e.t = 0.35; e.vx = 0; bossTxt(e, pick(['DÉCHAÎNEMENT !', 'Griffes, griffes, griffes.']), 1); break; }
         if (r < 0.8) jgSmite(e, rage ? 3 : 1); else jgSpear(e);
         e.t = (e.buffT > 0 ? 0.8 : 1.3) * k;
       }
@@ -7266,7 +7266,7 @@ function bossJungler(e, dt, F) {
         if (e.uN-- <= 0) { e.st = 'fight'; e.t = 1.1; e.vx = 0; e.tired = 1.1; bossTxt(e, '*halète*', 0.9); break; } // essoufflé : la fenêtre pour taper
         e.dir = Math.sign(px - ex) || 1; e.vx = e.dir * 430; if (e.onGround) e.vy = -230; e.t = 0.36; e.slashT = 0.14; e.slashHit = false;
       }
-      if (e.slashT > 0) { e.slashT -= dt; if (!e.slashHit && dist(px, py, ex + e.dir * 22, cy(e)) < 52) { e.slashHit = true; damagePlayer(1, ex); e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.012); floatText(ex, e.y - 12, '+régén.', '#55efc4', 11, 0.7); } }
+      if (e.slashT > 0) { e.slashT -= dt; if (!e.slashHit && dist(px, py, ex + e.dir * 22, cy(e)) < 52) { e.slashHit = true; damagePlayer(1, ex); e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.005); floatText(ex, e.y - 12, '+régén.', '#55efc4', 11, 0.7); } }
       break;
     case 'cull': // Abattage (l'ultime de Khaimera) : un cône annoncé, puis la taillade qui étourdit
       e.vx = 0;
@@ -9436,7 +9436,7 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // tombe, en moyenne, dans le même temps que les autres (mêmes armes, même étage). Duo : le même pour les deux.
 // Pooorc et le Pharaon : le robot les fait mal (charge dans un mur, vases) ; il donnait ×0,33, gardé à ×0,5 pour un humain.
 const BOSS_CAL = { lolap: 0.75, leviathan: 1.628, julien: 1.614, xeno: 1.234, soleil: 1.062, zato: 1.402, peintresse: 0.607, demolisseur: 1.12,
-  pooorc: 0.33, faucheuse: 1.06, pharaon: 0.36, rex: 0.998, pteroAlpha: 0.998, jungler: 0.81, calendrier: 0.66, braqueuse: 0.66, moutonArchi: 0.49,
+  pooorc: 0.33, faucheuse: 1.06, pharaon: 0.36, rex: 0.998, pteroAlpha: 0.998, jungler: 0.95, calendrier: 0.66, braqueuse: 0.66, moutonArchi: 0.49,
   imposteur: 0.944, drh: 0.9, tposeGeant: 1.57, essaim: 1.324, balteux: 0.912, creature: 1.028, globe: 1.68 };
 // Boss refaits le 10/12/2026 (Khaimera, Jayson et Lucía, la Main du bâtisseur, Adam Smasheur, dessin du DRH) : réétalonnés au banc,
 // cible 54,7 s (médiane des boss mesurée avant le changement), moyenne sur 3 graines (le duo de braqueurs varie beaucoup d'un combat à l'autre).
