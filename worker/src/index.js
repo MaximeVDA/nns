@@ -9,7 +9,8 @@
 //       weapon/rar/lvl : arme de fin de run ; potis : noms des potichats secourus (déc. 2026)
 //       -> { ok, id, rank, total, scores }
 //  GET  /community                -> { total, tiers: [seuils] }
-//  POST /run   {rescued, difficulty, time}  -> { ok, total, tiers }
+//  POST /run   {rescued, difficulty, time}  -> { ok, added, total, tiers }
+//       added : potichats × COMM_K de la difficulté (Facile ×1, Normal ×1,5, Lolaptite ×2), arrondi
 //       Objectif commun : les potichats sauvés par tous les joueurs (parties perdues comprises)
 //       débloquent du contenu par paliers. Les seuils sont ici : on les règle sans republier le jeu.
 //  Stockage : base D1 « nns-scores » (voir schema.sql).
@@ -22,7 +23,8 @@ const COOLDOWN = 20;         // secondes minimum entre deux envois d'une même I
 // paliers de l'objectif commun (potichats sauvés, cumul). Le contenu de chaque palier est dans le jeu (TIERS).
 const TIERS = [50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500, 3000];
 const CHARS = ['naru', 'julien', 'lola', 'vins', 'lou', 'zato']; // personnages jouables (icône au classement)
-const RUN_MAX = 12;          // une partie ne compte pas plus de 12 potichats (on en sauve 5 à 6)
+const RUN_MAX = 12;          // une partie ne compte pas plus de 12 potichats (on en sauve 4 à 7)
+const COMM_K = { facile: 1, normal: 1.5, difficile: 2 }; // un potichat sauvé compte ×K pour l'objectif commun : jouer plus dur fait avancer les paliers plus vite (déc. 2026)
 const RUN_COOLDOWN = 30;     // secondes minimum entre deux parties envoyées par une même IP
 const ORIGINS = [/^https:\/\/maximevda\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 
@@ -73,12 +75,12 @@ async function community(req, db, url) {
   const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + 'nns-run');
   const last = await db.prepare('SELECT last FROM cooldown WHERE ip = ?').bind(ip).first('last');
   if (last && now - last < RUN_COOLDOWN) return json(req, { error: 'Doucement !' }, 429);
-  const n = Math.min(rescued, RUN_MAX);
+  const n = Math.round(Math.min(rescued, RUN_MAX) * COMM_K[input.difficulty]);
   await db.batch([
     db.prepare('INSERT INTO cooldown (ip, last) VALUES (?, ?) ON CONFLICT(ip) DO UPDATE SET last = excluded.last').bind(ip, now),
     db.prepare('INSERT INTO community (id, rescued, runs) VALUES (1, ?, 1) ON CONFLICT(id) DO UPDATE SET rescued = rescued + excluded.rescued, runs = runs + 1').bind(n),
   ]);
-  return json(req, { ok: true, total: await total(db), tiers: TIERS });
+  return json(req, { ok: true, added: n, total: await total(db), tiers: TIERS });
 }
 
 export default {
