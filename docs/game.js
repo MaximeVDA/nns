@@ -299,13 +299,13 @@ const RARITY = [
 // Plafonnés par la rareté de la partie (inchangée : rare 100 % / épique ~50 % / légendaire ~25 %), les trésors donnent maintenant
 // commune 49 % / 27 % / 9 % et épique 7 % / 9 % / 16 % (simulation sur 4 000 parties). La meilleure rareté rencontrée ne change pas.
 const RARITY_ODDS = [[60, 33, 6.5, 0.5], [30, 50, 15, 5], [10, 50, 28, 12], [5, 45, 33, 17]];
-const RAR_UP_MAX = 3; // les améliorations (roue, bague, talent de Naru) vont jusqu'à légendaire
+const RAR_UP_MAX = 3; // les améliorations (roue, bague) vont jusqu'à légendaire
 // RARETÉ DE LA PARTIE (10/12/2026) : tirée au départ, c'est la meilleure rareté qu'on TROUVERA pendant la partie
 // (trésor, boutique, coffre, défi, mini-boss, Stand de tir). Sur une partie complète : une rare au moins à coup sûr,
 // une épique au moins ~1 fois sur 2, une légendaire ~1 fois sur 4 (RUN_TOP_ODDS). Les tirages ne la dépassent jamais ;
 // tant qu'elle n'est pas sortie, chaque arme proposée a RUN_TOP_PITY[étage] de chances d'être de cette rareté,
 // et si elle n'est toujours pas sortie au boss de l'étage 2, il la lâche (filet). Elle peut sortir n'importe où.
-// Les améliorations (Naroue, bague, talent de Naru) ne sont pas des trouvailles : elles peuvent la dépasser.
+// Les améliorations (Naroue, bague) ne sont pas des trouvailles : elles peuvent la dépasser.
 const RUN_TOP_ODDS = [0.5, 0.25, 0.25], RUN_TOP_PITY = [0.15, 0.3, 0.5]; // rare / épique / légendaire
 let runRar = { top: 1, seen: 0 };
 function rollRunTop() {
@@ -1059,7 +1059,7 @@ function submitScore(auto) {
 const CHARS = {
   naru: { name: 'Naru', icon: '🥷', body: '#ff8c1a', hair: '#3b2a20', band: '#25408f', letter: 'N',
             fam: 'chat', fb: { name: "Le chat s'en mêle", lv: ["un troll contrôlé (banni, mouton, qui danse, ralenti) que tu élimines donne +50 % d'XP à l'arme", "tes tirs sur un troll contrôlé ricochent vers un autre troll", "quand ton arme monte de niveau, tous les trolls à l'écran dansent 2 s"] },
-            talent: 'Maître d\'armes', base: 'Ton arme gagne de l\'XP ×1,5.', up1: 'l\'arme en main monte d\'une rareté (déjà légendaire : +0,5 Attaque)', up2: null, minus: 'Zato : tout coûte 25 % plus cher',
+            talent: 'Maître d\'armes', base: 'Ton arme gagne de l\'XP ×1,5.', up1: 'POLYVALENT : une arme ramassée démarre au niveau de celle que tu lâches', up2: 'l\'arme en main passe niveau 5, avec ses deux maîtrises (déjà niveau 5 : +0,5 Attaque)', /* 11/12/2026 : avant, +1 rareté par boss (légendaire trop facile) */ minus: 'Zato : tout coûte 25 % plus cher',
             apply: p => { p.xpK = 1.5; p.priceK = 1.25; } },
   julien: { name: 'Julien', icon: '🚗', body: '#e17055', hair: '#1e1e1e', band: '#ff8c1a', letter: 'J', // Mr Muscle avec la tête du giga-chad : débardeur blanc, biceps gonflés, cheveux courts, mâchoire carrée et barbe courte
             skin: '#d9a47e', chad: true, eyes: 'chad', mouth: 'smirk', noBelt: true, body: '#f5f6fa',
@@ -1324,7 +1324,7 @@ function talentUp() { // power-up pris sur le piédestal d'un boss (déc. 2026 :
   const c = CH(), from = (P.talent || 0) + 1; let txt = talentNext(); P.talent = from;
   if (RS) RS.tal.push('p' + (floorIdx + 1));
   const lvl = P.talent;
-  if (P.char === 'naru') { const t = upgradeWeapon(); if (t) txt = t; else { P.dmg += 0.5; txt = 'arme déjà au maximum : +0,5 Attaque'; } }
+  if (P.char === 'naru') { if (lvl === 1) P.naruCarry = true; else if (wpLevel(P.wpXp) < 5) { P.wpXp = XP_LVL[4]; applyMastery(); txt = `${WEAPONS[P.weapon].name} passe niveau 5 : maîtrises ${MASTERY[P.weapon] ? MASTERY[P.weapon].map(m => m.name).join(' et ') : ''}`; } else { P.dmg += 0.5; txt = 'arme déjà niveau 5 : +0,5 Attaque'; } } // Maître d'armes (11/12/2026) : la maîtrise plutôt que la rareté
   else if (P.char === 'julien') { if (lvl === 1) P.jet = true; else { P.fly = true; const x = P.maxJumps - 2; if (x > 0) { P.maxDashes += x; P.dashes += x; txt += ` (tes ${x} saut${x > 1 ? 's' : ''} en plus devien${x > 1 ? 'nent' : 't'} des dashs)`; } } } // en vol, un saut en plus ne sert plus
   else if (P.char === 'lola') { if (lvl === 1) P.elemK = 1.5; else P.elemP = 0.3; }
   else if (P.char === 'lou') { if (lvl === 1) P.louGuard = P.louReady = true; }
@@ -2308,17 +2308,18 @@ function genRoom(type, F, c) {
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
       const o1 = weaponOffer(); // une seule arme : chaque partie, on fait avec ce que le jeu propose (déc. 2026)
+      // 11/12/2026 : l'arme de Zato doit donner envie. Une rareté de plus que la tienne, sans dépasser la rareté de la partie ;
+      // si tu y es déjà, même rareté mais rodée par Zato : niveau 3, première maîtrise active.
+      const held = P.unarmed ? 0 : P.rarity || 0;
+      if (!o1.up) { o1.rar = Math.max(held, Math.min(held + 1, runRar.top)); if (o1.rar === held) o1.xp = XP_LVL[2]; }
       // prix de base : ×1 / ×1,5 / ×2 selon l'étage, multiplié par la difficulté ; l'inflation Zato s'applique par-dessus (zatoPrice)
       const fm = (1 + floorIdx * 0.5) * PRICE_K;
-      const sale = (x, item, base, rar, up) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, 0, rar); pd.base = base * RAR(rar).price * (famN('biz') >= 3 ? 0.65 : famN('biz') >= 2 ? 0.8 : 1) * (P.speculoos ? 0.9 : 1); pd.up = up; zatoPrice(pd); r.pedestals.push(pd); };
-      sale(W / 2 - 150, o1.k, 20 * fm, o1.rar, o1.up);
-      sale(W / 2 - 260, 'bibite', 25 * fm); // dernier recours : chère
+      const sale = (x, item, base, rar, up, xp) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, 0, rar); if (xp) pd.xp = xp; pd.base = base * RAR(rar).price * (famN('biz') >= 3 ? 0.65 : famN('biz') >= 2 ? 0.8 : 1) * (P.speculoos ? 0.9 : 1); pd.up = up; zatoPrice(pd); r.pedestals.push(pd); };
+      // 11/12/2026 : plus de Bibiffle, de câlin à emporter ni de boost (trop d'objets en vente)
+      sale(W / 2 - 150, o1.k, 20 * fm, o1.rar, o1.up, o1.xp);
+      sale(W / 2 - 260, 'affutage', 35 * fm); // Affûtage : Zato améliore TON arme (voir affutageFx)
       sale(W / 2 + 60, 'cle', 15 * fm); // une clé de coffre, pour qui a des Narouuuz
       sale(W / 2 + 170, 'gaspacho', 8 * fm);
-      sale(W / 2 + 280, 'calin', 18 * fm); // un câlin à emporter : il encaisse le prochain coup
-      // 11/12/2026 : de quoi rester intéressant aux étages 2 et 3, quand l'arme est déjà bien montée
-      sale(W / 2 + 390, 'affutage', 35 * fm); // Affûtage : Zato améliore TON arme (voir affutageFx)
-      sale(W / 2 - 370, 'boost' + randi(0, 2), 25 * fm); // un boost : +0,5 Attaque, +1 cœur ou +1 dash
     } else if (type === 'prems') {
       r.open = false; r.locked = true; // tout se verrouille : il faut choisir
       r.lou = { x: W / 2 - 160, y: (ROWS - 1) * TILE, queue: [], cur: null, t: 0, idleT: 9, choice: null };
@@ -5207,7 +5208,7 @@ function takePedestal(pd) {
   if (/^boost\d$/.test(k)) { pd.taken = true; const b = BOOSTS[+k[5]], t = b.fx(); showBanner(b.label, t, b.col, 2.5, false, true); return; }
   if (k === 'calin') { pd.taken = true; P.shield += 2; showBanner('🤗 Câlin à emporter', 'Il encaisse le prochain coup à ta place', '#ff9ff3', 2.5, false, true); chat('!calin', pick(USERS)); return; }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
-  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; applyMastery(); stats.items++;
+  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; if (k === old) P.wpXp = Math.max(P.wpXp, oldXp); /* ta propre arme améliorée garde son XP */ if (P.naruCarry && k !== old) P.wpXp = Math.max(P.wpXp, XP_LVL[wpLevel(oldXp) - 1] || 0); applyMastery(); stats.items++; // Naru (talent, boss 1) : Polyvalent
   if (RS) RS.wp.push([k, P.rarity, floorIdx + 1]);
   // bandeau court : nom, rareté, icônes des passifs. Le détail (description, passifs, comparaison) est à la pause.
   const wp = WEAPONS[k], R = RAR(P.rarity), icons = perkIcons(P.wpPerks);
