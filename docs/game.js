@@ -169,9 +169,11 @@ const TROLL_HP = [0.64, 1.43, 3.5];
 // mini-boss suit le mode simplement (Facile ×0,75, Lolaptite ×1,25) : plus de montée adoucie d'un étage à l'autre, pour garder le même
 // scénario à chaque étage. Avant : ×4 à ×5 de moins, et le boss 3 tombait en 3 s avec ce build (10 potichats, passifs trop forts).
 // Les boss vulnérables par moments (Pooorc, Pharaon…) ont leur propre réglage (BOSS_CAL).
-const BOSS_HP = [4.6, 6.3, 6.6];
+// 11/12/2026 : boss 1 à moitié de vie (4,6 → 2,3) à l'essai : trop long et trop dur au niveau 1.
+const BOSS_HP = [2.3, 6.3, 6.6];
 // MINI-BOSS : ~60 % d'un boss de l'étage, ~24 s en Normal avec l'équipement du milieu de l'étage.
-const MINI_HP = [4.76, 4.8, 9.13];
+// 11/12/2026 : étage 1 divisé par 2 comme le boss 1 (4,76 → 2,38), pour garder ~60 % du boss.
+const MINI_HP = [2.38, 4.8, 9.13];
 const hpK = (T) => { const f = T[Math.min(floorIdx, 2)]; return T[0] * (1 + (f / T[0] - 1) * D().depth); }; // Facile : monte plus doucement
 const trollHp = () => hpK(TROLL_HP);
 const depth = k => 1 + depthAdd(k) * D().depth; // le mode Facile monte plus doucement
@@ -3088,9 +3090,9 @@ function damagePlayer(n, src, tick = false) { // tick : dégâts en continu (zon
   if (P.louReady && n > 0) { P.louReady = false; P.inv = P.invulnTime; floatText(cx(P), P.y - 34, 'pas aujourd\'hui (Lou)', '#ff6b9a', 13); burst(cx(P), cy(P), '#ff6b9a', 14, 180, 3); if (famLv('lou') >= 3) loveWave(); return; } // Lou (boss 1) : un coup par étage
   if (P.zatoCash && n > 0 && P.coins > 0) if (famLv('zato') >= 3 && Math.random() < 0.5) floatText(cx(P), P.y - 48, 'PILE : Narouuuz sauvés !', '#ffd93d', 13); else { const l = Math.min(5, P.coins); P.coins -= l; floatText(cx(P), P.y - 48, `−${l} Narouuuz`, '#ffd93d', 13); for (let k = 0; k < l; k++) particles.push({ x: cx(P), y: cy(P), vx: rand(-160, 160), vy: rand(-260, -120), life: 0.6, max: 0.6, col: '#ffd93d', size: 4 }); } // Zato : perdus pour de bon
   if (P.stars) { P.stars = 0; floatText(cx(P), P.y - 30, 'étoiles perdues', '#aaa', 11); } // Batte rose : touché, plus d'étoiles
-  // Règle (déc. 2026) : tout coup d'un boss enlève 1 cœur ; tout le reste (trolls, mini-boss, chutes…) ½ cœur
-  n = n <= 0 ? n : tick ? 1 : hitCtx === 'boss' ? 2 : hitCtx === 'foe' ? 1 : n >= 2 && bossRef ? 2 : 1;
-  const heavy = n >= 2; // coup de boss : 1 cœur entier
+  // Règle (11/12/2026) : tout coup enlève ½ cœur, boss compris (avant : 1 cœur entier pour un coup de boss)
+  const heavy = n > 0 && !tick && (hitCtx === 'boss' || (hitCtx !== 'foe' && n >= 2 && bossRef)); // coup de boss : toujours bien signalé
+  n = n <= 0 ? n : 1;
   P.dmgDebt = (P.dmgDebt || 0) + n * D().dmg; n = Math.floor(P.dmgDebt + 1e-9); P.dmgDebt -= n; // D().dmg = 1 dans tous les modes (déc. 2026) : un coup = ½ cœur
   if (P.shield > 0) { // le câlin encaisse en premier
     const a = Math.min(P.shield, n); P.shield -= a; n -= a;
@@ -3101,7 +3103,7 @@ function damagePlayer(n, src, tick = false) { // tick : dégâts en continu (zon
   if (n > 0) P.lastHit = foeInfo(hitFoe) || foeInfo(bossRef) || { name: 'autre (' + room.type + ')', kind: 'autre' }; // pour les statistiques
   if (n > 0 && RS) { const nm = P.lastHit.name.slice(0, 40); RS.dmg[nm] = (RS.dmg[nm] || 0) + n; const f = rsFloor(); if (f) f.dmg += n; if (RS.cur) RS.cur.dmg += n; RS.hp = P.hp - n; }
   P.hp -= n; P.inv = P.invulnTime; shake = heavy ? 12 : 8; rumble(heavy ? 260 : 160, heavy ? 1 : 0.7, 0.4);
-  if (heavy && n > 0) { floatText(cx(P), P.y - 52, n >= 2 ? '−1 ♥' : '−½ ♥', '#ff2e4d', 24, 1.4); burst(cx(P), cy(P), '#ff2e4d', 22, 300, 4); } // coup lourd : bien visible
+  if (heavy && n > 0) { floatText(cx(P), P.y - 52, '−½ ♥', '#ff2e4d', 24, 1.4); burst(cx(P), cy(P), '#ff2e4d', 22, 300, 4); } // coup lourd : bien visible
   P.roomHit = true; // Bits : la salle n'est plus « propre »
   if (cbOn('calin+mob') && P.dashes < P.maxDashes) { P.dashes = P.maxDashes; P.dashCd = 0; cbTag('calin+mob', cx(P), P.y - 56); } // Mobilité + Câlin : repli
   if (cbOn('calin+chaos')) { rings.push({ x: cx(P), y: cy(P), r: 8, max: 120, col: '#ff7f50', life: 0.3 }); let k = 0; for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), cx(P), cy(P)) < 120 + Math.max(e.w, e.h) / 2) { hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 1.5, 0, true, true); k++; } if (k) cbTag('calin+chaos', cx(P), P.y - 72); } // Câlin + Chaos : amour vache
@@ -4702,7 +4704,7 @@ function updateBall(dt) {
   if (b.x - b.rad < TILE) { b.x = TILE + b.rad; b.vx = Math.abs(b.vx) * 0.85; }
   if (b.x + b.rad > W - TILE) { b.x = W - TILE - b.rad; b.vx = -Math.abs(b.vx) * 0.85; }
   const spd = Math.hypot(b.vx, b.vy);
-  if (spd > 220 && dist(b.x, b.y, cx(P), cy(P)) < b.rad + 14 && b.lastHit === 'julien') { damagePlayer(2, b.x); } // tir de Julien (boss) : 1 cœur
+  if (spd > 220 && dist(b.x, b.y, cx(P), cy(P)) < b.rad + 14 && b.lastHit === 'julien') { damagePlayer(2, b.x); } // tir de Julien (boss) : ½ cœur comme tout coup de boss
   const boss = room.enemies.find(e => e.type === 'julien');
   if (boss && b.lastHit === 'naru' && spd > 260 && dist(b.x, b.y, cx(boss), cy(boss)) < b.rad + 34) {
     hurtEnemy(boss, Math.max(14, boss.maxHp * 0.08) * (room.goalK || 1), 0); b.vx *= -0.6; b.vy = -400; b.lastHit = null; shake = 10;
@@ -5358,9 +5360,8 @@ function drawPushups(p) {
   ctx.textAlign = 'center'; ctx.font = 'bold 14px "Trebuchet MS"'; ctx.lineWidth = 3; ctx.strokeStyle = '#000';
   const t = 'Pompe n°' + n + (n > 150 ? ' 😤' : ''); ctx.strokeText(t, x, p.y - 4); ctx.fillStyle = '#fff'; ctx.fillText(t, x, p.y - 4);
 }
-// vie critique : le pire coup possible (1 cœur) pourrait être le dernier
-// Naru clignote quand le prochain coup peut le tuer : 1 cœur dans la salle du boss (tant qu'il vit : ses coups enlèvent 1 cœur), ½ cœur partout ailleurs
-const lowLife = () => P.hp + P.shield <= Math.floor((room && bossFight() ? 2 : 1) * D().dmg + (P.dmgDebt || 0) + 1e-9);
+// vie critique : Naru clignote quand le prochain coup peut le tuer (½ cœur, boss compris depuis le 11/12/2026)
+const lowLife = () => P.hp + P.shield <= Math.floor(D().dmg + (P.dmgDebt || 0) + 1e-9);
 function drawNaru() {
   const p = P;
   if (p.freeze > 0 && p.pushT) { drawPushups(p); return; }
