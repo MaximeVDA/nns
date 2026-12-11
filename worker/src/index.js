@@ -78,7 +78,7 @@ async function saveRun(req, env, db, input, rescued, time) {
   const ipRaw = req.headers.get('CF-Connecting-IP') || '';
   const who = ipRaw ? await sha(ipRaw + (env.SALT || 'nns') + 'joueur') : null; // même identité que le classement
   const pid = /^[a-z0-9]{16,40}$/.test(String(input.pid ?? '')) ? String(input.pid) : null;
-  const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} '’\-.!]{1,32}$/u.test(n))
+  const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} _()'’\-.!]{1,32}$/u.test(n))
     ? JSON.stringify(input.potis) : null;
   const num = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
   // détail de la partie (déc. 2026) : dégâts par source, étages, combats de boss, armes, achats… gardé tel quel en JSON
@@ -198,7 +198,7 @@ export default {
     // arme et potichats de la run : facultatifs, juste affichés (le jeu vérifie que l'arme et les potichats existent)
     const weapon = /^[a-z0-9_]{1,24}$/i.test(String(input.weapon ?? '')) ? String(input.weapon) : null;
     const rar = int(input.rar, 0, 3), lvl = int(input.lvl, 0, 9);
-    const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} '’\-.!]{1,32}$/u.test(n))
+    const potis = Array.isArray(input.potis) && input.potis.length <= 30 && input.potis.every(n => typeof n === 'string' && /^[\p{L}\p{N} _()'’\-.!]{1,32}$/u.test(n))
       ? JSON.stringify(input.potis) : null;
 
     // --- qui joue ? IP hachée + jeton aléatoire gardé par le navigateur (déc. 2026) ---
