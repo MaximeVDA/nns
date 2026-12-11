@@ -161,7 +161,7 @@ function bench({ weapons = Object.keys(WEAPONS), rars = [0], floors = [0], diffs
 // LVL_MUL neutralisé (tout à 1) pour ne mesurer que l'arme. calibrate() ajuste WPN_CAL pour que chaque arme et chaque palier
 // tombent sur le temps médian des armes au palier 0. Asynchrone : calibrate() puis lire CAL.log / CAL.done, résultat dans CAL.out.
 const CAL_LEVELS = ['narubar', 'abysses', 'arene', 'station', 'outer', 'supermarche', 'horde', 'stardoux'];
-const STAGE_XP = [0, 25, 70];
+const STAGE_XP = [0, XP_LVL[2], XP_LVL[4]]; // niveaux 1, 3 et 5
 function weaponTime(k, stage, { perkList = [], floors = [0, 1, 2], levels = CAL_LEVELS, boss = true } = {}) {
   const keep = LVL_MUL.slice(); LVL_MUL.fill(1);
   let t = 0;
@@ -229,7 +229,7 @@ async function refineCal({ weapons = Object.keys(WEAPONS), iters = 2, k = 2, tar
 // calibrateBosses() ajuste BOSS_CAL (PV) vers la médiane des boss ; asynchrone, résultat dans BCAL.out.
 const BOSS_DUO = { rex: ['pteroAlpha'], calendrier: ['braqueuse'] };
 const BCAL = { log: [], done: false, out: null };
-function bossTime(level, { weapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'], floors = [0, 1, 2], rar = 1, xp = 25 } = {}) {
+function bossTime(level, { weapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'], floors = [0, 1, 2], rar = 1, xp = 60 } = {}) {
   let t = 0, n = 0;
   for (const f of floors) for (const w of weapons) { t += runBoss({ weapon: w, rar, floor: f, diff: 1, level, seed: 1, xp, maxT: 400 }).t; n++; }
   return t / n;
@@ -252,7 +252,7 @@ async function calibrateBosses({ iters = 3, levels = LEVEL_KEYS, target: fixed =
 // ---------- ÉTALONNAGE DES MINI-BOSS ----------
 // Même build moyen que pour les boss ; cible fixe (≈ 40 % d'un boss) : calibrateMinis() ajuste MINI_CAL, résultat dans MCAL.out.
 const MCAL = { log: [], done: false, out: null };
-function runMini({ weapon, rar = 1, floor = 0, diff = 1, level, seed = 1, maxT = 200, xp = 25 } = {}) {
+function runMini({ weapon, rar = 1, floor = 0, diff = 1, level, seed = 1, maxT = 200, xp = 60 } = {}) {
   Math.random = seeded(seed * 7919 + floor * 131 + diff * 17 + 9);
   diffIdx = diff; charKey = 'naru'; startGame();
   const L = LEVELS.find(l => l.key === level) || LEVELS[0];

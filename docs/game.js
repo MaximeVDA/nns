@@ -152,11 +152,27 @@ const LEVELS = [
 ];
 const RUN_FLOORS = 3;
 const LV = () => levels[floorIdx];
-// la difficulté grimpe d'un étage à l'autre (on accumule du stuff) : PV, nombre, nervosité et vitesse des tirs
-// bossHp : 1,5 (déc. 2026, avec le chat captivé) : boss ×1 / ×2,5 / ×4 en Normal. Arriver faible au boss des étages 2 et 3
-// coûte cher en retard ; une bonne arme trouvée tôt suffit à rusher (mesures : outils/banc-equilibrage.html, benchBoss).
-const DEPTH = { hp: 0.4, bossHp: 1.5, aggr: 0.12, bspd: 0.08 };
-const depth = k => 1 + floorIdx * DEPTH[k] * D().depth; // le mode Facile monte plus doucement
+// la difficulté grimpe d'un étage à l'autre (on accumule du stuff) : vie (TROLL_HP, ci-dessous), nervosité et vitesse des tirs ;
+// le nombre de trolls, lui, ne change pas. BOSS_HP : vie des boss par étage (voir aussi BOSS_CAL). Arriver faible au boss coûte cher.
+// Les boss et mini-boss ont leur propre nervosité et vitesse de tir (bossAggr, bossBspd) et leur propre vie (BOSS_HP, MINI_HP).
+const DEPTH = { aggr: [0, 0.32, 1], bspd: [0, 0.13, 0.3], count: [0, 0, 0], /* même nombre de trolls à chaque étage (11/12/2026) : ils deviennent plus résistants, pas plus nombreux */ bossAggr: [0, 0.12, 0.24], bossBspd: [0, 0.08, 0.16] }; // bonus par étage (1, 2, 3) ; count : trolls en plus par salle de combat
+const depthAdd = k => DEPTH[k][Math.min(floorIdx, DEPTH[k].length - 1)];
+// VIE DES TROLLS (11/12/2026, 4e réglage, avec les passifs renforcés) : réglée en COUPS QUI TOUCHENT par troll tué, pour un joueur qui
+// explore normalement (commune Nv 2 + 1 potichat / rare Nv 3 + 3 potichats + 0,5 Att. / épique Nv 4 + 4 potichats + 1 Att., passifs au hasard).
+// Au banc (médiane, quartiles) : étage 1 3 coups (2-6), étage 2 4 (3-6), étage 3 3 (2-6). Très bonne partie (épique Nv 3 à l'étage 1,
+// légendaire Nv 5 ensuite, 3 à 7 potichats) : 2 / 2 / 3 coups. ~5 % des trolls tombent en un coup (~17 % à l'étage 3 : petits trolls,
+// armes à zone ; ça ne bouge pas avec leur vie). Sans potichats ni passifs (qui fonce au boss) : ~5 coups à l'étage 3.
+const TROLL_HP = [0.64, 1.6, 4.0];
+// VIE DES BOSS par étage (11/12/2026) : le même scénario à chaque étage, ~30 tirs avec un équipement correct pour l'étage
+// (épique Nv 3 + 2 potichats / épique Nv 4 + 4 potichats + 0,5 Att. / épique Nv 5 + 6 potichats + 1 Att.). Au boss 3 (banc, médiane des boss) :
+// légendaire Nv 5 + 7 potichats 23 tirs · légendaire Nv 5 + 5-6 potichats 25 · épique Nv 5 + 6 potichats 30 · rare Nv 5 + 6 potichats 38 ·
+// rare Nv 2 + 5 potichats 42 · commune Nv 1 + 4 potichats 69. Les boss vulnérables par moments (Pooorc, Pharaon…) demandent moins de tirs.
+const BOSS_HP = [1.3, 1.4, 1.75];
+// MINI-BOSS : ~60 % des tirs du boss de l'étage avec le même équipement correct : ~18 tirs au banc à chaque étage.
+const MINI_HP = [1.15, 1.28, 2.55];
+const hpK = (T) => { const f = T[Math.min(floorIdx, 2)]; return T[0] * (1 + (f / T[0] - 1) * D().depth); }; // Facile : monte plus doucement
+const trollHp = () => hpK(TROLL_HP);
+const depth = k => 1 + depthAdd(k) * D().depth; // le mode Facile monte plus doucement
 
 const USERS = ['VinsGecko', 'Valentin', 'Lolaptite', 'Julien', 'Zato', 'LyricSkipper', 'ChesterZedog', 'cocoline99',
   'Acres_Sharingan', 'Titi_Tc59', 'Dubeys', 'Honoré', 'Klorokin', 'Tonewa2020', 'Foxyes', 'EdwigeRiyuk', 'CrazyGroot', 'tchernobyl_7', 'ctarwen'];
@@ -231,20 +247,27 @@ const WEAPONS = {
 // Équilibrage (novembre 2026) : dégâts réglés d'après des mesures en jeu (cible seule de près/de loin, groupe de 5),
 // pour qu'aucune arme n'écrase les autres : chacune a son point fort (cible seule, groupe, contrôle, utilité).
 // --- PASSIFS D'ARME : une arme rare en a 1, épique 2, légendaire 3 (commune : aucun). Ils restent attachés à l'arme. ---
+// PASSIFS (11/12/2026) : la rareté ne donne que des passifs, et chacun doit valoir ~+35-40 % de vitesse pour tuer (mesuré au banc,
+// salles + boss), pour que commune / rare / épique / légendaire tuent à ×0,75 / ×1 / ×1,5 / ×2 environ. Un passif utilitaire doit
+// rapporter l'équivalent (Narouuuz, soins…). Valeurs réglables ici.
+// Mesure (banc, visée humaine, 6 armes, salles + boss des 3 étages, passifs au hasard) : vitesse pour tuer par rapport à une rare,
+// commune ×0,74 · épique ×1,39 · légendaire ×1,91 (cible ×0,75 / ×1,5 / ×2). Un passif seul vaut ~+40 % ; ils ne s'additionnent pas tout à fait.
+// Cupide : +1/+2/+3 Narouuuz par troll selon l'étage ≈ un Affûtage par étage. Vampirique : ~6 ½♥ par étage ≈ ce que ce gain de dégâts évite.
+const PK = { gonfle: 1.55, survolte: 0.58, critP: 0.35, critK: 3, execHp: 0.5, execK: 3.3, burnK: 0.65, gelP: 0.45, gelK: 3.6, perfK: 1.32, elecP: 0.35, elecK: 1.5, geantR: 1.6, geantK: 1.48, repK: 1.6, chercK: 1.32, vampN: 6 };
 const WEAPON_PERKS = {
-  brulure:    { name: 'Flambé', icon: '🔥', desc: 'les tirs enflamment les trolls (2 s)' },
-  gel:        { name: 'Givré', icon: '❄️', desc: '15 % de chances de geler 1 s' },
-  critique:   { name: 'Critique', icon: '💥', desc: '15 % de chances de faire ×2,5 dégâts' },
-  perforant:  { name: 'Perforant', icon: '🗡️', desc: 'les tirs traversent les trolls', proj: true },
-  vampire:    { name: 'Vampirique', icon: '🩸', desc: '½ cœur tous les 15 trolls éliminés' },
-  cupide:     { name: 'Cupide', icon: '💰', desc: '+1 Narouuuz par troll éliminé' },
-  survolte:   { name: 'Survolté', icon: '⚡', desc: 'cadence de tir +15 %' },
-  gonfle:     { name: 'Gonflé', icon: '💪', desc: 'dégâts +15 %' },
-  electrique: { name: 'Électrique', icon: '🔌', desc: '20 % de chances de toucher aussi les voisins' },
-  repoussant: { name: 'Repoussant', icon: '👊', desc: 'les tirs repoussent les trolls' },
-  chercheur:  { name: 'Tête chercheuse', icon: '🎯', desc: 'les tirs suivent les trolls', proj: true },
-  geant:      { name: 'Grand format', icon: '🔍', desc: 'projectiles 40 % plus gros', proj: true },
-  executeur:  { name: 'Exécuteur', icon: '☠️', desc: '+60 % de dégâts sur un troll à moins de 30 % de vie' },
+  brulure:    { name: 'Flambé', icon: '🔥', desc: 'les tirs enflamment les trolls : +65 % de dégâts en brûlure' },
+  gel:        { name: 'Givré', icon: '❄️', desc: '45 % de chances de geler 1 s ; un troll gelé encaisse ×3,6 (un boss : +30 %)' },
+  critique:   { name: 'Critique', icon: '💥', desc: '35 % de chances de faire ×3 dégâts' },
+  perforant:  { name: 'Perforant', icon: '🗡️', desc: 'les tirs traversent les trolls, dégâts +32 %', proj: true },
+  vampire:    { name: 'Vampirique', icon: '🩸', desc: '½ cœur tous les 6 trolls éliminés' },
+  cupide:     { name: 'Cupide', icon: '💰', desc: '+1 Narouuuz par troll éliminé (+2 à l\'étage 2, +3 à l\'étage 3)' },
+  survolte:   { name: 'Survolté', icon: '⚡', desc: 'cadence de tir +70 %' },
+  gonfle:     { name: 'Gonflé', icon: '💪', desc: 'dégâts +55 %' },
+  electrique: { name: 'Électrique', icon: '🔌', desc: 'dégâts +50 %, 35 % de chances de toucher aussi les voisins' },
+  repoussant: { name: 'Repoussant', icon: '👊', desc: 'les tirs repoussent les trolls, dégâts +60 %' },
+  chercheur:  { name: 'Tête chercheuse', icon: '🎯', desc: 'les tirs suivent les trolls, dégâts +32 %', proj: true },
+  geant:      { name: 'Grand format', icon: '🔍', desc: 'projectiles 60 % plus gros, dégâts +48 %', proj: true },
+  executeur:  { name: 'Exécuteur', icon: '☠️', desc: '×3,3 dégâts sur un troll à moins de 50 % de vie' },
 };
 // les passifs « projectile » n'ont de sens que pour les tirs classiques (pas le rayon, le cri, la lame, les pièges…)
 const projPerkOk = wp => !(wp.beam || wp.cone || wp.melee || wp.deploy || wp.sticky || wp.missile || wp.puddle || wp.trap || wp.bubble || wp.vortex || wp.roll || wp.ricochet || wp.late || wp.plank || wp.whip);
@@ -257,19 +280,22 @@ const hasPerk = q => !!(P && P.wpPerks && P.wpPerks.includes(q));
 const perkIcons = perks => (perks || []).map(q => WEAPON_PERKS[q].icon).join(' ');
 const perkLine = perks => perks.map(q => WEAPON_PERKS[q].icon + ' ' + WEAPON_PERKS[q].name + ' : ' + WEAPON_PERKS[q].desc).join('  ·  ');
 let perkBusy = false; // évite qu'un câlin électrique en déclenche un autre en chaîne
-// --- RARETÉS : chaque arme trouvée a une rareté ; elle multiplie dégâts et cadence, le prix et la revente ---
+// --- RARETÉS : chaque arme trouvée a une rareté : elle donne ses passifs et fixe le prix et la revente ---
 const RARITY = [
-  // dégâts × cadence : rare ×1,2 · épique ×1,4 · légendaire ×1,6 ; size grossit les projectiles.
-  // Règle (09/12/2026) : à niveau égal, une rareté de plus est TOUJOURS meilleure, quelle que soit l'arme. Les passifs
-  // changent la façon de faire mal, pas la quantité : leur gain est retiré des dégâts de base (PERK_VAL, voir wpPower).
+  // 11/12/2026 : LA RARETÉ NE DONNE QUE DES PASSIFS (1 / 2 / 3), plus aucune stat (avant : dégâts × cadence ×1,2 / ×1,4 / ×1,6,
+  // projectiles plus gros, et la valeur des passifs retirée des dégâts). Chaque passif apporte maintenant sa vraie valeur
+  // (~+40 % chacun, voir PK ; Cupide et Vampirique rapportent l'équivalent) : tomber sur des passifs qui vont bien à l'arme, c'est la chance.
   { key: 'commune',    name: 'commune',    col: '#b2bec3', dmg: 1,    delay: 1,    size: 1,    price: 1,   sell: 1 },
-  { key: 'rare',       name: 'rare',       col: '#4d96ff', dmg: 1.15, delay: 0.96, size: 1.05,  price: 1.4, sell: 1.5 },
-  { key: 'epique',     name: 'épique',     col: '#a55eea', dmg: 1.3,  delay: 0.93, size: 1.1,  price: 2,   sell: 2.5 },
-  { key: 'legendaire', name: 'légendaire', col: '#ffd93d', dmg: 1.45, delay: 0.9,  size: 1.2,  price: 3,   sell: 4 },
+  { key: 'rare',       name: 'rare',       col: '#4d96ff', dmg: 1, delay: 1, size: 1, price: 1.4, sell: 1.5 },
+  { key: 'epique',     name: 'épique',     col: '#a55eea', dmg: 1, delay: 1, size: 1, price: 2,   sell: 2.5 },
+  { key: 'legendaire', name: 'légendaire', col: '#ffd93d', dmg: 1, delay: 1, size: 1, price: 3,   sell: 4 },
 ];
 // chances de tirage (%) selon l'étage : une rare, c'est courant ; une épique, de la chance ; une légendaire, l'exception
 // bonus : les récompenses méritées (coffre, élite, défi, salle du temps) tirent une ligne plus haut
-const RARITY_ODDS = [[60, 33, 6.5, 0.5], [50, 40, 9, 1], [40, 46, 12, 2], [32, 50, 15, 3]];
+// 11/12/2026 : la rareté ne montait presque pas d'un étage à l'autre (trésor : épique 6 % / 6 % / 7 %, commune 50 % / 44 % / 36 %).
+// Plafonnés par la rareté de la partie (inchangée : rare 100 % / épique ~50 % / légendaire ~25 %), les trésors donnent maintenant
+// commune 49 % / 27 % / 9 % et épique 7 % / 9 % / 16 % (simulation sur 4 000 parties). La meilleure rareté rencontrée ne change pas.
+const RARITY_ODDS = [[60, 33, 6.5, 0.5], [30, 50, 15, 5], [10, 50, 28, 12], [5, 45, 33, 17]];
 const RAR_UP_MAX = 3; // les améliorations (roue, bague, talent de Naru) vont jusqu'à légendaire
 // RARETÉ DE LA PARTIE (10/12/2026) : tirée au départ, c'est la meilleure rareté qu'on TROUVERA pendant la partie
 // (trésor, boutique, coffre, défi, mini-boss, Stand de tir). Sur une partie complète : une rare au moins à coup sûr,
@@ -294,13 +320,30 @@ function rollRarity(bonus = 0) {
 }
 const RAR = i => RARITY[i || 0];
 // ---------- XP DES ARMES (déc. 2026) ----------
-// Chaque arme gagne de l'XP avec les trolls éliminés pendant qu'on la tient : niveaux 1 à 5, +6 % de dégâts par niveau,
+// Chaque arme gagne de l'XP avec les trolls éliminés pendant qu'on la tient : niveaux 1 à 5, +3 % de puissance par niveau,
 // et une MAÎTRISE propre à l'arme aux niveaux 3 et 5. L'XP reste attachée à l'arme, même posée sur un piédestal :
-// une commune bien montée peut valoir mieux qu'une rare toute neuve.
-const XP_LVL = [0, 10, 25, 45, 70]; // XP cumulée pour atteindre les niveaux 1 à 5 (troll : 1, nid : 2, élite : 5, boss : 10)
+// le niveau reste un léger bonus : une rareté de plus vaut toujours mieux (voir LVL_MUL).
+const XP_LVL = [0, 25, 52, 78, 105]; // XP cumulée pour atteindre les niveaux 1 à 5 (troll : 1, nid : 2, élite : 5, boss : 10), × XP_FLOOR
+// 11/12/2026 (2e réglage) : UN PALIER DE MAÎTRISE PAR ÉTAGE. Un étage vidé rapporte 59 / 58 / 80 XP (boss compris, médiane de 20 étages ;
+// même nombre de trolls par salle, mais le raid a une vague de plus au dernier étage) ;
+// XP_FLOOR le ramène à ~55 partout. L'arme de départ gardée : Nv 3 à la fin de l'étage 1, Nv 5 à la fin de l'étage 2 (90 % des salles).
+// Une arme trouvée aux 3/4 de l'étage 1 (ou au début du 2) n'atteint le Nv 5 qu'en faisant ~90 % des salles jusqu'au bout.
+const XP_FLOOR = [1, 1, 0.7];
+// 11/12/2026 : ×2,5 (avant : 10/25/45/70). Un étage vidé rapporte ~50 XP aux étages 1-2 et ~80 au 3 (Naru ×1,5) : une arme
+// trouvée au milieu de l'étage 1 était déjà niveau 5 au premier boss. Désormais : niveau 2-3 au boss 1, niveau 5 au cours de l'étage 3.
 // Puissance par niveau, maîtrise comprise : à rareté égale, un niveau de plus est TOUJOURS meilleur, quelle que soit l'arme.
-// Une rareté (×1,2 puis +0,2) vaut entre un et deux niveaux : rare Nv 1 entre commune Nv 2 et Nv 3. Au joueur d'arbitrer.
-const LVL_MUL = [1, 1.1, 1.25, 1.37, 1.55];
+// 11/12/2026 : le Nv 5 vaut environ une rareté et demie (×1,36) : garder l'arme de départ jusqu'au bout vaut la peine.
+// Une arme plus rare ne vaut plus que par ses passifs : une Nv 5 bien montée vaut souvent mieux qu'une rare neuve. Un palier par niveau :
+// Nv 2 et Nv 4 : +8 % de DÉGÂTS ou de CADENCE (l'ordre dépend de l'arme, voir lvRate) ; Nv 3 et Nv 5 : une maîtrise (+8 % chacune).
+const LVL_MUL = [1, 1.08, 1.17, 1.26, 1.36];
+const LVL_CAL_K = 1.17 / 1.25; // boss et mini-boss étaient étalonnés avec une arme rare Nv 3 à ×1,25 : même durée avec le nouveau ×1,17
+// Cadence ou dégâts d'abord : les armes lentes (délai ≥ 0,5 s) gagnent la cadence au Nv 2 et les dégâts au Nv 4, les rapides l'inverse.
+// Sans effet de cadence (mesuré au banc : la cadence n'y change rien) : les deux paliers sont des dégâts.
+const LVL_NO_RATE = new Set(['figurines', 'ringlight', 'croquettes']);
+const LVL_RATE_AT = Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, LVL_NO_RATE.has(k) ? 0 : w.delay >= 0.5 ? 2 : 4]));
+function lvRate(k = P.weapon, lv = wpLevel(P.wpXp)) { // diviseur du délai de tir ; la puissance totale reste LVL_MUL
+  const at = LVL_RATE_AT[k]; return at && lv >= at ? LVL_MUL[at - 1] / LVL_MUL[at - 2] : 1;
+}
 const wpLevel = xp => XP_LVL.filter(t => (xp || 0) >= t).length;
 const mStage = lv => (lv >= 5 ? 2 : lv >= 3 ? 1 : 0); // 0 : sans maîtrise, 1 : maîtrise Nv 3, 2 : les deux
 // ÉTALONNAGE (banc d'essai, calibrate() dans outils/banc-equilibrage.html) : multiplicateur de dégâts par arme et par palier
@@ -362,12 +405,12 @@ const WPN_CAL = {
   tranq: [1.355, 1.276, 1.239],
 };
 // gain moyen de chaque passif, mesuré au banc ; compensé dans les dégâts de base (voir RARITY)
-const PERK_VAL = { gonfle: 0.098, survolte: 0.158, critique: 0.164, perforant: 0.14, executeur: 0.072, electrique: 0.04, chercheur: 0.256, brulure: 0.029, geant: 0.029 }; // mesuré en visée humaine le 10/12/2026 (la tête chercheuse vaut bien plus quand on vise mal)
+const PERK_VAL = { gonfle: 0.41, survolte: 0.41, critique: 0.41, perforant: 0.4, executeur: 0.4, electrique: 0.39, chercheur: 0.39, brulure: 0.42, geant: 0.41, gel: 0.42, repoussant: 0.43 }; // ≈ gain de vitesse pour tuer, salles + boss, visée humaine (11/12/2026 : mesuré à +31-34 % avec PK un cran plus bas, puis PK monté de ~30 %)
 // (mesure au banc : critique +16 %, perforant +12 %, survolté +12 %, gonflé +7 %… en temps de salle, trajets compris ; arrondi en dégâts)
 function wpPower(k = P.weapon, xp = P.wpXp, perks = P.wpPerks) {
   const lv = wpLevel(xp), c = (WPN_CAL[k] || [1, 1, 1])[mStage(lv)];
-  let pc = 1; for (const q of perks || []) pc /= 1 + (PERK_VAL[q] || 0);
-  return LVL_MUL[lv - 1] * c * pc;
+  const pc = 1; // les passifs ne sont plus retirés des dégâts (PERK_VAL ne sert plus qu'au banc et à l'information)
+  return LVL_MUL[lv - 1] / lvRate(k, lv) * c * pc; // la part « cadence » du niveau passe par le délai de tir
 }
 const lvlPct = lv => Math.round((LVL_MUL[lv - 1] - 1) * 100);
 // mul : multiplie un champ de l'arme ; set : le remplace. Les maîtrises renforcent ce qui rend l'arme unique.
@@ -433,11 +476,11 @@ function applyMastery() {
 }
 function gainXp(n) {
   if (!P || state !== 'play') return;
-  const before = wpLevel(P.wpXp); P.wpXp = (P.wpXp || 0) + n * (P.xpK || 1); const after = wpLevel(P.wpXp); // Naru ×1,5, Lou ×0,75
+  const before = wpLevel(P.wpXp); P.wpXp = (P.wpXp || 0) + n * (P.xpK || 1) * XP_FLOOR[Math.min(floorIdx, 2)]; const after = wpLevel(P.wpXp); // Naru ×1,5, Lou ×0,75
   if (after <= before) return;
   applyMastery();
   const m = MASTERY[P.weapon], t = m && (after === 3 ? m[0] : after === 5 ? m[1] : null), wp = WEAPONS[P.weapon];
-  showBanner(`⬆ ${wp.name} — niveau ${after}`, t ? `Maîtrise : ${t.name} (${t.desc})` : `+${lvlPct(after) - lvlPct(before)} % de dégâts avec cette arme`, '#7bed9f', t ? 3.5 : 2.5, !t, true);
+  showBanner(`⬆ ${wp.name} — niveau ${after}`, t ? `Maîtrise : ${t.name} (${t.desc})` : `+${lvlPct(after) - lvlPct(before)} % de ${LVL_RATE_AT[P.weapon] === after ? 'cadence' : 'dégâts'} avec cette arme`, '#7bed9f', t ? 3.5 : 2.5, !t, true);
   burst(cx(P), cy(P), '#7bed9f', 18, 220);
   if (famLv('naru') >= 3 && room) { let k = 0; for (const e of room.enemies) if (!e.dead && !e.boss && !EDEF[e.type].nest && cx(e) > camX - 20 && cx(e) < camX + W + 20) { e.danceT = Math.max(e.danceT || 0, 2); k++; } if (k) { floatText(cx(P), P.y - 60, '♪ LE CHAT FÊTE LE LEVEL UP ♪', '#ff6b9a', 15); chat('LEVEL UP PogChamp', pick(USERS)); } } // Naru, famille Chat
   if (t) chat(pick(['elle a pris du niveau', 'maîtrise débloquée !', 'fidèle à son arme <3', 'le grind paie']));
@@ -1321,7 +1364,7 @@ function startGame() {
 const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CHESTS_PER_FLOOR = 3; // cages garanties : POTI_CAGES, étage par étage (5 en tout) ; + parfois une cage en salle au trésor (25 %) ou dans un coffre (12 %)
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
-const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚑ DÉFI', col: '#ff9f43' }, elite: { txt: '✪ MINI-BOSS', col: '#ff7f50' }, temps: { txt: '🎯 STAND DE TIR', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
+const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚔ RAID', col: '#ff9f43' }, elite: { txt: '✪ MINI-BOSS', col: '#ff7f50' }, temps: { txt: '🎯 STAND DE TIR', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
 // salle de la clé vidée : plus d'icône ni de panneau, c'est une salle comme les autres
 const keyGone = c => c.type === 'cles' && !!c.room && c.room.pedestals.every(p => p.taken);
 const roomDone = c => keyGone(c) || (c.type === 'defi' && !!c.room && !!c.room.waveDone) || (c.type === 'elite' && !!c.room && !!c.room.eliteDone) || (c.type === 'temps' && !!c.room && !!c.room.timeDone); // clé prise / défi réussi / élite vaincu / salle du temps jouée
@@ -1466,8 +1509,8 @@ function enterRoom(from) {
   }
   if (room.type === 'defi' && room.wave === undefined) {
     room.wave = 0; room.waveT = 2.2;
-    showBanner('⚑ SALLE DE DÉFI', `${room.waves.length} vagues de trolls. Les portes restent fermées jusqu'au bout… et le loot est énorme.`, '#ff9f43', 7); banner.defiIntro = true;
-    chat(pick(['oh une salle de défi', 'c\'est un piège ??', 'GL Naru, gros loot à la clé']));
+    showBanner('⚔ RAID DE TROLLS', `${room.waves.length} vagues de trolls débarquent. Les portes restent fermées jusqu'au bout… et le loot est énorme.`, '#ff9f43', 7); banner.defiIntro = true;
+    chat(pick(['RAID DE TROLLS', 'ils arrivent en masse là', 'c\'est un piège ??', 'GL Naru, gros loot à la clé']));
   }
   if (room.type === 'boss' && room.enemies.some(e => e.boss)) {
     const d = EDEF[LV().boss], sw = swapBoss(LV().boss);
@@ -1624,9 +1667,11 @@ function throwBibite() {
   if (Math.random() < 0.4) chat(pick(['LA BIBIFFLE', 'qu\'est-ce que c\'est que ce truc', 'Bibite valide', 'ça va péter']));
 }
 function bibiteBoom(b) {
-  const R = 120, dmg = naruDmg() * 8 * D().ehp; // suit la résistance des trolls du mode
+  // 11/12/2026 : suit la vie des trolls (mode ET étage : avant, elle ne tuait plus rien à l'étage 3) et rase tout troll ordinaire
+  // dans un grand rayon. Contre un boss ou un mini-boss : 12 % de sa vie max au plus (trois Bibiffles ≈ un tiers du combat).
+  const R = 160, dmg = naruDmg() * 12 * D().ehp * trollHp();
   for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), b.x, b.y) < R + Math.max(e.w, e.h) / 2) {
-    hurtEnemy(e, dmg, Math.sign(cx(e) - b.x) * 400, true);
+    hurtEnemy(e, e.boss ? Math.min(dmg, e.maxHp * 0.12) : dmg, Math.sign(cx(e) - b.x) * 400, true);
     if (!e.dead && !e.boss) { pushEnemy(e, Math.sign(cx(e) - b.x) * 50, -20); e.vy = -280; }
   }
   for (const o of room.props || []) if (o.kind === 'boom' && !o.dead && Math.abs(o.x - b.x) < R) o.fuse = 0.15; // fait sauter le décor
@@ -1776,11 +1821,10 @@ function eliteDown(e) {
   const x = cx(e), y = cy(e), n = 6 + 3 * floorIdx;
   for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-10, 10), y, vx: rand(-240, 240), vy: rand(-480, -240), w: 10, h: 10, t: 0 });
   room.pickups.push({ kind: 'key', x, y: y - 20, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
-  room.pickups.push({ kind: 'bibite', x: x, y: y - 20, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
   let what = riskPrize(x).txt;
   if (Math.random() < 0.5) { const b = pick(BOOSTS), sub = b.fx(); what += `, et ${b.label} (${sub})`; }
   if (e.mini && MINI_BOSS[e.type]) floatText(cx(e), e.y - 30, MINI_BOSS[e.type].last, '#ffeaa7', 14, 3);
-  const t1 = e.mini ? 'MINI-BOSS VAINCU !' : 'ÉLITE VAINCU !', s1 = `${e.elite.name} est tombé  ·  ${n} Narouuuz, une clé, une Bibiffle et ${what}`;
+  const t1 = e.mini ? 'MINI-BOSS VAINCU !' : 'ÉLITE VAINCU !', s1 = `${e.elite.name} est tombé  ·  ${n} Narouuuz, une clé et ${what}`;
   showBanner(t1, s1, '#ff7f50', readTime(t1, s1));
   shake = 10; rumble(350, 0.8);
   chat(pick(['GG LE MINI-BOSS', 'il est tombé !!', 'ratio', 'c\'est de toute beauté']), pick(USERS)); chat('!honteux', 'Julien');
@@ -1941,7 +1985,7 @@ const PROPS = {
   tombeau:     { kind: 'boom', name: 'Jarre maudite', fx: 'poison', dmg: 1, r: 100, col: '#7bed9f', word: ['MALÉDICTION !', 'POUF !'], hint: ['la jarre est maudite, vise-la', 'nuage maudit incoming'] },
   ark:         { kind: 'boom', name: 'Buisson de narcobaies', fx: 'sleep', dmg: 1, r: 115, col: '#a29bfe', word: ['Zzz…', 'NARCO !'], hint: ['les narcobaies endorment les dinos', 'tire dans le buisson'] },
 };
-const propDmg = d => d * depth('hp') * D().ehp; // suit les PV des trolls (étage et mode)
+const propDmg = d => d * trollHp() * D().ehp; // suit les PV des trolls (étage et mode)
 
 function placeProps(r, F, nearDoor) {
   const def = PROPS[F.key]; r.props = []; r.zones = []; if (!def) return;
@@ -2126,7 +2170,7 @@ function drawProps() {
     ctx.restore();
   }
 }
-// ---------- SALLE DE DÉFI : des vagues de trolls, un gros loot à la clé ----------
+// ---------- SALLE DE RAID (ex-salle de défi, clé interne 'defi') : des vagues de trolls, un gros loot à la clé ----------
 function makeWaves(F) {
   const nW = floorIdx >= 2 ? 4 : 3, waves = [];
   for (let w = 0; w < nW; w++) {
@@ -2169,9 +2213,9 @@ function updateDefi(dt) {
   room.pickups.push({ kind: 'key', x: cx(P), y: cy(P) - 40, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
   room.pickups.push({ kind: 'bibite', x: cx(P) - 30, y: cy(P) - 40, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
   room.pickups.push({ kind: 'heart', x: cx(P) + 30, y: cy(P) - 40, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
-  showBanner('DÉFI RÉUSSI !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur, une Bibiffle${wpTxt}`, '#ffd93d', 12);
+  showBanner('RAID REPOUSSÉ !', `${b.label} (${sub})  ·  ${nCoins} Narouuuz, une clé, un cœur, une Bibiffle${wpTxt}`, '#ffd93d', 12);
   burst(cx(P), cy(P), '#ffd93d', 50, 380, 6);
-  chat('GGGGG LE DÉFI', 'VinsGecko'); chat(pick(['le loot de fou', 'c\'est de toute beauté', 'incroyaaaaable']), 'ChesterZedog');
+  chat('GGGGG LE RAID', 'VinsGecko'); chat(pick(['le loot de fou', 'c\'est de toute beauté', 'incroyaaaaable']), 'ChesterZedog');
 }
 
 function genRoom(type, F, c) {
@@ -2206,7 +2250,7 @@ function genRoom(type, F, c) {
         if (!nearDoor(x) && gh[x - 1] === gh[x] && gh[x + 1] === gh[x] && !r.springs.some(sp => Math.abs(sp.tx - x) < 3) && (best < 0 || gh[x] > gh[best] || (gh[x] === gh[best] && Math.random() < 0.3))) best = x;
       if (best > 0) r.nestTx = best;
     }
-    const n = clamp(Math.round((RC / 12 + floorIdx * 1.5 + c.d / 3) * D().count), 4, 14);
+    const n = clamp(Math.round((RC / 12 + depthAdd('count') + c.d / 3) * D().count), 4, 14);
     const roster = Math.random() < 0.55 && F.combo ? [...F.combo] : []; // une salle sur deux : le duo de synergie du niveau
     const order = shuffle(r.areas.map((a, i) => i));
     for (let i = 0; i < n; i++) {
@@ -2230,7 +2274,7 @@ function genRoom(type, F, c) {
     r.open = false; r.locked = true; r.gh = Array(RC).fill(1); // sol plat (piédestal de récompense)
     const k = MINI_OF[F.key] || 'roiSpoil', d = EDEF[k];
     const e = spawnEnemy(r, k, W * 0.7 - d.w / 2, d.fly ? 120 : (ROWS - 1) * TILE - d.h);
-    e.mini = true; e.boss = true; e.canStep = false; e.t = 2; e.elite = { key: 'mini', name: d.title, col: '#ff7f50', desc: d.sub }; // « boss » pour les effets (gel, mouton, BAN…), mais pas pour la fin d'étage ni le tarif du retard
+    e.mini = true; e.boss = true; e.canStep = false; e.t = 0.6; e.elite = { key: 'mini', name: d.title, col: '#ff7f50', desc: d.sub }; // « boss » pour les effets (gel, mouton, BAN…), mais pas pour la fin d'étage ni le tarif du retard
   } else if (type === 'temps') { // STAND DE TIR : des cibles un peu partout, fixes ou sur des trajectoires visibles ; un tir = une cible
     buildTerrain(r, g, RC, doors, nearDoor, plat);
     r.locked = true; r.targets = makeTargets(r, RC);
@@ -2255,7 +2299,7 @@ function genRoom(type, F, c) {
     if (type === 'treasure') {
       const o = weaponOffer(), pd = makePedestal(W / 2 - 15, (ROWS - 1) * TILE, o.k, 0, o.rar); pd.up = o.up; r.pedestals.push(pd);
       if (pd.rar === 3) chat(pick(['je vois du doré là', 'LÉGENDAIRE ?!', 'le loot brille']));
-      if (Math.random() < 0.35) r.pedestals.push(makePedestal(W / 2 + 105, (ROWS - 1) * TILE, 'bibite', 0)); // et parfois une Bibiffle
+      if (Math.random() < 0.15) r.pedestals.push(makePedestal(W / 2 + 105, (ROWS - 1) * TILE, 'bibite', 0)); // et parfois une Bibiffle
       if (Math.random() < 0.25) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois un potichat, dans sa cage, sur un piédestal
       if (Math.random() < 0.5) r.plants.push({ x: 8 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
     } else if (type === 'shop') {
@@ -2265,10 +2309,13 @@ function genRoom(type, F, c) {
       const fm = (1 + floorIdx * 0.5) * PRICE_K;
       const sale = (x, item, base, rar, up) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, 0, rar); pd.base = base * RAR(rar).price * (famN('biz') >= 3 ? 0.65 : famN('biz') >= 2 ? 0.8 : 1) * (P.speculoos ? 0.9 : 1); pd.up = up; zatoPrice(pd); r.pedestals.push(pd); };
       sale(W / 2 - 150, o1.k, 20 * fm, o1.rar, o1.up);
-      sale(W / 2 - 260, 'bibite', 10 * fm);
+      sale(W / 2 - 260, 'bibite', 25 * fm); // dernier recours : chère
       sale(W / 2 + 60, 'cle', 15 * fm); // une clé de coffre, pour qui a des Narouuuz
       sale(W / 2 + 170, 'gaspacho', 8 * fm);
       sale(W / 2 + 280, 'calin', 18 * fm); // un câlin à emporter : il encaisse le prochain coup
+      // 11/12/2026 : de quoi rester intéressant aux étages 2 et 3, quand l'arme est déjà bien montée
+      sale(W / 2 + 390, 'affutage', 35 * fm); // Affûtage : Zato améliore TON arme (voir affutageFx)
+      sale(W / 2 - 370, 'boost' + randi(0, 2), 25 * fm); // un boost : +0,5 Attaque, +1 cœur ou +1 dash
     } else if (type === 'prems') {
       r.open = false; r.locked = true; // tout se verrouille : il faut choisir
       r.lou = { x: W / 2 - 160, y: (ROWS - 1) * TILE, queue: [], cur: null, t: 0, idleT: 9, choice: null };
@@ -2337,8 +2384,8 @@ function packX(r, e) {
 }
 function spawnEnemy(r, type, x, y) {
   const d = EDEF[type];
-  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * depth(d.boss ? 'bossHp' : 'hp') * D().ehp * (d.boss ? BOSS_CAL[type] || 1 : 1) * (d.mini ? MINI_CAL[type] || 1 : 1) * (d.boss ? D().bossK || 1 : 1), maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
-    t: rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
+  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * (d.boss ? hpK(BOSS_HP) : d.mini ? hpK(MINI_HP) : trollHp()) * D().ehp * (d.boss ? (BOSS_CAL[type] || 1) * LVL_CAL_K : 1) * (d.mini ? (MINI_CAL[type] || 1) * LVL_CAL_K : 1) * (d.boss ? D().bossK || 1 : 1), maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
+    t: d.boss ? 0.6 : rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp; e.canStep = !d.fly && !d.boss && !d.nest;
   if (x !== undefined) { e.x = x; e.y = y; }
   else if (d.fly) {
@@ -2400,11 +2447,11 @@ function chestReward(ch, x, y, slot) { // slot 1 : seconde récompense, posée �
   const r = Math.random(), px = x - 15 + slot * 38;
   if (r < 0.12 && potiQueue.length) { // un potichat, dans sa cage, sort du coffre
     const cg = makeCage(px, ch.y - 30); if (cg) { room.cages.push(cg); floatText(x, y - 30, 'Un potichat était enfermé dedans !', cg.col, 14, 3); chat(pick(['UNE CAGE DANS LE COFFRE', 'libère-le !!', 'qui l\'a mis là-dedans ?'])); }
-  } else if (r < 0.32) { // deux Bibiffles de Bibite, posées sur le coffre (les potichats, eux, ne sortent que de leur cage)
-    const pd = makePedestal(px, ch.y + 6, 'bibite', 0); pd.qty = 2; pd.chest = true; room.pedestals.push(pd);
-    floatText(x, y - 20, '2 Bibiffles de Bibite !', '#ff6bcb', 15, 1.1 + PICKUP_EXTRA);
+  } else if (r < 0.22) { // une Bibiffle de Bibite, posée sur le coffre (les potichats, eux, ne sortent que de leur cage)
+    const pd = makePedestal(px, ch.y + 6, 'bibite', 0); pd.chest = true; room.pedestals.push(pd);
+    floatText(x, y - 20, 'Une Bibiffle de Bibite !', '#ff6bcb', 15, 1.1 + PICKUP_EXTRA);
     chat(pick(['DES BIBIFFLES', 'Bibite a planqué son stock', 'ça va péter']));
-  } else if (r < 0.52) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
+  } else if (r < 0.42) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
     const o = weaponOffer([], 1), pd = makePedestal(px, ch.y + 6, o.k, 0, o.up ? o.rar : Math.max(o.rar, 1)); // au moins rare : on a payé une clé
     pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, 'Une arme ' + RAR(pd.rar).name + ' !', RAR(pd.rar).col, 15, 1.1 + PICKUP_EXTRA);
@@ -3206,14 +3253,14 @@ function updatePlayer(dt) {
   if ((hit('KeyG') || bibiteReq) && P.bibites > 0 && P.bibiteCd <= 0) throwBibite();
   bibiteReq = false;
   if (wpc.charge && !P.unarmed) { // La Patience : on charge en maintenant, on tire en relâchant
-    const full = wpc.charge * RAR(P.rarity).delay * rateK() * (hasPerk('survolte') ? 0.87 : 1);
+    const full = wpc.charge * RAR(P.rarity).delay * rateK() / lvRate() * (hasPerk('survolte') ? PK.survolte : 1);
     if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
       const was = P.charge || 0; P.charge = Math.min(full, was + dt); P.chargeMax = full; P.chargeDir = { x: sx, y: sy }; if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
       if (was < full && P.charge >= full) { floatText(cx(P), P.y - 46, 'Nindô n°6 : prêt', '#ffd93d', 13); burst(cx(P), cy(P), '#ffd93d', 10, 160, 3); }
     } else if (P.charge > 0) firePatience();
   } else if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0 && !P.unarmed) {
     const wp = WEAPONS[P.weapon];
-    P.fireDelay = wp.delay * RAR(P.rarity).delay * rateK() * (hasPerk('survolte') ? 0.87 : 1); P.fireCd = P.fireDelay;
+    P.fireDelay = wp.delay * RAR(P.rarity).delay * rateK() / lvRate() * (hasPerk('survolte') ? PK.survolte : 1); P.fireCd = P.fireDelay;
     if (Math.abs(sx) > 0.2) P.facing = Math.sign(sx);
     P.shootDir = { x: sx, y: sy };
     fireShots(cx(P) + sx * 10, P.y + 14, sx, sy);
@@ -3278,7 +3325,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wkey === P.weapon && P.wpPerks && P.wpPerks.length && projPerkOk(wp)) { // passifs « projectile » de l'arme
     if (hasPerk('perforant')) b.pierce = true;
     if (hasPerk('chercheur')) b.homing = true;
-    if (hasPerk('geant')) b.r *= 1.4;
+    if (hasPerk('geant')) b.r *= PK.geantR;
   }
   return b;
 }
@@ -3792,9 +3839,15 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
     if (front) { dmg *= 0.15; if (Math.random() < 0.4) floatText(cx(e), e.y - 14, pick(['BLOQUÉ', 'TING', 'par derrière !']), '#b2bec3', 11); burst(cx(e) + (e.dir || 1) * e.w / 2, cy(e), '#dfe6e9', 4, 120, 2); }
   }
   if (fromPlayer && P.wpPerks && P.wpPerks.length) { // passifs de l'arme
-    if (hasPerk('gonfle')) dmg *= 1.15;
-    if (hasPerk('executeur') && e.hp < e.maxHp * 0.3) dmg *= 1.6;
-    if (hasPerk('critique') && !perkBusy && Math.random() < 0.15) { dmg *= 2.5; if (!quiet) floatText(cx(e), e.y - 26, 'CRITIQUE !', '#ffd93d', 13); }
+    if (hasPerk('gonfle')) dmg *= PK.gonfle;
+    if (hasPerk('perforant')) dmg *= PK.perfK;
+    if (hasPerk('repoussant')) dmg *= PK.repK;
+    if (hasPerk('geant')) dmg *= PK.geantK;
+    if (hasPerk('chercheur')) dmg *= PK.chercK;
+    if (hasPerk('electrique') && !perkBusy) dmg *= PK.elecK;
+    if (hasPerk('gel') && e.frozen > 0) dmg *= PK.gelK;
+    if (hasPerk('executeur') && e.hp < e.maxHp * PK.execHp) dmg *= PK.execK;
+    if (hasPerk('critique') && !perkBusy && Math.random() < PK.critP) { dmg *= PK.critK; if (!quiet) floatText(cx(e), e.y - 26, 'CRITIQUE !', '#ffd93d', 13); }
   }
   if (e.sheepT > 0) dmg *= 1.5; // mouton (Valentin)
   if (P.ban && fromPlayer && !quiet && !e.dead && !EDEF[e.type].nest && Math.random() < procP(0.1, dmg) * ctrlK() * (fromAlly ? 0.5 : 1)) { // Lolaptite : BAN hammer (chance proportionnelle aux dégâts du coup)
@@ -3808,14 +3861,15 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (P.slowShots && fromPlayer) e.slow = 1.2;
   if (P.brute && fromPlayer && !quiet && !e.boss && !e.dead && e.hp <= 0 && !EDEF[e.type].nest) chocaLaunch(e, kx, dmg); // Chocapic07 : le coup qui achève envoie le troll valser sur les autres
   else if (P.brute && fromPlayer && !quiet && e.boss && !e.dead && Math.random() < 0.2) { e.hp -= dmg; floatText(cx(e), e.y - 18, 'SLAM !', '#8b5a2b', 14); burst(cx(e), cy(e), '#8b5a2b', 8, 160, 3); if (famLv('lola') >= 3) elemReact(e, 'pilier', dmg); } // Chocapic07 sur un boss : il ne vole pas, mais 1 coup sur 5 est un SLAM
-  if ((P.burn || hasPerk('brulure')) && fromPlayer && !e.dead) { // passif d'arme Flambé : brûlure de 2 s = 30 % des dégâts du tir (on garde la plus forte, ça ne s'empile pas)
-    const dps = dmg * 0.15; if (!(e.burnT > 0) || dps > e.burnDps) e.burnDps = dps; e.burnT = 2;
+  if ((P.burn || hasPerk('brulure')) && fromPlayer && !e.dead) { // brûlure de 2 s (on garde la plus forte, ça ne s'empile pas) ; Flambé : ~+40 % des dégâts de l'arme en continu
+    const dps = hasPerk('brulure') ? Math.max(dmg * 0.15, dmg * PK.burnK / Math.max(P.fireDelay || 0.3, 0.12)) : dmg * 0.15; if (!(e.burnT > 0) || dps > e.burnDps) e.burnDps = dps; e.burnT = 2;
   }
   if (P.freezeShots && fromPlayer && !e.boss && Math.random() < procP(0.25, dmg)) { e.frozen = 1; floatText(cx(e), e.y - 14, '-8000', '#74b9ff', 12); if (famLv('lola') >= 3) elemReact(e, 'gel', dmg); }
   else if (P.freezeShots && fromPlayer && e.boss && !e.dead && Math.random() < procP(0.25, dmg)) { if (!(e.ctlVulnT > time)) floatText(cx(e), e.y - 14, '-8000 : il encaisse +30 %', '#74b9ff', 12); e.ctlVulnT = Math.max(e.ctlVulnT || 0, time + 1.5); if (famLv('lola') >= 3) elemReact(e, 'gel', dmg); } // Foxyes sur un boss
-  else if (hasPerk('gel') && fromPlayer && !e.boss && !e.dead && Math.random() < 0.15) { e.frozen = 1; floatText(cx(e), e.y - 14, 'givré', '#74b9ff', 11); }
+  else if (hasPerk('gel') && fromPlayer && e.boss && !e.dead && Math.random() < PK.gelP) e.ctlVulnT = Math.max(e.ctlVulnT || 0, time + 1.5); // un boss ne gèle pas : il encaisse +30 %
+  else if (hasPerk('gel') && fromPlayer && !e.boss && !e.dead && Math.random() < PK.gelP) { e.frozen = 1; floatText(cx(e), e.y - 14, 'givré', '#74b9ff', 11); }
   if (hasPerk('repoussant') && fromPlayer && !quiet && !e.boss && !e.dead) pushEnemy(e, (Math.sign(kx) || (cx(e) > cx(P) ? 1 : -1)) * 22, -4);
-  if (hasPerk('electrique') && fromPlayer && !quiet && !perkBusy && Math.random() < 0.2) { perkBusy = true; chainZap(e, dmg); perkBusy = false; }
+  if (hasPerk('electrique') && fromPlayer && !quiet && !perkBusy && Math.random() < PK.elecP) { perkBusy = true; chainZap(e, dmg); perkBusy = false; }
   e.lastFromPlayer = fromPlayer;
   e.lastByAlly = fromAlly; // tué par un allié : pas de cœur
   e.lastHurt = time;
@@ -3828,7 +3882,10 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
 let bulletHit = null; // le tir en cours de collision (pour le bouclier : on ne bloque que les tirs, pas les explosions)
 
 const KEY_DROP = 0.05; // chance qu'un troll lâche une clé
-const BIBITE_DROP = 0.01; // … une Bibiffle de Bibite (rare : la boutique, les coffres et les récompenses en donnent aussi)
+// 11/12/2026 : la Bibiffle est un DERNIER RECOURS, plus rare qu'une clé. Avant : ~12 à 15 par partie (1 % des trolls, trésor 35 %,
+// coffre 20 % ×2, mini-boss, Stand de tir, raid). Maintenant : 0,25 % des trolls, trésor 15 %, coffre 10 % ×1, plus de mini-boss
+// (restent : Stand de tir, raid, et Zato à 25 Narouuuz de base) — environ 4 à 6 par partie, achats compris.
+const BIBITE_DROP = 0.0025; // … une Bibiffle de Bibite (très rare : voir ci-dessus)
 const BIBITE_MAX = 3;
 const bibMax = () => (P && P.bibiteMax) || BIBITE_MAX; // la bague peut l'augmenter
 function killEnemy(e) {
@@ -3859,8 +3916,8 @@ function killEnemy(e) {
   if (P.weapon === 'batte' && e.lastFromPlayer && (P.stars || 0) < (WEAPONS.batte.maxStars || 5)) { P.stars = (P.stars || 0) + 1; floatText(cx(P), P.y - 30, '★'.repeat(P.stars), '#ffd93d', 14); if (P.stars === 5) chat(pick(['5 ÉTOILES', 'la police arrive', 'wanted level max'])); }
   if (P.weapon === 'multioutil' && P.beamT > 0 && e.lastFromPlayer && !e.boss) for (let k = 0; k < 2; k++) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-120, 120), vy: rand(-300, -150), w: 10, h: 10, t: 0 }); // Multi-outil : minage
   if (e.lastFromPlayer && !e.boss && !EDEF[e.type].nest) { // passifs d'arme à l'élimination
-    if (hasPerk('cupide')) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
-    if (hasPerk('vampire') && ++P.vampK % 15 === 0 && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Vampirique)', '#ff4757', 13); }
+    if (hasPerk('cupide')) for (let i = 0; i <= Math.min(floorIdx, 2); i++) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 });
+    if (hasPerk('vampire') && ++P.vampK % PK.vampN === 0 && P.hp < P.maxHp) { P.hp += 1; floatText(cx(P), P.y - 30, '+½ ♥ (Vampirique)', '#ff4757', 13); }
   }
   if (e.elite) eliteDown(e);
   burst(cx(e), cy(e), e.boss ? '#ffd93d' : '#c77dff', e.boss ? 60 : 14, e.boss ? 400 : 220, e.boss ? 7 : 4);
@@ -4062,7 +4119,7 @@ function updateEnemy(e, dt) {
   if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e) && !demolish(e) && !stomp(e)) damagePlayer(1, cx(e)); return; }
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
   dt *= sm * foeK();
-  e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth('aggr') * (e.buffT > 0 ? 1.6 : 1); e.anim += dt;
+  e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth(e.boss ? 'bossAggr' : 'aggr') * (e.buffT > 0 ? 1.6 : 1); e.anim += dt;
   const dk = decoy && !e.boss, px = dk ? decoy.x : cx(P), py = dk ? decoy.y : cy(P), ex = cx(e), ey = cy(e); // dk : les trolls visent le double de Tango
   const d = EDEF[e.type];
   if (d.say && !e.boss) { e.sayT -= dt; if (e.sayT <= 0) { e.say = pick(d.say); e.sayLife = 1.6; e.sayT = rand(4, 9); } }
@@ -4842,7 +4899,7 @@ function update(dt) {
   for (const b of ebullets) {
     if (b.wait > 0) { b.wait -= dt; continue; } // tir annoncé (chute depuis le plafond)
     b.life -= dt; b.rot += dt * 10; b.vy += (b.g || 0) * dt;
-    const bs = D().bspd * depth('bspd') * foeK() * (bubbles.some(z => dist(b.x, b.y, z.x, z.y) < z.r) ? 0.3 : 1); b.x += b.vx * dt * bs; b.y += b.vy * dt * bs;
+    const bs = D().bspd * depth(b.src && b.src.boss ? 'bossBspd' : 'bspd') * foeK() * (bubbles.some(z => dist(b.x, b.y, z.x, z.y) < z.r) ? 0.3 : 1); b.x += b.vx * dt * bs; b.y += b.vy * dt * bs;
     if (planks.length) { const pk = planks.find(p => Math.abs(b.x - p.x) < p.w / 2 + (b.r || 4) && b.y > p.y - p.h - (b.r || 4) && b.y < p.y); if (pk) { b.life = 0; pk.life -= 0.3; burst(b.x, b.y, '#a0784a', 4, 90, 2); continue; } } // la Barricade arrête les tirs
     if (b.roof && tileAt(Math.floor(b.x / TILE), Math.floor(b.y / TILE)) === 2) { b.life = 0; burst(b.x, b.y, '#fff59d', 4, 90, 2); continue; } // on s'abrite sous les plateformes
     if (b.kind === 'wave') { if (b.x < TILE || b.x > RW - TILE) b.life = 0; }
@@ -5129,6 +5186,8 @@ function takePedestal(pd) {
   if (k === 'cle') { pd.taken = true; P.keys++; showBanner('🔑 Une clé !', 'Elle ouvre un coffre : une arme, un power-up… ou des Bibiffles', '#f9ca24', 3, false, true); chat(pick(['la clé !', 'maintenant le coffre'])); return; }
   if (k === 'bibite') { pd.taken = true; const n = Math.min(pd.qty || 1, bibMax() - P.bibites); P.bibites += n; floatText(cx(P), P.y - 30, `+${n} Bibiffle${n > 1 ? 's' : ''} de Bibite`, '#ff6bcb', 14, 1.1 + PICKUP_EXTRA); bibiteIntro(); return; }
   if (k === 'gaspacho') { pd.taken = true; P.hp = P.maxHp; showBanner('Gaspacho d\'Acres', 'Soin complet. Mnom mnom mnom.', '#ff6b6b'); return; }
+  if (k === 'affutage') { pd.taken = true; const t = affutageFx(true); showBanner('🔧 Affûtage de Zato', t, '#ffd93d', readTime('Affûtage', t), false, true); chat(pick(['Zato forgeron ??', 'elle brille maintenant', 'investissement rentable'])); return; }
+  if (/^boost\d$/.test(k)) { pd.taken = true; const b = BOOSTS[+k[5]], t = b.fx(); showBanner(b.label, t, b.col, 2.5, false, true); return; }
   if (k === 'calin') { pd.taken = true; P.shield += 2; showBanner('🤗 Câlin à emporter', 'Il encaisse le prochain coup à ta place', '#ff9ff3', 2.5, false, true); chat('!calin', pick(USERS)); return; }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
   const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; applyMastery(); stats.items++;
@@ -5152,6 +5211,14 @@ function takePedestal(pd) {
 
 // --- LA NAROUE : boosts de stats (ou malus) ---
 // autant de cases positives que négatives (sauf avec cocoline99, qui triche) ; bonus et malus alternent
+// AFFÛTAGE (boutique de Zato) : +1 rareté pour l'arme tenue, sans dépasser la rareté de la partie (c'est un achat, pas une
+// trouvaille de la Naroue) ; sinon assez d'XP pour le niveau suivant ; arme au maximum (ou mains nues) : +0,5 Attaque.
+function affutageFx(apply) {
+  const lv = wpLevel(P.wpXp);
+  if (!P.unarmed && WEAPONS[P.weapon] && (P.rarity || 0) < Math.min(runRar.top, RAR_UP_MAX)) return apply ? upgradeWeapon() : `${WEAPONS[P.weapon].name} passe ${RAR((P.rarity || 0) + 1).name} (un passif de plus)`;
+  if (!P.unarmed && WEAPONS[P.weapon] && lv < 5) { if (apply) { P.wpXp = XP_LVL[lv]; applyMastery(); } return `${WEAPONS[P.weapon].name} passe niveau ${lv + 1}`; }
+  if (apply) P.dmg += 0.5; return 'ton arme est au maximum : +0,5 Attaque';
+}
 const upgradeWeapon = () => { // la Naroue fait monter l'arme d'une rareté : un passif de plus
   const wp = WEAPONS[P.weapon];
   if (P.rarity >= RAR_UP_MAX) return null;
@@ -6315,6 +6382,7 @@ function drawRoomStuff() {
     }
     if (overlap(P, pd)) {
       const inf = itemInfo(pd.item);
+      if (pd.item === 'affutage') drawSpeech(pd.x + 15, pd.y - 66, 'Zato affûte ton arme : ' + affutageFx(false), '#fff3d6', 320);
       if (pd.item === 'talent') drawSpeech(pd.x + 15, pd.y - 66, `Talent « ${CH().talent} », niveau ${(P.talent || 0) + 1} → ${(P.talent || 0) + 2} : ${talentNext()}`, '#fff3d6', 320);
       const wIcons = WEAPONS[pd.item] ? perkIcons(pd.perks) : '';
       drawBubble(pd.x + 15, pd.y - 16, (pd.price ? `[${K('act')}] Acheter — ` : WEAPONS[pd.item] || pd.item === 'talent' ? `[${K('act')}] Prendre — ` : '') + (pd.up && pd.item === P.weapon ? '⬆ ' : '') + (WEAPONS[pd.item] ? inf.name + ' ' + RAR(pd.rar).name + (wIcons ? ' ' + wIcons : '') + (pd.xp ? ' · Nv ' + wpLevel(pd.xp) : '') + '  ·  ' + detailsHint() : inf.kind + ' : ' + inf.name) + ((pd.qty || 1) > 1 ? ' ×' + pd.qty : ''), '#fff7d1');
@@ -6390,6 +6458,8 @@ function drawWpDot(k, x, y, r) { // l'icône d'arme comme en jeu (rond de sa cou
 function itemInfo(k) {
   if (k === 'gaspacho') return { name: 'Gaspacho d\'Acres', icon: '🍅', col: '#ff6b6b', kind: 'Soin' };
   if (k === 'calin') return { name: 'Câlin à emporter', icon: '🤗', col: '#ff9ff3', kind: 'Protection' };
+  if (k === 'affutage') return { name: 'Affûtage de ton arme', icon: '🔧', col: '#ffd93d', kind: 'Service' };
+  if (/^boost\d$/.test(k)) { const b = BOOSTS[+k[5]]; return { name: b.label, icon: ['⚔️', '❤️', '💨'][+k[5]], col: b.col, kind: 'Boost' }; }
   if (k === 'bague') return { name: 'Bague de fiançailles', icon: '💍', col: '#ff9ff3', kind: 'Bague' };
   if (k === 'cle') return { name: 'Clé de coffre', icon: '🗝️', col: '#f9ca24', kind: 'Clé' };
   if (k === 'talent') return { name: 'Talent +1 niveau', icon: '⭐', col: '#ffd93d', kind: 'Power-up' };
@@ -6875,7 +6945,7 @@ function drawHUD() {
   drawItemIcon(P.weapon, 28, hy + 20, P.rarity);
   ctx.textAlign = 'left'; ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = P.rarity ? RAR(P.rarity).col : wp.col; ctx.fillText(weaponLabel(P.weapon, P.rarity), 46, hy + 16);
   ctx.font = '11px "Trebuchet MS"'; ctx.fillStyle = '#ddd';
-  ctx.fillText(`ATK ${(naruDmg() * LVL_MUL[wpLevel(P.wpXp) - 1]).toFixed(1)}  ·  CAD ${Math.round(100 / rateK())}%`, 46, hy + 32);
+  ctx.fillText(`ATK ${(naruDmg() * LVL_MUL[wpLevel(P.wpXp) - 1] / lvRate()).toFixed(1)}  ·  CAD ${Math.round(100 * lvRate() / rateK())}%`, 46, hy + 32);
   { // niveau de l'arme : pastilles + barre d'XP
     const lv = wpLevel(P.wpXp), x0 = 150; ctx.fillStyle = '#7bed9f'; ctx.font = 'bold 10px "Trebuchet MS"'; ctx.fillText('Nv ' + lv, x0, hy + 32);
     const a = XP_LVL[lv - 1], b = XP_LVL[lv], k = b === undefined ? 1 : ((P.wpXp || 0) - a) / (b - a);
@@ -6886,7 +6956,7 @@ function drawHUD() {
   if (P.perks.length) { ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#aaa'; ctx.textAlign = 'left'; ctx.fillText('Passifs — P : détail', 14 + P.perks.length * 18, hy + 60 + ph); }
 }
 
-const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', defi: '⚑', elite: '✪', temps: '◉', prems: '♥', boss: '☠' };
+const MAP_ICON = { start: '▶', shop: '¤', treasure: '★', naroue: '◎', cles: '⚷', defi: '⚔', elite: '✪', temps: '◉', prems: '♥', boss: '☠' };
 function drawMinimap() {
   const cs = Object.values(fmap.cells).filter(c => c.seen); if (!cs.length) return;
   const cw = 26, ch = 16, gap = 5, minX = Math.min(...cs.map(c => c.x)), maxX = Math.max(...cs.map(c => c.x)), minY = Math.min(...cs.map(c => c.y)), maxY = Math.max(...cs.map(c => c.y));
@@ -7063,7 +7133,7 @@ function drawBuild() {
   // stats
   col(40, 170 + oy, '📊  STATS (la Naroue)', '#ff7675');
   ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#eee';
-  [`Dégâts : ${(naruDmg() * LVL_MUL[wpLevel(P.wpXp) - 1]).toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Cadence : ${Math.round(100 / rateK())} %${P.tryhardFloor === floorIdx ? ' (mode tryhard)' : ''}${P.soreFloor === floorIdx ? ' (bras en compote)' : ''}`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}  ·  Bibiffles : ${P.bibites}`]
+  [`Dégâts : ${(naruDmg() * LVL_MUL[wpLevel(P.wpXp) - 1] / lvRate()).toFixed(1)}`, `Vie max : ${P.maxHp / 2} cœurs`, `Cadence : ${Math.round(100 * lvRate() / rateK())} %${P.tryhardFloor === floorIdx ? ' (mode tryhard)' : ''}${P.soreFloor === floorIdx ? ' (bras en compote)' : ''}`, `Dashs : ${P.maxDashes}  ·  Sauts : ${P.maxJumps}  ·  Clés : ${P.keys}  ·  Bibiffles : ${P.bibites}`]
     .forEach((t, i) => ctx.fillText(t, 50, 194 + oy + i * 19));
   // talent du perso
   const ch = CH(), lv = P.talent || 0;
@@ -9597,10 +9667,11 @@ for (const [k, d] of Object.entries(MINI_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h:
 // Trajectoires prévisibles, dessinées en pointillés : fixe, va-et-vient horizontal ou vertical, cercle, huit.
 EDEF.cible = { hp: 1, w: 28, h: 28, coin: 0, fly: true, harmless: true, target: true, title: 'Cible' };
 const TARGET_MOVES = [['fixe', 'fixe', 'h', 'v'], ['fixe', 'h', 'v', 'cercle'], ['fixe', 'h', 'v', 'cercle', 'huit']];
-const TARGET_PER = 2.6; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
+const TARGET_PER = 1.7; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
+// 11/12/2026 : 2,6 s + 8 laissait le temps de vider la salle presque deux fois ; resserré à 1,7 s + 5 (≈ 19 s au lieu de 29 pour 8 cibles en Normal)
 // armes lentes sur cibles en l'air (tir en cloche, pièges au sol…) : plus de temps, mesuré au banc (temps du robot / médiane, plafonné à ×2)
 const TIR_K = { bruiteur: 2, barricade: 2, pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, geopin: 2, sablier: 2, manette: 2, palsphere: 2, sip: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
-const tirTime = n => Math.round((n * TARGET_PER + 8) * [1.15, 1, 0.9][diffIdx] * (TIR_K[P.weapon] || 1));
+const tirTime = n => Math.round((n * TARGET_PER + 5) * [1.15, 1, 0.9][diffIdx] * (TIR_K[P.weapon] || 1));
 function targetPos(p, t) {
   const a = p.ph + t * p.w;
   switch (p.k) {
@@ -9658,7 +9729,11 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // tombe, en moyenne, dans le même temps que les autres (mêmes armes, même étage). Duo : le même pour les deux.
 // Pooorc et le Pharaon : le robot les fait mal (charge dans un mur, vases) ; il donnait ×0,33, gardé à ×0,5 pour un humain.
 // 10/12/2026 : réétalonné en visée humaine, cible ~33 s en Normal (3 × un mini-boss). Pooorc et le Pharaon, que le robot fait mal : ancienne valeur × 0,45 (rapport médian des autres boss).
-const BOSS_CAL = { lolap: 0.465, leviathan: 0.789, julien: 0.727, xeno: 0.622, soleil: 0.401, zato: 0.614, peintresse: 0.25, demolisseur: 0.564, pooorc: 0.15, faucheuse: 0.335, pharaon: 0.16, rex: 0.418, pteroAlpha: 0.418, jungler: 0.472, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.2, imposteur: 0.465, drh: 0.444, tposeGeant: 0.731, essaim: 0.512, balteux: 0.442, creature: 0.465, globe: 0.742 };
+// 11/12/2026 : Pooorc ×0,15 → ×0,6. Un joueur le fait charger dans le mur dès la première charge : il tombait en un seul étourdissement (deux claquettes).
+// Visé : 5 à 6 étourdissements (2,3 s chacun, un toutes les ~5 s) pour une arme rare niveau 3.
+// Le Pharaon, même défaut : ×0,16 → ×0,5. Au banc (6 armes rares niveau 3, frappe continue sarcophage ouvert) : 4,5 s → ~14 s,
+// soit trois ouvertures du sarcophage (6 s chacune en Normal) au lieu d'une. Pooorc mesuré de la même façon : ~8,5 s.
+const BOSS_CAL = { lolap: 0.465, leviathan: 0.789, julien: 0.727, xeno: 0.622, soleil: 0.401, zato: 0.614, peintresse: 0.25, demolisseur: 0.564, pooorc: 0.6, faucheuse: 0.335, pharaon: 0.5, rex: 0.418, pteroAlpha: 0.418, jungler: 0.472, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.2, imposteur: 0.465, drh: 0.444, tposeGeant: 0.731, essaim: 0.512, balteux: 0.442, creature: 0.465, globe: 0.742 };
 // Boss refaits le 10/12/2026 (Khaimera, Jayson et Lucía, la Main du bâtisseur, Adam Smasheur, dessin du DRH) : réétalonnés au banc,
 // cible 54,7 s (médiane des boss mesurée avant le changement), moyenne sur 3 graines (le duo de braqueurs varie beaucoup d'un combat à l'autre).
 // Globe-Trolleur (10/12/2026) : ×1,771 au banc avec un robot qui trouve toutes les manches, ×1,68 retenu (un joueur en trouve environ une sur deux ; les ignorer toutes rallonge le combat d'environ 11 %).
