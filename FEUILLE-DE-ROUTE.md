@@ -114,7 +114,7 @@ Parodies avec noms déformés et dessins faits maison.
 
 | Niveau | Mécanique | Boss | Arme liée |
 |---|---|---|---|
-| GTA 6 : encore reporté | Étoiles de recherche : plus tu tues vite, plus la police arrive | Jayson et Lucía, les braqueurs (un duo ; refait le 10/12/2026, remplace le Calendrier des reports) | Batte rose de Vice Cité |
+| GTA 6 : encore reporté | Étoiles de recherche : plus tu tues vite, plus la police arrive | Jayson et Lucía, les braqueurs (un duo ; refait le 10/12/2026, remplace le Calendrier des reports) | Uzi rose de Vice Cité |
 | Night Cité 1.0 (Cyberpunk 2077) | Bugs : plateformes en T-pose, trolls qui traversent les murs | Adam Smasheur (refait le 10/12/2026, remplace le Bug T-pose géant) | Le Patch 1.0 |
 | La Lane du milieu (Predecessor) | Vagues de sbires sur une ligne, tourelles | Khaiméra, le jungler qui ne gank jamais (façon Khaimera depuis le 10/12/2026) | Ward de lane |
 | Tiny Glade pépouze | Peu de trolls ; admirer les fleurs donne un bonus mais le retard monte | La Main du bâtisseur (refaite le 10/12/2026, remplace le Mouton architecte) | Pinceau de Tiny Glade |
@@ -133,7 +133,7 @@ Parodies avec noms déformés et dessins faits maison.
 
 | Arme | Dégâts | Ce qui la rend unique |
 |---|---|---|
-| Batte rose de Vice Cité | Corps à corps en arc large, gros recul | Éliminations enchaînées = étoiles (+dégâts), perdues si touché |
+| Uzi rose de Vice Cité (remplace la Batte, 11/12/2026) | Rafales rapides et dispersées, en drive-by | Éliminations enchaînées = étoiles (+dégâts), perdues si touché ; à 5 étoiles, l'hélico de police mitraille les trolls |
 | Le Patch 1.0 | Rafale rapide | 20 % des tirs se téléportent sur un troll à ×2 |
 | Ward de lane | Petites balles + tourelles posées (2 max) | Jeu défensif |
 | Pinceau de Tiny Glade | Trait de peinture continu qui brûle | Laisse une plateforme temporaire |
