@@ -7398,12 +7398,14 @@ function wpTipLines(s) {
   const wp = WEAPONS[s.weapon], R = RAR(s.rar);
   return [[wp.name, 'bold', '#111'], [`Rareté : ${R.name}`, '', R.key === 'commune' ? '#555' : R.col === '#ffd93d' ? '#b8860b' : R.col], [`Niveau ${s.lvl || 1}`, '', '#111']];
 }
-function potiTipLines(s) {
+function potiTipLines(s, brief) { // brief (page d'accueil) : juste les noms des potichats, sans description, familles ni combinaisons
   const names = Array.isArray(s.potis) ? s.potis : null;
+  if (!names && brief) return [[`${s.rescued} potichat${s.rescued > 1 ? 's' : ''} secouru${s.rescued > 1 ? 's' : ''}`, 'bold', '#111']];
   if (!names) return [[`${s.rescued} potichat${s.rescued > 1 ? 's' : ''} secouru${s.rescued > 1 ? 's' : ''}`, 'bold', '#111'], ['Détail non enregistré (temps plus ancien)', 'italic', '#555']];
   const pk = names.map(n => POTICHATS.find(q => q.name === n)).filter(Boolean);
   if (!pk.length) return [['Aucun potichat secouru', 'bold', '#111']];
   const out = [[`Potichats secourus (${pk.length})`, 'bold', '#111']];
+  if (brief) { for (const pc of pk) out.push([pc.name, '', '#111', pc.col]); return out; }
   ctx.font = '11px "Trebuchet MS"';
   for (const pc of pk) wrapText(`${pc.name} — ${pc.perk} : ${pc.desc}`, 290).forEach((t, i) => out.push([t, '', i ? '#333' : '#111', i ? '' : pc.col])); // pastille de la couleur du potichat
   const syn = synergyLines(pk);
@@ -7425,7 +7427,7 @@ function drawBoardTip() {
   });
   ctx.restore();
 }
-function drawBoard(x, y, w, diff, n, highlight) {
+function drawBoard(x, y, w, diff, n, highlight, brief) { // brief : infobulle des potichats réduite à leurs noms (page d'accueil)
   const b = boards[diff.key] || { status: 'loading', list: [] };
   const rows = Math.max(1, Math.min(n, b.list.length));
   const bh = 46 + rows * 18; ctx.fillStyle = 'rgba(10,6,20,.7)'; ctx.fillRect(x, y, w, bh);
@@ -7452,7 +7454,7 @@ function drawBoard(x, y, w, diff, n, highlight) {
     if (wpOk) drawWpDot(s.weapon, wpX, yy - 4, 7);
     if (Math.abs(mouse.y - (yy - 4)) < 9) {
       if (wpOk && Math.abs(mouse.x - wpX) < 9) boardTip = { x: wpX, y: yy - 4, lines: wpTipLines(s) };
-      else if (mouse.x > catX - 2 && mouse.x < x + w - 6) boardTip = { x: catX, y: yy - 4, lines: potiTipLines(s) };
+      else if (mouse.x > catX - 2 && mouse.x < x + w - 6) boardTip = { x: catX, y: yy - 4, lines: potiTipLines(s, brief) };
     }
   });
   ctx.textAlign = 'left';
@@ -7543,7 +7545,7 @@ function drawTitle() {
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
   ctx.fillText(`Appuie sur ${K('ok')} pour lancer le live`, W / 2, 505);
   const SW = 212; // panneaux latéraux étroits : ils n'empiètent plus sur les portraits ni les boutons
-  const bh = drawBoard(W - SW - 12, 160, SW, D(), 4); // 4 temps : la fiche perso reste au-dessus de l'aide
+  const bh = drawBoard(W - SW - 12, 160, SW, D(), 4, null, true); // 4 temps : la fiche perso reste au-dessus de l'aide
   drawCommunity(12, 160, SW);
   drawCharCard(W - SW - 12, 160 + bh + 8, SW); // même écart (8 px) qu'entre l'objectif commun et les succès
   drawVolumeWidget(14, 14);
