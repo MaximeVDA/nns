@@ -1731,8 +1731,8 @@ function riskPrize(x, lo = 3) {
   const capped = (P.rarity || 0) >= runRar.top; // déjà à la rareté de la partie : l'arme ne peut plus monter
   const o = weaponOffer([P.weapon], 1);
   const rar = Math.max(o.rar, Math.min((P.rarity || 0) + 1, runRar.top), 1);
-  const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); pd.xp = P.wpXp || 0; room.pedestals.push(pd);
-  let txt = `une arme ${RAR(rar).name} déjà niveau ${wpLevel(pd.xp)}`;
+  const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); room.pedestals.push(pd); // niveau 1 (11/12/2026) : plus de raccourci, la rareté en plus suffit
+  let txt = `une arme ${RAR(rar).name}`;
   if (capped) {
     const tc = flatTx(x, lo, tx), cg = Math.random() < 1 / 3 && makeCage(tc * TILE, (ROWS - room.gh[tc]) * TILE - 30);
     if (cg) { room.cages.push(cg); txt += ' et un potichat en cage'; chat(pick(['un potichat en bonus !', 'libère-le !!', 'le loot de fou'])); }
