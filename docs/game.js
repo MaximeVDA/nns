@@ -157,19 +157,21 @@ const LV = () => levels[floorIdx];
 // Les boss et mini-boss ont leur propre nervosité et vitesse de tir (bossAggr, bossBspd) et leur propre vie (BOSS_HP, MINI_HP).
 const DEPTH = { aggr: [0, 0.32, 1], bspd: [0, 0.13, 0.3], count: [0, 0, 0], /* même nombre de trolls à chaque étage (11/12/2026) : ils deviennent plus résistants, pas plus nombreux */ bossAggr: [0, 0.12, 0.24], bossBspd: [0, 0.08, 0.16] }; // bonus par étage (1, 2, 3) ; count : trolls en plus par salle de combat
 const depthAdd = k => DEPTH[k][Math.min(floorIdx, DEPTH[k].length - 1)];
-// VIE DES TROLLS (11/12/2026, 4e réglage, avec les passifs renforcés) : réglée en COUPS QUI TOUCHENT par troll tué, pour un joueur qui
+// VIE DES TROLLS (11/12/2026, 5e réglage, passifs à ×1,38 brut) : réglée en COUPS QUI TOUCHENT par troll tué, pour un joueur qui
 // explore normalement (commune Nv 2 + 1 potichat / rare Nv 3 + 3 potichats + 0,5 Att. / épique Nv 4 + 4 potichats + 1 Att., passifs au hasard).
-// Au banc (médiane, quartiles) : étage 1 3 coups (2-6), étage 2 4 (3-6), étage 3 3 (2-6). Très bonne partie (épique Nv 3 à l'étage 1,
+// Au banc (médiane, quartiles) : étage 1 3 coups (2-6), étage 2 4 (3-6), étage 3 4 (2-7). Très bonne partie (épique Nv 3 à l'étage 1,
 // légendaire Nv 5 ensuite, 3 à 7 potichats) : 2 / 2 / 3 coups. ~5 % des trolls tombent en un coup (~17 % à l'étage 3 : petits trolls,
 // armes à zone ; ça ne bouge pas avec leur vie). Sans potichats ni passifs (qui fonce au boss) : ~5 coups à l'étage 3.
-const TROLL_HP = [0.64, 1.6, 4.0];
-// VIE DES BOSS par étage (11/12/2026) : le même scénario à chaque étage, ~30 tirs avec un équipement correct pour l'étage
-// (épique Nv 3 + 2 potichats / épique Nv 4 + 4 potichats + 0,5 Att. / épique Nv 5 + 6 potichats + 1 Att.). Au boss 3 (banc, médiane des boss) :
-// légendaire Nv 5 + 7 potichats 23 tirs · légendaire Nv 5 + 5-6 potichats 25 · épique Nv 5 + 6 potichats 30 · rare Nv 5 + 6 potichats 38 ·
-// rare Nv 2 + 5 potichats 42 · commune Nv 1 + 4 potichats 69. Les boss vulnérables par moments (Pooorc, Pharaon…) demandent moins de tirs.
-const BOSS_HP = [1.3, 1.4, 1.75];
-// MINI-BOSS : ~60 % des tirs du boss de l'étage avec le même équipement correct : ~18 tirs au banc à chaque étage.
-const MINI_HP = [1.15, 1.28, 2.55];
+const TROLL_HP = [0.64, 1.43, 3.5];
+// VIE DES BOSS par étage (11/12/2026, 3e réglage) : réglée sur un très bon build (Figurines légendaires Nv 5 Critique + Exécuteur +
+// Repoussant, 7 potichats dont Titi) qui doit tenir 12-15 s au boss 3 en Facile (banc : 13 s ; 17 s en Normal). Un équipement correct
+// (épique, passifs et potichats au hasard) met alors ~40 s en Normal à chaque étage (banc : 40 / 38 / 42 s). La vie des boss et des
+// mini-boss suit le mode simplement (Facile ×0,75, Lolaptite ×1,25) : plus de montée adoucie d'un étage à l'autre, pour garder le même
+// scénario à chaque étage. Avant : ×4 à ×5 de moins, et le boss 3 tombait en 3 s avec ce build (10 potichats, passifs trop forts).
+// Les boss vulnérables par moments (Pooorc, Pharaon…) ont leur propre réglage (BOSS_CAL).
+const BOSS_HP = [4.6, 6.3, 6.6];
+// MINI-BOSS : ~60 % d'un boss de l'étage, ~24 s en Normal avec l'équipement du milieu de l'étage.
+const MINI_HP = [4.76, 4.8, 9.13];
 const hpK = (T) => { const f = T[Math.min(floorIdx, 2)]; return T[0] * (1 + (f / T[0] - 1) * D().depth); }; // Facile : monte plus doucement
 const trollHp = () => hpK(TROLL_HP);
 const depth = k => 1 + depthAdd(k) * D().depth; // le mode Facile monte plus doucement
@@ -247,27 +249,26 @@ const WEAPONS = {
 // Équilibrage (novembre 2026) : dégâts réglés d'après des mesures en jeu (cible seule de près/de loin, groupe de 5),
 // pour qu'aucune arme n'écrase les autres : chacune a son point fort (cible seule, groupe, contrôle, utilité).
 // --- PASSIFS D'ARME : une arme rare en a 1, épique 2, légendaire 3 (commune : aucun). Ils restent attachés à l'arme. ---
-// PASSIFS (11/12/2026) : la rareté ne donne que des passifs, et chacun doit valoir ~+35-40 % de vitesse pour tuer (mesuré au banc,
-// salles + boss), pour que commune / rare / épique / légendaire tuent à ×0,75 / ×1 / ×1,5 / ×2 environ. Un passif utilitaire doit
-// rapporter l'équivalent (Narouuuz, soins…). Valeurs réglables ici.
-// Mesure (banc, visée humaine, 6 armes, salles + boss des 3 étages, passifs au hasard) : vitesse pour tuer par rapport à une rare,
-// commune ×0,74 · épique ×1,39 · légendaire ×1,91 (cible ×0,75 / ×1,5 / ×2). Un passif seul vaut ~+40 % ; ils ne s'additionnent pas tout à fait.
-// Cupide : +1/+2/+3 Narouuuz par troll selon l'étage ≈ un Affûtage par étage. Vampirique : ~6 ½♥ par étage ≈ ce que ce gain de dégâts évite.
-const PK = { gonfle: 1.55, survolte: 0.58, critP: 0.35, critK: 3, execHp: 0.5, execK: 3.3, burnK: 0.65, gelP: 0.45, gelK: 3.6, perfK: 1.32, elecP: 0.35, elecK: 1.5, geantR: 1.6, geantK: 1.48, repK: 1.6, chercK: 1.32, vampN: 6 };
+// PASSIFS (11/12/2026) : la rareté ne donne que des passifs, et chacun vaut ~×1,38 de DÉGÂTS BRUTS (ou l'équivalent), pour que
+// commune / rare / épique / légendaire tuent à ×0,75 / ×1 / ×1,4 / ×1,9 environ. Un passif utilitaire doit rapporter l'équivalent.
+// 2e réglage du même jour : le 1er visait +40 % de temps au banc, mais le robot y perd du temps à marcher : il avait fallu des
+// multiplicateurs bruts énormes (Exécuteur ×3,3, Critique 35 % ×3), et trois passifs de dégâts se multipliaient jusqu'à ×5 sur un boss
+// (Léviathan en 3 s en Facile). Désormais on règle les dégâts bruts. Cupide : +1/+2/+3 Narouuuz par troll ≈ un Affûtage par étage.
+const PK = { gonfle: 1.38, survolte: 0.72, critP: 0.25, critK: 2.5, execHp: 0.5, execK: 2.2, burnK: 0.38, gelP: 0.3, gelK: 2, perfK: 1.2, elecP: 0.35, elecK: 1.25, geantR: 1.6, geantK: 1.25, repK: 1.35, chercK: 1.15, vampN: 6 };
 const WEAPON_PERKS = {
-  brulure:    { name: 'Flambé', icon: '🔥', desc: 'les tirs enflamment les trolls : +65 % de dégâts en brûlure' },
-  gel:        { name: 'Givré', icon: '❄️', desc: '45 % de chances de geler 1 s ; un troll gelé encaisse ×3,6 (un boss : +30 %)' },
-  critique:   { name: 'Critique', icon: '💥', desc: '35 % de chances de faire ×3 dégâts' },
-  perforant:  { name: 'Perforant', icon: '🗡️', desc: 'les tirs traversent les trolls, dégâts +32 %', proj: true },
+  brulure:    { name: 'Flambé', icon: '🔥', desc: 'les tirs enflamment les trolls : +38 % de dégâts en brûlure' },
+  gel:        { name: 'Givré', icon: '❄️', desc: '30 % de chances de geler 1 s ; un troll gelé encaisse ×2 (un boss : +30 %)' },
+  critique:   { name: 'Critique', icon: '💥', desc: '25 % de chances de faire ×2,5 dégâts' },
+  perforant:  { name: 'Perforant', icon: '🗡️', desc: 'les tirs traversent les trolls, dégâts +20 %', proj: true },
   vampire:    { name: 'Vampirique', icon: '🩸', desc: '½ cœur tous les 6 trolls éliminés' },
   cupide:     { name: 'Cupide', icon: '💰', desc: '+1 Narouuuz par troll éliminé (+2 à l\'étage 2, +3 à l\'étage 3)' },
-  survolte:   { name: 'Survolté', icon: '⚡', desc: 'cadence de tir +70 %' },
-  gonfle:     { name: 'Gonflé', icon: '💪', desc: 'dégâts +55 %' },
-  electrique: { name: 'Électrique', icon: '🔌', desc: 'dégâts +50 %, 35 % de chances de toucher aussi les voisins' },
-  repoussant: { name: 'Repoussant', icon: '👊', desc: 'les tirs repoussent les trolls, dégâts +60 %' },
-  chercheur:  { name: 'Tête chercheuse', icon: '🎯', desc: 'les tirs suivent les trolls, dégâts +32 %', proj: true },
-  geant:      { name: 'Grand format', icon: '🔍', desc: 'projectiles 60 % plus gros, dégâts +48 %', proj: true },
-  executeur:  { name: 'Exécuteur', icon: '☠️', desc: '×3,3 dégâts sur un troll à moins de 50 % de vie' },
+  survolte:   { name: 'Survolté', icon: '⚡', desc: 'cadence de tir +40 %' },
+  gonfle:     { name: 'Gonflé', icon: '💪', desc: 'dégâts +38 %' },
+  electrique: { name: 'Électrique', icon: '🔌', desc: 'dégâts +25 %, 35 % de chances de toucher aussi les voisins' },
+  repoussant: { name: 'Repoussant', icon: '👊', desc: 'les tirs repoussent les trolls, dégâts +35 %' },
+  chercheur:  { name: 'Tête chercheuse', icon: '🎯', desc: 'les tirs suivent les trolls, dégâts +15 %', proj: true },
+  geant:      { name: 'Grand format', icon: '🔍', desc: 'projectiles 60 % plus gros, dégâts +25 %', proj: true },
+  executeur:  { name: 'Exécuteur', icon: '☠️', desc: '×2,2 dégâts sur un troll à moins de 50 % de vie' },
 };
 // les passifs « projectile » n'ont de sens que pour les tirs classiques (pas le rayon, le cri, la lame, les pièges…)
 const projPerkOk = wp => !(wp.beam || wp.cone || wp.melee || wp.deploy || wp.sticky || wp.missile || wp.puddle || wp.trap || wp.bubble || wp.vortex || wp.roll || wp.ricochet || wp.late || wp.plank || wp.whip);
@@ -284,7 +285,7 @@ let perkBusy = false; // évite qu'un câlin électrique en déclenche un autre 
 const RARITY = [
   // 11/12/2026 : LA RARETÉ NE DONNE QUE DES PASSIFS (1 / 2 / 3), plus aucune stat (avant : dégâts × cadence ×1,2 / ×1,4 / ×1,6,
   // projectiles plus gros, et la valeur des passifs retirée des dégâts). Chaque passif apporte maintenant sa vraie valeur
-  // (~+40 % chacun, voir PK ; Cupide et Vampirique rapportent l'équivalent) : tomber sur des passifs qui vont bien à l'arme, c'est la chance.
+  // (~×1,38 de dégâts chacun, voir PK ; Cupide et Vampirique rapportent l'équivalent) : tomber sur des passifs qui vont bien à l'arme, c'est la chance.
   { key: 'commune',    name: 'commune',    col: '#b2bec3', dmg: 1,    delay: 1,    size: 1,    price: 1,   sell: 1 },
   { key: 'rare',       name: 'rare',       col: '#4d96ff', dmg: 1, delay: 1, size: 1, price: 1.4, sell: 1.5 },
   { key: 'epique',     name: 'épique',     col: '#a55eea', dmg: 1, delay: 1, size: 1, price: 2,   sell: 2.5 },
@@ -405,7 +406,7 @@ const WPN_CAL = {
   tranq: [1.355, 1.276, 1.239],
 };
 // gain moyen de chaque passif, mesuré au banc ; compensé dans les dégâts de base (voir RARITY)
-const PERK_VAL = { gonfle: 0.41, survolte: 0.41, critique: 0.41, perforant: 0.4, executeur: 0.4, electrique: 0.39, chercheur: 0.39, brulure: 0.42, geant: 0.41, gel: 0.42, repoussant: 0.43 }; // ≈ gain de vitesse pour tuer, salles + boss, visée humaine (11/12/2026 : mesuré à +31-34 % avec PK un cran plus bas, puis PK monté de ~30 %)
+const PERK_VAL = { gonfle: 0.38, survolte: 0.39, critique: 0.375, perforant: 0.3, executeur: 0.37, electrique: 0.3, chercheur: 0.35, brulure: 0.38, geant: 0.3, gel: 0.3, repoussant: 0.35 }; // ≈ gain de dégâts bruts (voir PK), 11/12/2026
 // (mesure au banc : critique +16 %, perforant +12 %, survolté +12 %, gonflé +7 %… en temps de salle, trajets compris ; arrondi en dégâts)
 function wpPower(k = P.weapon, xp = P.wpXp, perks = P.wpPerks) {
   const lv = wpLevel(xp), c = (WPN_CAL[k] || [1, 1, 1])[mStage(lv)];
@@ -831,7 +832,7 @@ const FAMILIES = { // 6 familles de 4 potichats (déc. 2026) : chaque bonus agit
   chaos: { name: 'Chaos', icon: '🔥', col: '#ff7f50', b2: 'aura, flaques et éclats 25 % plus grands, trolls projetés 25 % plus loin', b3: 'aura, flaques et éclats 50 % plus grands, trolls projetés 50 % plus loin' },
   team:  { name: 'Équipe', icon: '🐱', col: '#00b894', b2: 'tes alliés (potichats, figurines, Pal, compagnons) frappent 25 % plus fort', b3: 'tes alliés frappent 50 % plus fort' },
   chat:  { name: 'Chat', icon: '📢', col: '#ff6b9a', b2: 'ban, moutons, danse et ralenti : 30 % plus fréquents ou plus longs', b3: 'ban, moutons, danse et ralenti : 60 % plus fréquents ou plus longs' },
-  calin: { name: 'Câlin', icon: '💗', col: '#ff9ff3', b2: 'un câlin au début de chaque étage', b3: 'deux câlins au début de chaque étage' },
+  calin: { name: 'Câlin', icon: '💗', col: '#ff9ff3', b2: 'au début de chaque étage, tes câlins remontent à 1', b3: 'au début de chaque étage, tes câlins remontent à 2' },
   biz:   { name: 'Business', icon: '💰', col: '#ffd93d', b2: 'boutique de Zato à −20 %', b3: 'boutique de Zato à −35 %, et +5 Narouuuz par coffre' },
 };
 const famN = f => (P && P.perks ? P.perks.filter(pc => pc.fam === f).length : 0);
@@ -845,7 +846,7 @@ const COMBOS = {
   'chat+mob':    { name: 'Action de clip', desc: 'un troll éliminé en l\'air ou en dash fait hurler le chat : les trolls proches sont sonnés 1 s' },
   'calin+mob':   { name: 'Repli', desc: 'touché : tous tes dashs sont rechargés, pour fuir' },
   'biz+mob':     { name: 'Livraison express', desc: 'ton dash aspire les Narouuuz à l\'écran' },
-  'chaos+team':  { name: 'Feu nourri', desc: 'chacun de tes potichats tire toutes les 3 s' },
+  'chaos+team':  { name: 'Feu nourri', desc: 'tes potichats tirent à tour de rôle : +20 % des dégâts de ton arme' },
   'chaos+chat':  { name: 'Pluie d\'emotes', desc: 'toutes les 20 s, le chat spamme : des emotes tombent sur les trolls' },
   'calin+chaos': { name: 'Amour vache', desc: 'touché : les trolls proches prennent des dégâts' },
   'biz+chaos':   { name: 'Multi-kill', desc: '2 trolls éliminés en moins d\'une demi-seconde : +3 Narouuuz' },
@@ -878,13 +879,13 @@ const POTICHATS = [ // chacun change une mécanique (jamais le retard) ; fam = f
   { name: 'ChesterZedog', col: '#a29bfe', fam: 'chat', perk: 'Concert', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s.', apply: p => { p.chesterSong = true; p.concert = true; } },
   { name: 'Acres_Sharingan', col: '#e67e22', fam: 'calin', perk: 'Menu du chef', desc: 'Chaque salle nettoyée sert un plat : gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé aux crevettes (un câlin).', apply: p => { p.chef = true; } },
   { name: 'cocoline99', col: '#81ecec', fam: 'biz', perk: 'Skymoi ?', desc: 'La Naroue ne tombe plus jamais sur un malus (elle triche), et chaque coffre donne deux récompenses.', apply: p => { p.noMalus = true; p.doubleChest = true; } },
-  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix qui porte', desc: 'Voix retrouvée, et la bande la suit : à chaque coup que tu portes, un de tes potichats en remet une couche (50 % de tes dégâts, 3 fois par seconde au plus). Avec toutes les armes.', apply: p => { p.titi = true; } },
+  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix qui porte', desc: 'Voix retrouvée, et la bande la suit : à chaque coup que tu portes, un de tes potichats en remet une couche (30 % de tes dégâts, 3 fois par seconde au plus). Avec toutes les armes.', apply: p => { p.titi = true; } },
   { name: 'Honoré', col: '#b2bec3', fam: 'mob', perk: 'Grimpeur à la Alain Robert', desc: '+1 saut en l\'air (il s\'ajoute aux autres), et tu t\'accroches aux murs : saute contre un mur pour rebondir dessus. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps++; p.wallJump = true; } },
-  { name: 'Klorokin', col: '#55efc4', fam: 'team', perk: 'Pépouze', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, ta bande prend le relais : tous tes potichats tirent sur les trolls tant que tu restes immobile.', apply: p => { p.turret = true; } },
+  { name: 'Klorokin', col: '#55efc4', fam: 'team', perk: 'Pépouze', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, ta bande prend le relais : tes potichats tirent sur les trolls tant que tu restes immobile (+50 % des dégâts de ton arme, à se partager).', apply: p => { p.turret = true; } },
   { name: 'Tonewa2020', col: '#74b9ff', fam: 'biz', perk: 'Points de chaîne', desc: '+1 Narouuuz par troll, et tous les 40 Narouuuz ramassés, un câlin (cœur bonus).', apply: p => { p.coinBonus++; p.coinShield = true; } },
   { name: 'Foxyes', col: '#fab1a0', fam: 'chaos', perk: 'Il fait -8000', desc: '25 % de chances que tes tirs gèlent 1 s. Un troll gelé qu\'on élimine éclate en glace et gèle ses voisins.', apply: p => { p.freezeShots = true; p.shatter = true; } },
   { name: 'Dubeys', col: '#636e72', fam: 'mob', perk: 'Pétition officielle', desc: 'Une pétition a été signée : +1 dash, et chaque troll éliminé recharge tes dashs.', apply: p => { p.maxDashes++; p.dashes++; p.killDash = true; } },
-  { name: 'Saucisson Normand', col: '#d63031', fam: 'calin', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max tout de suite, puis +1 cœur max à chaque nouvel étage.', apply: p => { p.maxHp += 2; p.hp += 2; p.floorHeart = true; } },
+  { name: 'Saucisson Normand', col: '#d63031', fam: 'calin', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max tout de suite, puis ½ cœur soigné à chaque nouvel étage.', apply: p => { p.maxHp += 2; p.hp += 2; p.floorHeart = true; } },
   { name: 'Chocapic07', col: '#8b5a2b', fam: 'chaos', perk: 'Petit-déj de champion', desc: 'Un bol de céréales et ça cogne : le coup qui achève un troll l\'envoie valser comme un boulet, et il blesse tous les trolls qu\'il traverse. Sur un boss, 1 coup sur 5 est un SLAM (double dégâts).', apply: p => { p.brute = true; } },
   { name: 'CrazyGroot', col: '#a3cb38', fam: 'mob', perk: 'CrazyGoat', desc: 'Il gambade comme une chèvre de montagne : +40 de vitesse, et tu rebondis sur la tête des trolls (ça les blesse et te relance en l\'air).', apply: p => { p.speed += 40; p.stomp = true; } },
   { name: 'tchernobyl_7', col: '#c4e538', fam: 'chaos', perk: 'Réacteur n°7', desc: 'Le compteur Geiger fait « tic tic tic » : chaque troll éliminé laisse une flaque radioactive qui brûle les autres trolls pendant 3 s.', apply: p => { p.nuke = true; } },
@@ -1055,7 +1056,7 @@ function submitScore(auto) {
 // Naru prend sa place (voir SWAP).
 const CHARS = {
   naru: { name: 'Naru', icon: '🥷', body: '#ff8c1a', hair: '#3b2a20', band: '#25408f', letter: 'N',
-            fam: 'chat', fb: { name: "Le chat s'en mêle", lv: ["un troll contrôlé (banni, mouton, qui danse, ralenti) que tu élimines donne double XP à l'arme", "tes tirs sur un troll contrôlé ricochent vers un autre troll", "quand ton arme monte de niveau, tous les trolls à l'écran dansent 2 s"] },
+            fam: 'chat', fb: { name: "Le chat s'en mêle", lv: ["un troll contrôlé (banni, mouton, qui danse, ralenti) que tu élimines donne +50 % d'XP à l'arme", "tes tirs sur un troll contrôlé ricochent vers un autre troll", "quand ton arme monte de niveau, tous les trolls à l'écran dansent 2 s"] },
             talent: 'Maître d\'armes', base: 'Ton arme gagne de l\'XP ×1,5.', up1: 'l\'arme en main monte d\'une rareté (déjà légendaire : +0,5 Attaque)', up2: null, minus: 'Zato : tout coûte 25 % plus cher',
             apply: p => { p.xpK = 1.5; p.priceK = 1.25; } },
   julien: { name: 'Julien', icon: '🚗', body: '#e17055', hair: '#1e1e1e', band: '#ff8c1a', letter: 'J', // Mr Muscle avec la tête du giga-chad : débardeur blanc, biceps gonflés, cheveux courts, mâchoire carrée et barbe courte
@@ -1434,8 +1435,8 @@ function startFloor() {
   P.revUsed = false; // ctarwen : de nouveau disponible
   P.louReady = !!P.louGuard; // Lou (power-up 1) : le premier coup de l'étage est annulé
   if (floorIdx > 0) {
-    if (P.floorHeart) { P.maxHp += 2; P.hp += 2; } // Saucisson Normand
-    const c = famN('calin'); if (c >= 2) P.shield += c >= 3 ? 4 : 2; // famille Câlin
+    if (P.floorHeart) P.hp = Math.min(P.maxHp, P.hp + 1); // Saucisson Normand : ½ cœur soigné (avant le 11/12/2026 : +1 cœur max par étage)
+    const c = famN('calin'); if (c >= 2) P.shield = Math.max(P.shield, c >= 3 ? 4 : 2); // famille Câlin : on RECHARGE jusqu'à 1 (2) câlin(s), sans cumul d'un étage à l'autre (11/12/2026)
   }
   enterRoom();
   showBanner(LV().name, ['Étage 1/3 — explorer ne coûte presque rien, c\'est face au boss que le retard file', 'Étage 2/3 — les trolls ont pris du niveau, le boss encore plus', 'Étage 3/3 — dernière ligne droite avant le BFO'][floorIdx], '#fff');
@@ -1734,7 +1735,7 @@ function riskPrize(x, lo = 3) {
   const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); room.pedestals.push(pd); // niveau 1 (11/12/2026) : plus de raccourci, la rareté en plus suffit
   let txt = `une arme ${RAR(rar).name}`;
   if (capped) {
-    const tc = flatTx(x, lo, tx), cg = Math.random() < 1 / 3 && makeCage(tc * TILE, (ROWS - room.gh[tc]) * TILE - 30);
+    const tc = flatTx(x, lo, tx), cg = Math.random() < 1 / 4 && makeCage(tc * TILE, (ROWS - room.gh[tc]) * TILE - 30);
     if (cg) { room.cages.push(cg); txt += ' et un potichat en cage'; chat(pick(['un potichat en bonus !', 'libère-le !!', 'le loot de fou'])); }
     else { const b = pick(BOOSTS), sub = b.fx(); txt += ` et ${b.label} (${sub})`; }
   }
@@ -2300,7 +2301,7 @@ function genRoom(type, F, c) {
       const o = weaponOffer(), pd = makePedestal(W / 2 - 15, (ROWS - 1) * TILE, o.k, 0, o.rar); pd.up = o.up; r.pedestals.push(pd);
       if (pd.rar === 3) chat(pick(['je vois du doré là', 'LÉGENDAIRE ?!', 'le loot brille']));
       if (Math.random() < 0.15) r.pedestals.push(makePedestal(W / 2 + 105, (ROWS - 1) * TILE, 'bibite', 0)); // et parfois une Bibiffle
-      if (Math.random() < 0.25) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois un potichat, dans sa cage, sur un piédestal
+      if (Math.random() < 0.15) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois (15 %, 25 % avant le 11/12/2026) un potichat, dans sa cage, sur un piédestal
       if (Math.random() < 0.5) r.plants.push({ x: 8 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
@@ -2384,7 +2385,7 @@ function packX(r, e) {
 }
 function spawnEnemy(r, type, x, y) {
   const d = EDEF[type];
-  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * (d.boss ? hpK(BOSS_HP) : d.mini ? hpK(MINI_HP) : trollHp()) * D().ehp * (d.boss ? (BOSS_CAL[type] || 1) * LVL_CAL_K : 1) * (d.mini ? (MINI_CAL[type] || 1) * LVL_CAL_K : 1) * (d.boss ? D().bossK || 1 : 1), maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
+  const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * (d.boss ? BOSS_HP[Math.min(floorIdx, 2)] : d.mini ? MINI_HP[Math.min(floorIdx, 2)] : trollHp()) * D().ehp * (d.boss ? (BOSS_CAL[type] || 1) * LVL_CAL_K : 1) * (d.mini ? (MINI_CAL[type] || 1) * LVL_CAL_K : 1) * (d.boss ? D().bossK || 1 : 1), maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
     t: d.boss ? 0.6 : rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp; e.canStep = !d.fly && !d.boss && !d.nest;
   if (x !== undefined) { e.x = x; e.y = y; }
@@ -2402,12 +2403,16 @@ function spawnEnemy(r, type, x, y) {
   return e;
 }
 
-function makeCage(x, y, base = false) { // chaque potichat n'est libérable qu'une fois par partie
+// POTICHATS PAR PARTIE (11/12/2026) : 6-7 en moyenne en vidant tout, dans tous les modes, sans plafond. Les 5 cages garanties
+// (POTI_CAGES, 2-2-1) + ~1,5 cage au hasard : trésor 15 % (25 % avant), coffre 7 % (12 %), récompense de mini-boss / RAID quand l'arme
+// est déjà au max 1 sur 4 (1 sur 3), roue, Naroue. Avant : ~3 en plus en moyenne, jusqu'à 10 potichats en une partie.
+const cageOk = () => potiQueue.length > 0;
+function makeCage(x, y, base = false, kind = 'extra') { // chaque potichat n'est libérable qu'une fois par partie ; kind : extra, garanti, album
   const pc = potiQueue.shift(); if (!pc) return null;
   return { x, y, w: 30, h: 30, hp: 1, name: pc.name, col: pc.col, poti: pc, base };
 }
 function placeCage(r) {
-  const s = freeSpot(r), c = makeCage(s.x, s.y - 30); if (c) r.cages.push(c);
+  const s = freeSpot(r), c = makeCage(s.x, s.y - 30, false, 'garanti'); if (c) r.cages.push(c);
 }
 
 // --- COFFRES : s'ouvrent avec une clé (troll, Naroue ou salle de la clé) ---
@@ -2445,18 +2450,22 @@ function openChest(ch) {
 }
 function chestReward(ch, x, y, slot) { // slot 1 : seconde récompense, posée à côté
   const r = Math.random(), px = x - 15 + slot * 38;
-  if (r < 0.12 && potiQueue.length) { // un potichat, dans sa cage, sort du coffre
+  if (r < 0.07 && cageOk()) { // un potichat, dans sa cage, sort du coffre (7 %, 12 % avant le 11/12/2026)
     const cg = makeCage(px, ch.y - 30); if (cg) { room.cages.push(cg); floatText(x, y - 30, 'Un potichat était enfermé dedans !', cg.col, 14, 3); chat(pick(['UNE CAGE DANS LE COFFRE', 'libère-le !!', 'qui l\'a mis là-dedans ?'])); }
-  } else if (r < 0.22) { // une Bibiffle de Bibite, posée sur le coffre (les potichats, eux, ne sortent que de leur cage)
+  } else if (r < 0.17) { // une Bibiffle de Bibite, posée sur le coffre (10 %) (les potichats, eux, ne sortent que de leur cage)
     const pd = makePedestal(px, ch.y + 6, 'bibite', 0); pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, 'Une Bibiffle de Bibite !', '#ff6bcb', 15, 1.1 + PICKUP_EXTRA);
     chat(pick(['DES BIBIFFLES', 'Bibite a planqué son stock', 'ça va péter']));
-  } else if (r < 0.42) { // une arme, posée sur le coffre (à prendre avec E, ou à revendre)
+  } else if (r < 0.37) { // une arme, posée sur le coffre (20 %, à prendre avec E, ou à revendre)
     const o = weaponOffer([], 1), pd = makePedestal(px, ch.y + 6, o.k, 0, o.up ? o.rar : Math.max(o.rar, 1)); // au moins rare : on a payé une clé
     pd.up = o.up; pd.chest = true; room.pedestals.push(pd);
     floatText(x, y - 20, 'Une arme ' + RAR(pd.rar).name + ' !', RAR(pd.rar).col, 15, 1.1 + PICKUP_EXTRA);
     chat(pick(CHAT_ITEM));
-  } else {
+  } else if (r < 0.62) { // une bourse de Narouuuz (25 %, 11/12/2026 : à la place d'une partie des boosts, on manquait de Narouuuz)
+    const n = Math.round(12 * (1 + floorIdx * 0.5));
+    for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-10, 10), y: y - 10, vx: rand(-240, 240), vy: rand(-480, -240), w: 10, h: 10, t: 0 });
+    floatText(x, y - 20, `Une bourse : ${n} Narouuuz !`, '#ffd93d', 15, 1.1 + PICKUP_EXTRA);
+  } else { // un boost permanent (38 %, 58 % avant le 11/12/2026)
     const b = pick(BOOSTS), sub = b.fx();
     showBanner('Coffre : ' + b.label, sub, b.col, 4);
     floatText(x, y - 20, b.label, b.col, 18);
@@ -3783,6 +3792,12 @@ function loveWave() { // Lou : l'amour en trop repousse (et blesse au niv. 2) le
   }
 }
 
+// LA BANDE (11/12/2026) : Pépouze (Klorokin) et Feu nourri font des dégâts TOTAUX fixés en part des dégâts par seconde de l'arme,
+// répartis entre les potichats : plus de potichats = plus de tirs, mais pas plus de dégâts. Avant, chaque potichat ajoutait les siens :
+// avec 10 potichats, la bande faisait 3 à 4 fois l'arme, sans viser. Pépouze : +50 % de l'arme tant qu'on reste immobile ; Feu nourri : +20 %.
+const BAND_SHARE = { pepouze: 0.5, feu: 0.2 };
+const wpDps = () => { const wp = WEAPONS[P.weapon] || {}; return playerDmg() * (wp.dmg || 1) * (wp.count || 1) / Math.max(P.fireDelay || wp.delay || 0.4, 0.1); };
+const bandDmg = (share, every) => wpDps() * share * every / Math.max(1, allies.filter(o => o.mute).length) * allyK();
 function bandShot(a, best, dmg, txt) { // un potichat tire (Klorokin, Feu nourri) : depuis le perso s'il tourne dans le décor
   const inWallA = solid(Math.floor(a.x / TILE), Math.floor(a.y / TILE)), x = inWallA ? cx(P) : a.x, y = inWallA ? cy(P) - 8 : a.y, g = Math.atan2(cy(best) - y, cx(best) - x);
   bullets.push({ x, y, vx: Math.cos(g) * 470, vy: Math.sin(g) * 470, dmg, r: 6, life: 1.3, rot: 0, hits: new Set(), ally: true, meme: true, band: true, homing: true, target: best, txt, tcol: a.col });
@@ -3798,7 +3813,7 @@ function titiEcho(e, dmg) { // Titi : un de tes potichats en remet une couche
   const al = allies.filter(a => a.mute); if (!al.length) return;
   const a = pick(al); P.titiT = time + 0.33;
   zaps.push({ x1: a.x, y1: a.y, x2: cx(e), y2: cy(e), life: 0.12 });
-  allySrc = true; hurtEnemy(e, dmg * 0.5 * allyK(), 0, true, true); allyOnHit(e, dmg * 0.5 * allyK()); allySrc = false;
+  allySrc = true; hurtEnemy(e, dmg * 0.3 * allyK(), 0, true, true); allyOnHit(e, dmg * 0.3 * allyK()); allySrc = false; // 30 % (50 % avant le 11/12/2026)
 }
 
 // ---------- ennemis ----------
@@ -3838,7 +3853,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
     const b = bulletHit, front = Math.sign(b.vx) === -(e.dir || 1) && Math.abs(b.vy) < Math.abs(b.vx) * 0.9;
     if (front) { dmg *= 0.15; if (Math.random() < 0.4) floatText(cx(e), e.y - 14, pick(['BLOQUÉ', 'TING', 'par derrière !']), '#b2bec3', 11); burst(cx(e) + (e.dir || 1) * e.w / 2, cy(e), '#dfe6e9', 4, 120, 2); }
   }
-  if (fromPlayer && P.wpPerks && P.wpPerks.length) { // passifs de l'arme
+  if (fromPlayer && !allySrc && P.wpPerks && P.wpPerks.length) { // passifs de l'arme (pas sur l'écho de Titi ni les coups de la bande au dash : leurs dégâts viennent déjà d'un coup boosté ; avant le 11/12/2026, Critique et Exécuteur comptaient deux fois)
     if (hasPerk('gonfle')) dmg *= PK.gonfle;
     if (hasPerk('perforant')) dmg *= PK.perfK;
     if (hasPerk('repoussant')) dmg *= PK.repK;
@@ -3861,7 +3876,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (P.slowShots && fromPlayer) e.slow = 1.2;
   if (P.brute && fromPlayer && !quiet && !e.boss && !e.dead && e.hp <= 0 && !EDEF[e.type].nest) chocaLaunch(e, kx, dmg); // Chocapic07 : le coup qui achève envoie le troll valser sur les autres
   else if (P.brute && fromPlayer && !quiet && e.boss && !e.dead && Math.random() < 0.2) { e.hp -= dmg; floatText(cx(e), e.y - 18, 'SLAM !', '#8b5a2b', 14); burst(cx(e), cy(e), '#8b5a2b', 8, 160, 3); if (famLv('lola') >= 3) elemReact(e, 'pilier', dmg); } // Chocapic07 sur un boss : il ne vole pas, mais 1 coup sur 5 est un SLAM
-  if ((P.burn || hasPerk('brulure')) && fromPlayer && !e.dead) { // brûlure de 2 s (on garde la plus forte, ça ne s'empile pas) ; Flambé : ~+40 % des dégâts de l'arme en continu
+  if ((P.burn || hasPerk('brulure')) && fromPlayer && !e.dead) { // brûlure de 2 s (on garde la plus forte, ça ne s'empile pas) ; Flambé : ~+38 % des dégâts de l'arme en continu
     const dps = hasPerk('brulure') ? Math.max(dmg * 0.15, dmg * PK.burnK / Math.max(P.fireDelay || 0.3, 0.12)) : dmg * 0.15; if (!(e.burnT > 0) || dps > e.burnDps) e.burnDps = dps; e.burnT = 2;
   }
   if (P.freezeShots && fromPlayer && !e.boss && Math.random() < procP(0.25, dmg)) { e.frozen = 1; floatText(cx(e), e.y - 14, '-8000', '#74b9ff', 12); if (famLv('lola') >= 3) elemReact(e, 'gel', dmg); }
@@ -3904,13 +3919,13 @@ function killEnemy(e) {
     if (k) { floatText(cx(e), e.y - 34, '🎬 CLIP !', '#7fd8ff', 15); chat(pick(['CLIIIP', 'clip ça', 'le highlight de l\'année', 'POG']), pick(USERS)); }
   }
   if (cbOn('biz+chaos') && e.lastFromPlayer && !e.boss && room.type !== 'boss') { if (time - (P.mkT ?? -9) < 0.5) { P.mkT = -9; for (let i = 0; i < 3; i++) room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-140, 140), vy: rand(-320, -180), w: 10, h: 10, t: 0 }); floatText(cx(e), e.y - 34, 'MULTI-KILL ! +3', '#ffd93d', 14); } else P.mkT = time; } // Chaos + Business
-  if (P.album && !EDEF[e.type].nest && (P.vign += famLv('vins') >= 2 && e.lastByAlly ? 2 : 1) >= albumMax()) { P.vign = 0; if (potiQueue.length) { const lvV = famLv('vins'), nC = lvV >= 3 ? 3 : lvV >= 1 ? 2 : 1, grp = nC > 1 ? Math.random() + 0.01 : 0; let c = null; for (let q = 0; q < nC; q++) { const s = freeSpot(room), cq = makeCage(s.x, s.y - 30); if (cq) { cq.bonus = true; cq.grp = grp; room.cages.push(cq); c = cq; } } if (c) { floatText(cx(P), P.y - 50, nC > 1 ? '📒 ALBUM COMPLET : choisis ton potichat !' : '📒 ALBUM COMPLET : un potichat !', '#55efc4', 15); chat(pick(['il manquait plus que celle-là', 'la vignette brillante !!', 'album complet, GG']), 'VinsGecko'); } } } // VinsGecko
+  if (P.album && !EDEF[e.type].nest && (P.vign += famLv('vins') >= 2 && e.lastByAlly ? 2 : 1) >= albumMax()) { P.vign = 0; if (potiQueue.length) { const lvV = famLv('vins'), nC = lvV >= 3 ? 3 : lvV >= 1 ? 2 : 1, grp = nC > 1 ? Math.random() + 0.01 : 0; let c = null; for (let q = 0; q < nC; q++) { const s = freeSpot(room), cq = makeCage(s.x, s.y - 30, false, 'album'); if (cq) { cq.bonus = true; cq.grp = grp; room.cages.push(cq); c = cq; } } if (c) { floatText(cx(P), P.y - 50, nC > 1 ? '📒 ALBUM COMPLET : choisis ton potichat !' : '📒 ALBUM COMPLET : un potichat !', '#55efc4', 15); chat(pick(['il manquait plus que celle-là', 'la vignette brillante !!', 'album complet, GG']), 'VinsGecko'); } } } // VinsGecko
   if (zatoTier() >= 1 && !e.boss && !EDEF[e.type].nest && room.type !== 'boss') room.pickups.push({ kind: 'coin', x: cx(e), y: cy(e), vx: rand(-100, 100), vy: rand(-300, -150), w: 10, h: 10, t: 0 }); // Zato : palier 30
   if (e.boss && !e.mini) arenaRestore();
   if (e.boss && RS && RS.cur && !room.enemies.some(o => o !== e && o.boss && !o.dead)) rsBossEnd(true); // stats : combat gagné
   if (e.twin && !e.twin.dead) { e.twin.dead = true; burst(cx(e.twin), cy(e.twin), e.twin.rcol || '#e056fd', 24, 260, 4); } // la Créature : sa moitié tombe avec elle
   if (e.type === 'demolisseur') { for (const b of room.barricades || []) demoUnbar(b.tx); room.barricades = []; for (const b of room.broken || []) for (let k = 0; k < b.n; k++) room.grid[b.y][b.x + k] = 2; room.broken = []; } // l'arène redevient normale
-  gainXp((e.mini ? 8 : e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1) * (famLv('naru') >= 1 && ctlTroll(e) ? 2 : 1)); // XP de l'arme tenue (Naru, famille Chat : ×2 sur un troll contrôlé)
+  gainXp((e.mini ? 8 : e.boss ? 10 : e.elite ? 5 : EDEF[e.type].nest ? 2 : 1) * (famLv('naru') >= 1 && ctlTroll(e) ? 1.5 : 1)); // XP de l'arme tenue (Naru, famille Chat : ×1,5 sur un troll contrôlé ; ×2 avant le 11/12/2026, cumulé au ×1,5 du talent : Nv 5 dès le boss 1)
   if (P.collecte !== undefined) addCollecte(1);
   kitOnKill(e);
   if (P.weapon === 'batte' && e.lastFromPlayer && (P.stars || 0) < (WEAPONS.batte.maxStars || 5)) { P.stars = (P.stars || 0) + 1; floatText(cx(P), P.y - 30, '★'.repeat(P.stars), '#ffd93d', 14); if (P.stars === 5) chat(pick(['5 ÉTOILES', 'la police arrive', 'wanted level max'])); }
@@ -4986,12 +5001,12 @@ function update(dt) {
     if (a.mute && P.turret && P.stillT >= 1 && (a.kl = (a.kl ?? rand(0, 0.8)) - dt) <= 0) { // Klorokin : pépouze, la bande tire
       let best = null, bd = 420; for (const e of room.enemies) if (!e.dead && !e.intangible) { const d = dist(cx(e), cy(e), a.x, a.y); if (d < bd) { bd = d; best = e; } }
       a.kl = best ? 0.8 : 0.3;
-      if (best) bandShot(a, best, playerDmg() * RAR(P.rarity).dmg * 0.45 * allyK(), '•');
+      if (best) bandShot(a, best, bandDmg(BAND_SHARE.pepouze, 0.8), '•');
     }
     if (a.mute && cbOn('chaos+team') && (a.fn = (a.fn ?? rand(0.5, 3)) - dt) <= 0) { // Chaos + Équipe : feu nourri
       let best = null, bd = 360; for (const e of room.enemies) if (!e.dead && !e.intangible) { const d = dist(cx(e), cy(e), a.x, a.y); if (d < bd) { bd = d; best = e; } }
       a.fn = best ? 3 : 0.5;
-      if (best) bandShot(a, best, playerDmg() * RAR(P.rarity).dmg * 0.7 * allyK(), '✦');
+      if (best) bandShot(a, best, bandDmg(BAND_SHARE.feu, 3), '✦');
     }
     if (a.cd <= 0 && !a.mute) {
       let best = null, bd = 320;
@@ -5233,9 +5248,9 @@ const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
   { label: '+1 Cœur', col: '#ff8ad8', good: true, fx: () => { P.maxHp += 2; P.hp += 2; return `Vie max : ${P.maxHp / 2} cœurs`; } },
   { label: 'Batterie 1 %', col: '#2d3436', good: false, fx: () => { P.hp = Math.max(1, P.hp - 2); chat('il a 1% de vie comme son tel', 'Julien'); return 'Malus : −1 cœur. Le chargeur est resté au Narubar.'; } },
   { label: 'Potichat !', col: '#55efc4', good: true, fx: () => {
-      const cg = potiQueue.length ? makeCage(W / 2 + 160, (ROWS - 1) * TILE - 30) : null;
+      const cg = makeCage(W / 2 + 160, (ROWS - 1) * TILE - 30);
       if (cg) { room.cages.push(cg); chat('UN POTICHAT DANS LA ROUE', 'Lolaptite'); return `${cg.name} attend dans sa cage, juste à côté : va le libérer !`; }
-      P.bibites = Math.min(bibMax(), P.bibites + 2); bibiteIntro(); return 'Tous les potichats sont déjà libres : 2 Bibiffles de Bibite à la place.'; } },
+      P.bibites = Math.min(bibMax(), P.bibites + 2); bibiteIntro(); return 'Plus de potichat à libérer : 2 Bibiffles de Bibite à la place.'; } },
   { label: 'Spoilers !', col: '#6c5ce7', good: false, fx: () => { room.open = false; for (let k = 0; k < 3; k++) spawnEnemy(room, 'spoileur'); chat('PAS DE SPOIL', 'Zato'); return 'Malus : 3 Spoileurs débarquent.'; } },
   { label: 'Mode tryhard', col: '#ffeaa7', good: true, fx: () => { P.tryhardFloor = floorIdx; chat('il tryhard là', 'Julien'); return 'Cadence de tir ×1,5 jusqu\'à la fin de l\'étage. Naru a mis ses lunettes de compétition.'; } },
   { label: 'Taxe Zato', col: '#b8860b', good: false, fx: () => {
