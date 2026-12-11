@@ -155,6 +155,8 @@ const LV = () => levels[floorIdx];
 // la difficulté grimpe d'un étage à l'autre (on accumule du stuff) : vie (TROLL_HP, ci-dessous), nervosité et vitesse des tirs ;
 // le nombre de trolls, lui, ne change pas. BOSS_HP : vie des boss par étage (voir aussi BOSS_CAL). Arriver faible au boss coûte cher.
 // Les boss et mini-boss ont leur propre nervosité et vitesse de tir (bossAggr, bossBspd) et leur propre vie (BOSS_HP, MINI_HP).
+// 11/12/2026 : en Normal, les boss (sauf Monsieur Pooorc, déjà bien dosé) enchaînaient trop vite : leur rythme ×0,85 (1,05 → ~0,89).
+const BOSS_CALM = [1, 0.85, 1];
 const DEPTH = { aggr: [0, 0.32, 1], bspd: [0, 0.13, 0.3], count: [0, 0, 0], /* même nombre de trolls à chaque étage (11/12/2026) : ils deviennent plus résistants, pas plus nombreux */ bossAggr: [0, 0.12, 0.24], bossBspd: [0, 0.08, 0.16] }; // bonus par étage (1, 2, 3) ; count : trolls en plus par salle de combat
 const depthAdd = k => DEPTH[k][Math.min(floorIdx, DEPTH[k].length - 1)];
 // VIE DES TROLLS (11/12/2026, 5e réglage, passifs à ×1,38 brut) : réglée en COUPS QUI TOUCHENT par troll tué, pour un joueur qui
@@ -4112,7 +4114,7 @@ const BOSS_READY = { julien: e => e.st === 'idle', leviathan: e => e.st === 'idl
 function bossExtra(e) {
   const list = BOSS_EXTRA[e.type]; if (!list || !diffIdx || e.t > 0) return;
   if (!(BOSS_READY[e.type] || (b => b.st === 'idle'))(e)) return;
-  if (Math.random() < [0, 0.25, 0.4][diffIdx]) pick(list.slice(0, diffIdx))(e); // part des attaques remplacées par une attaque bonus
+  if (Math.random() < [0, 0.15, 0.4][diffIdx]) pick(list.slice(0, diffIdx))(e); // part des attaques remplacées par une attaque bonus (Normal : 25 % → 15 % le 11/12/2026)
 }
 
 let decoy = null; // Tango : double de Naru qui attire les trolls
@@ -4137,7 +4139,7 @@ function updateEnemy(e, dt) {
   if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e) && !demolish(e) && !stomp(e)) damagePlayer(1, cx(e)); return; }
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
   dt *= sm * foeK();
-  e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth(e.boss ? 'bossAggr' : 'aggr') * (e.buffT > 0 ? 1.6 : 1); e.anim += dt;
+  e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth(e.boss ? 'bossAggr' : 'aggr') * (e.buffT > 0 ? 1.6 : 1) * (e.boss && !e.mini && e.type !== 'pooorc' ? BOSS_CALM[diffIdx] : 1); e.anim += dt;
   const dk = decoy && !e.boss, px = dk ? decoy.x : cx(P), py = dk ? decoy.y : cy(P), ex = cx(e), ey = cy(e); // dk : les trolls visent le double de Tango
   const d = EDEF[e.type];
   if (d.say && !e.boss) { e.sayT -= dt; if (e.sayT <= 0) { e.say = pick(d.say); e.sayLife = 1.6; e.sayT = rand(4, 9); } }
