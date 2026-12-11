@@ -9271,7 +9271,7 @@ function drawPtero(e) {
 // tourne toute seule et crache une arme au hasard parmi celles débloquées (commune, niveau 1), qui file droit dans
 // les mains du perso.
 const startPool = () => Object.keys(WEAPONS).filter(w => unlocked('weapon', w));
-const GACHA_SPIN = 3.4, GACHA_FLY = 0.7; // ~4 s : le perso attend devant la machine (bloqué), deux punchlines tombent
+const GACHA_SPIN = 2.4, GACHA_FLY = 0.7; // ~3 s (11/12/2026 : 1 s de moins) : le perso attend devant la machine (bloqué), deux punchlines tombent
 // ce que raconte le Potichapon pendant qu'il tourne (deux au hasard par partie)
 const GACHA_LINES = [
   'Insérez une pièce… ah non, c\'est offert.',
