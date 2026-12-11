@@ -1499,8 +1499,8 @@ function enterRoom(from) {
   if (room.lou && firstVisit) louEnter();
   if (room.type === 'temps' && room.timeT === undefined) {
     room.timeMax = tirTime(room.enemies.length); room.timeT = room.timeMax; room.graceT = 2.5; // chrono calculé à l'entrée : selon l'arme tenue
-    const t1 = '🎯 LE STAND DE TIR', s1 = `Tout le chat a mis le stream en pause pour regarder : ton retard est figé. Éclate les ${room.enemies.length} cibles en ${room.timeMax} s (un tir suffit, suis les pointillés)${TIR_K[P.weapon] ? ' — temps bonus pour ton arme' : ''}. Raté ? Le chat reprend… avec du retard.`;
-    showBanner(t1, s1, '#f5f6fa', readTime(t1, s1));
+    const t1 = '🎯 STAND DE TIR', s1 = `${room.enemies.length} cibles en ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`; // court : le bandeau disparaît avec le délai de grâce, pour voir le chrono (11/12/2026)
+    showBanner(t1, s1, '#f5f6fa', room.graceT, false, true);
     chat(pick(['LE STAND DE TIR', 'aim test', 'montre-nous ton aim', 'go go go', 'il va tout rater KEKW']));
   }
   if (room.type === 'elite' && firstVisit) {
@@ -9682,11 +9682,11 @@ for (const [k, d] of Object.entries(MINI_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h:
 // Trajectoires prévisibles, dessinées en pointillés : fixe, va-et-vient horizontal ou vertical, cercle, huit.
 EDEF.cible = { hp: 1, w: 28, h: 28, coin: 0, fly: true, harmless: true, target: true, title: 'Cible' };
 const TARGET_MOVES = [['fixe', 'fixe', 'h', 'v'], ['fixe', 'h', 'v', 'cercle'], ['fixe', 'h', 'v', 'cercle', 'huit']];
-const TARGET_PER = 1.7; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
-// 11/12/2026 : 2,6 s + 8 laissait le temps de vider la salle presque deux fois ; resserré à 1,7 s + 5 (≈ 19 s au lieu de 29 pour 8 cibles en Normal)
+const TARGET_PER = 1.3; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
+// 11/12/2026 : 2,6 s + 8 laissait le temps de vider la salle presque deux fois ; resserré à 1,7 s + 5, puis 1,3 s + 3 (≈ 13 s pour 8 cibles en Normal, 29 au départ)
 // armes lentes sur cibles en l'air (tir en cloche, pièges au sol…) : plus de temps, mesuré au banc (temps du robot / médiane, plafonné à ×2)
 const TIR_K = { bruiteur: 2, barricade: 2, pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, geopin: 2, sablier: 2, manette: 2, palsphere: 2, sip: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
-const tirTime = n => Math.round((n * TARGET_PER + 5) * [1.15, 1, 0.9][diffIdx] * (TIR_K[P.weapon] || 1));
+const tirTime = n => Math.round((n * TARGET_PER + 3) * [1.15, 1, 0.9][diffIdx] * (TIR_K[P.weapon] || 1));
 function targetPos(p, t) {
   const a = p.ph + t * p.w;
   switch (p.k) {
