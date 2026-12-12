@@ -46,18 +46,20 @@ Ce qui a été décidé avec Maxime le 09/12/2026, avant l'arrivée des premiers
 
 | Palier | Potichats sauvés (cumul) | À ~130 / semaine |
 |---|---|---|
-| 1 | 50 | quelques jours |
-| 2 | 120 | 1re semaine |
-| 3 | 220 | ~2 semaines |
-| 4 | 350 | ~3 semaines |
-| 5 | 500 | ~4 semaines |
-| 6 | 700 | ~5-6 semaines |
-| 7 | 950 | ~7 semaines |
-| 8 | 1 250 | ~10 semaines |
-| 9 | 1 600 | ~12 semaines |
-| 10 | 2 000 | ~15 semaines |
-| 11 | 2 500 | ~19 semaines |
-| 12 | 3 000 | ~23 semaines |
+| 1 | 25 | quelques jours |
+| 2 | 60 | quelques jours |
+| 3 | 110 | 1re semaine |
+| 4 | 175 | ~1-2 semaines |
+| 5 | 250 | ~2 semaines |
+| 6 | 350 | ~3 semaines |
+| 7 | 475 | ~4 semaines |
+| 8 | 625 | ~5 semaines |
+| 9 | 800 | ~6 semaines |
+| 10 | 1 000 | ~8 semaines |
+| 11 | 1 250 | ~10 semaines |
+| 12 | 1 500 | ~12 semaines |
+
+12/12/2026 : seuils divisés par 2 pour rendre l'objectif commun deux fois plus accessible (avant : 50 … 3 000, ~23 semaines).
 
 Les seuils restent réglables côté serveur si le rythme réel est très différent.
 

@@ -1175,10 +1175,10 @@ const TIERS = [
   { hint: 'Une planète qui ne ressemble à aucune autre.', items: [['level', 'nms'], ['weapon', 'multioutil'], ['poti', 'Foxyes']] },
   { hint: '!honteux… et une carte du monde floue.', items: [['level', 'geo'], ['weapon', 'geopin'], ['weapon', 'honteux'], ['poti', 'Jake (FPTeam)']] },
   { hint: 'Le marchand veut passer de l\'autre côté du comptoir. Câble fourni.', items: [['char', 'zato'], ['weapon', 'cable'], ['poti', 'Giu']] },
-  { hint: '3 000 potichats. Ça mérite de l\'or… et un clip.', items: [['weapon', 'clip'], ['gold', 'bandeau']] },
+  { hint: '1 500 potichats. Ça mérite de l\'or… et un clip.', items: [['weapon', 'clip'], ['gold', 'bandeau']] },
 ];
 const API_BASE = API.replace(/\/scores$/, '');
-const comm = { status: 'loading', total: +store.get('nns-comm-total') || 0, tiers: JSON.parse(store.get('nns-comm-tiers') || 'null') || [50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500, 3000] };
+const comm = { status: 'loading', total: +store.get('nns-comm-total') || 0, tiers: JSON.parse(store.get('nns-comm-tiers') || 'null') || [25, 60, 110, 175, 250, 350, 475, 625, 800, 1000, 1250, 1500] };
 // en local, ?palier=N pour tester le contenu débloqué
 const TIER_OVERRIDE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]palier=(\d+)/.test(location.search) ? +RegExp.$1 : null;
 const tiersDone = () => (TIER_OVERRIDE !== null ? TIER_OVERRIDE : comm.tiers.filter(t => comm.total >= t).length);
