@@ -156,7 +156,7 @@ const LV = () => levels[floorIdx];
 // le nombre de trolls, lui, ne change pas. BOSS_HP : vie des boss par étage (voir aussi BOSS_CAL). Arriver faible au boss coûte cher.
 // Les boss et mini-boss ont leur propre nervosité et vitesse de tir (bossAggr, bossBspd) et leur propre vie (BOSS_HP, MINI_HP).
 // 11/12/2026 : en Normal, les boss (sauf Monsieur Pooorc, déjà bien dosé) enchaînaient trop vite : leur rythme ×0,85 (1,05 → ~0,89).
-const BOSS_CALM = [1, 0.85, 1];
+const BOSS_CALM = [0.85, 0.85, 0.85]; // 12/12/2026 : le même dans tous les modes (seul le temps de réaction change, voir DIFFS)
 // Naru, talent « Maître d'armes » (11/12/2026) : Dans la zone (boss 1) et Coup de maître (boss 2)
 const ZONE_HITS = 10, ZONE_MAX = 2, ZONE_K = 0.12, MASTER_CD = 3;
 function policeHeli() { // Uzi rose : 5 étoiles, la police arrive… et mitraille les trolls (pas Naru)
@@ -1032,15 +1032,18 @@ const EDEF = {
 
 // ---------- état global ----------
 // ---------- difficulté ----------
+// 12/12/2026 : les monstres sont LES MÊMES dans les trois modes (vie, nervosité, vitesse des tirs, attaques et phases des boss :
+// tout est réglé sur le Normal, ci-dessous FOE). Seul change leur TEMPS DE RÉACTION (react, en secondes) : chaque fois qu'un troll,
+// un mini-boss ou un boss se met en attente de sa prochaine décision, il attend ½ s de plus en Facile, ½ s de moins en Lolaptite
+// énervée (jamais moins de REACT_MIN). Les annonces d'attaque (télégraphes) et la durée des attaques ne changent pas. Voir reactShift.
+// Partout : ½ cœur par coup, même nombre de trolls, mêmes potichats, cœurs et prix (POTI_CAGES, HEART_DROP, PRICE_K). commK : chaque potichat sauvé compte pour l'objectif commun ×commK (calculé par le serveur)
+// FOE (valeurs de l'ancien Normal) : ehp ×1,15 le 10/12/2026 pour que la médiane d'un troll tombe en 2-3 s en visée humaine (banc, AIM.human) ;
+// depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
+const FOE = { ehp: 1.61, bossK: 1.125, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, depth: 1 };
 const DIFFS = [
-  // déc. 2026 (banc d'essai outils/banc-equilibrage.html) : Facile vraiment pépouze, Normal ≈ l'ancien Facile,
-  // Lolaptite exigeant même avec une bonne arme. depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
-  { key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps.', col: '#7bed9f', ehp: 1.21, bossK: 1.125 /* PV des monstres ×0,75 du Normal */, dmg: 1, aggr: 0.85, bspd: 0.9, count: 1.05, depth: 0.75, commK: 1 },
-  { key: 'normal', name: 'Normal', desc: 'Le live classique : reste concentré.', col: '#ffd93d', ehp: 1.61, bossK: 1.125 /* trolls ×1,33 ; boss inchangés (1,05 × 1,5) */, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, depth: 1, commK: 1.5 },
-  { key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Trolls coriaces et nerveux, boss imprévisibles.', col: '#ff6b6b', ehp: 2.01, bossK: 1.125 /* PV des monstres ×1,25 du Normal */, dmg: 1, aggr: 1.25, bspd: 1.2, count: 1.05, depth: 1, commK: 2 },
-  // 10/12/2026 : ehp ×1,15 pour que la médiane d'un troll tombe en 1-2 s / 2-3 s / 3-4 s en visée humaine (banc, AIM.human).
-  // déc. 2026 : le mode ne change que la vie des monstres (×0,75 / ×1 / ×1,25 : trolls, mini-boss, boss) et leur nervosité (aggr, bspd, attaques en plus des boss ; phases discrètes en Lolaptite).
-  // Partout : ½ cœur par coup, même nombre de trolls, mêmes potichats, cœurs et prix (POTI_CAGES, HEART_DROP, PRICE_K). commK : chaque potichat sauvé compte pour l'objectif commun ×commK (calculé par le serveur)
+  { ...FOE, key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps. Les trolls aussi.', col: '#7bed9f', react: 0.5, commK: 1 },
+  { ...FOE, key: 'normal', name: 'Normal', desc: 'Le live classique : reste concentré.', col: '#ffd93d', react: 0, commK: 1.5 },
+  { ...FOE, key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Les trolls dégainent plus vite.', col: '#ff6b6b', react: -0.5, commK: 2 },
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
@@ -2430,7 +2433,7 @@ function packX(r, e) {
 function spawnEnemy(r, type, x, y) {
   const d = EDEF[type];
   const e = { type, x: 0, y: 0, w: d.w, h: d.h, vx: 0, vy: 0, hp: d.hp * (d.boss ? BOSS_HP[Math.min(floorIdx, 2)] : d.mini ? MINI_HP[Math.min(floorIdx, 2)] : trollHp()) * D().ehp * (d.boss ? (BOSS_CAL[type] || 1) * LVL_CAL_K : 1) * (d.mini ? (MINI_CAL[type] || 1) * LVL_CAL_K : 1) * (d.boss ? D().bossK || 1 : 1), maxHp: 0, dir: Math.random() < .5 ? -1 : 1,
-    t: d.boss ? 0.6 : rand(0.5, 2), st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
+    t: Math.max(REACT_MIN, (d.boss ? 0.6 : rand(0.5, 2)) + D().react) /* première réaction, selon le mode */, st: 'idle', flash: 0, slow: 0, sayT: rand(2, 6), say: null, sayLife: 0, onGround: false, anim: Math.random() * 9, boss: !!d.boss };
   e.maxHp = e.hp; e.canStep = !d.fly && !d.boss && !d.nest;
   if (x !== undefined) { e.x = x; e.y = y; }
   else if (d.fly) {
@@ -4161,10 +4164,21 @@ const BOSS_EXTRA = {
 };
 // le boss est-il entre deux attaques (prêt à en lancer une) ?
 const BOSS_READY = { julien: e => e.st === 'idle', leviathan: e => e.st === 'idle', xeno: e => e.st === 'prowl', soleil: () => true, peintresse: e => e.turn === 'elle', faucheuse: () => true };
+// TEMPS DE RÉACTION (12/12/2026) : seule différence entre les modes. Quand un monstre programme sa prochaine décision (e.t remonte)
+// en restant dans un état « prêt » (il marche, plane, rôde, attend…), on décale ce délai de D().react secondes : +½ s en Facile,
+// −½ s en Lolaptite énervée, sans descendre sous REACT_MIN. Les états d'attaque (annonce « tele », charge, plongeon…) ne sont pas
+// touchés : on voit venir les coups de la même façon dans tous les modes. tk : vitesse de e.t (nervosité), pour parler en vraies secondes.
+const REACT_MIN = 0.15;
+const READY_ST = new Set(['idle', 'walk', 'hover', 'fly', 'prowl', 'fight']);
+const isReady = e => BOSS_READY[e.type] ? BOSS_READY[e.type](e) : !e.st || READY_ST.has(e.st);
+function reactShift(e, t0, tk) {
+  const r = D().react; if (!r || !(e.t > t0 + 1e-6) || !isReady(e)) return;
+  e.t = Math.max(REACT_MIN * tk, e.t + r * tk);
+}
 function bossExtra(e) {
-  const list = BOSS_EXTRA[e.type]; if (!list || !diffIdx || e.t > 0) return;
+  const list = BOSS_EXTRA[e.type]; if (!list || e.t > 0) return;
   if (!(BOSS_READY[e.type] || (b => b.st === 'idle'))(e)) return;
-  if (Math.random() < [0, 0.15, 0.4][diffIdx]) pick(list.slice(0, diffIdx))(e); // part des attaques remplacées par une attaque bonus (Normal : 25 % → 15 % le 11/12/2026)
+  if (Math.random() < 0.15) list[0](e); // 15 % des attaques remplacées par l'attaque bonus, dans tous les modes (12/12/2026 : comme l'ancien Normal)
 }
 
 let decoy = null; // Tango : double de Naru qui attire les trolls
@@ -4189,7 +4203,10 @@ function updateEnemy(e, dt) {
   if (e.frozen > 0) { e.frozen -= dt; if (overlap(P, e) && !demolish(e) && !stomp(e)) damagePlayer(1, cx(e)); return; }
   const sm = e.slow > 0 ? 0.5 : 1; e.slow -= dt;
   dt *= sm * foeK();
-  e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt); e.t -= dt * D().aggr * depth(e.boss ? 'bossAggr' : 'aggr') * (e.buffT > 0 ? 1.6 : 1) * (e.boss && !e.mini && e.type !== 'pooorc' ? BOSS_CALM[diffIdx] : 1); e.anim += dt;
+  e.flash -= dt; e.buffT = Math.max(0, (e.buffT || 0) - dt);
+  const tk = D().aggr * depth(e.boss ? 'bossAggr' : 'aggr') * (e.buffT > 0 ? 1.6 : 1) * (e.boss && !e.mini && e.type !== 'pooorc' ? BOSS_CALM[diffIdx] : 1); // vitesse de e.t
+  e.t -= dt * tk; e.anim += dt;
+  const t0 = e.t; // pour repérer la prochaine décision programmée pendant cette image (reactShift)
   const dk = decoy && !e.boss, px = dk ? decoy.x : cx(P), py = dk ? decoy.y : cy(P), ex = cx(e), ey = cy(e); // dk : les trolls visent le double de Tango
   const d = EDEF[e.type];
   if (d.say && !e.boss) { e.sayT -= dt; if (e.sayT <= 0) { e.say = pick(d.say); e.sayLife = 1.6; e.sayT = rand(4, 9); } }
@@ -4694,6 +4711,7 @@ function updateEnemy(e, dt) {
     case 'globe': bossGlobe(e, dt, F); break;
     default: if (EDEF[e.type].kit) (e.boss || EDEF[e.type].mini ? kitBoss : kitAI)(e, dt, F); // niveaux de l'objectif commun
   }
+  reactShift(e, t0, tk); // temps de réaction selon la difficulté
 
   // contact
   if (e.type === 'leviathan') {
@@ -7745,11 +7763,11 @@ function drawKhaimera(e) {
 // ---------- BOSS DES NIVEAUX PARODIQUES : une mécanique chacun, et des phases (déc. 2026) ----------
 // Facile : 2 phases ; Normal : 3 ; Lolaptite énervée : 3, plus nombreuses et plus rapides (BK).
 const FY = (ROWS - 1) * TILE; // le sol des salles de boss
-const BK = () => [0.85, 1, 1.3][diffIdx] || 1; // intensité selon le mode
+const BK = () => 1; // intensité des attaques : la même dans tous les modes depuis le 12/12/2026 (avant : 0,85 / 1 / 1,3)
 const BCD = t => t / BK(); // temps de recharge selon le mode
 function bossPhase(e, names) { // renvoie la phase en cours ; l'annonce à chaque changement (½ s d'invulnérabilité pour la lisibilité)
-  const r = e.hp / e.maxHp, n = diffIdx === 0 ? 2 : 3;
-  const sly = diffIdx === 2, j = sly ? (e.phJit ??= [rand(-0.08, 0.08), rand(-0.08, 0.08)]) : [0, 0]; // Lolaptite : seuils un peu variables
+  const r = e.hp / e.maxHp, n = 3; // 3 phases dans tous les modes (12/12/2026)
+  const sly = false, j = sly ? (e.phJit ??= [rand(-0.08, 0.08), rand(-0.08, 0.08)]) : [0, 0]; // Lolaptite : seuils un peu variables
   const p = n === 2 ? (r > 0.5 ? 1 : 2) : (r > 0.66 + j[0] ? 1 : r > 0.33 + j[1] ? 2 : 3);
   if (!e.phase) e.phase = 1;
   if (p > e.phase) {
@@ -7888,7 +7906,7 @@ function underCover() { // Naru est à l'abri : une plateforme ou un mur au-dess
 }
 function calHeli(e, dt) { // phase 3 : l'hélico de police suit Naru ; son projecteur verrouille, puis il arrose. Sous une plateforme, il ne te voit pas.
   const h = e.heli || (e.heli = { x: cx(P) < W / 2 ? W - 120 : 120, lock: 0, burst: 0, fire: 0 });
-  h.x = clamp(h.x + clamp(cx(P) - h.x, -1, 1) * (diffIdx === 2 ? 185 : 150) * dt, 60, W - 60);
+  h.x = clamp(h.x + clamp(cx(P) - h.x, -1, 1) * 150 * dt, 60, W - 60);
   h.lit = Math.abs(cx(P) - h.x) < 60 && !underCover();
   if (h.burst > 0) {
     h.burst -= dt;
@@ -8495,7 +8513,7 @@ function creatureBody(e, dt, F) { // déplacement et gènes (la Créature, ou sa
 // ---------- BOSS D'ORIGINE REFAITS (déc. 2026) : chacun parodie son jeu, avec sa mécanique et ses phases ----------
 // e.immune : texte affiché quand on le touche pour rien (aucun dégât) ; e.vulnK : multiplicateur de dégâts subis.
 const bossTxt = (e, s, life = 1.2) => { e.say = s; e.sayLife = life; };
-const lastPh = () => (diffIdx === 0 ? 2 : 3);
+const lastPh = () => 3;
 const onSurface = (x, y, rx = 55, ry = 40) => Math.abs(cx(P) - x) < rx && Math.abs(P.y + P.h - y) < ry; // Naru se tient à cet endroit
 // les surfaces de la salle de boss : [centre en cases, rangée du dessus] (plateformes basses, du milieu, hautes, puis le sol)
 const BOSS_SPOTS = [[7, 14], [25, 14], [16, 11], [10.5, 8], [21.5, 8], [3, 17], [29, 17], [12, 17], [20, 17]];
@@ -8509,9 +8527,9 @@ function bossLolaptite(e, dt, F) {
   e.raged = rage;
   if (e.phaseNew && ph === 2) { e.subT = 0; bossTxt(e, 'Chat en mode abonnés uniquement.', 1.8); chat(pick(['je peux plus écrire ??', 'faut être abonné pour la taper KEKW', 'va dans le cercle doré !']), 'Valentin'); }
   if (e.phaseNew && ph === 3) { e.sub = null; e.immune = null; e.pollT = 2.5; bossTxt(e, 'Le chat va décider. Sondage !', 1.8); chat('un sondage ??', 'VinsGecko'); }
-  if (ph >= 3 && diffIdx > 0) lolaPoll(e, dt);
+  if (ph >= 3) lolaPoll(e, dt);
   if (e.timeout > 0) { e.timeout -= dt; e.vx *= 0.8; moveBody(e, dt, F.grav); if (e.timeout <= 0) { e.vulnK = null; e.st = 'idle'; e.t = 0.6; bossTxt(e, 'Je suis de retour. Et vexée.', 1.2); } return; }
-  if (ph === 2 || (ph === 3 && diffIdx === 0)) {
+  if (ph === 2) {
     if ((e.subT -= dt) <= 0 || !e.sub) { e.subT = BCD(6.5); e.sub = spotPx(pick(BOSS_SPOTS.filter(s => !e.sub || s[0] * TILE !== e.sub.x))); }
     const inSub = onSurface(e.sub.x, e.sub.y, 58, 36);
     e.immune = inSub ? null : 'RÉSERVÉ AUX ABONNÉS (cercle doré)';
@@ -8593,7 +8611,7 @@ function bossLeviathan(e, dt) {
   if (ph >= 2 && !e.vents) { room.o2 = 100; e.vents = [5 * TILE, W - 6 * TILE]; bossTxt(e, 'GLOUBGLOUB (respire si tu peux)', 1.8); chat(pick(['OXYGÈNE !!', 'va aux bulles', 'PDA : « oxygène » KEKW']), 'Valentin'); }
   if (ph >= 2) {
     const inVent = e.vents.some(v => Math.abs(px - v) < 36);
-    room.o2 = clamp(room.o2 + (inVent ? 45 : -100 / (diffIdx === 0 ? 20 : 15)) * dt, 0, 100);
+    room.o2 = clamp(room.o2 + (inVent ? 45 : -100 / 15) * dt, 0, 100);
     if (room.o2 <= 0 && (P.o2Cd = (P.o2Cd || 0) - dt) <= 0) { P.o2Cd = 1.4; damagePlayer(1, undefined, true); floatText(px, P.y - 30, 'PLUS D\'OXYGÈNE', '#74b9ff', 14); }
   }
   if (ph >= 3 && (e.cryT = (e.cryT ?? 3) - dt) <= 0) {
@@ -8929,7 +8947,7 @@ function bossPeintresse(e, dt) {
   if (e.phaseNew && ph === 3) { e.gomT = 2; bossTxt(e, 'Le Gommage. Pour tout le monde.', 2); }
   e.turnT -= dt;
   if (e.turnT <= 0) {
-    e.turn = e.turn === 'naru' ? 'elle' : 'naru'; e.turnT = e.turn === 'naru' ? (diffIdx === 0 ? 5.5 : 4.5) : (diffIdx === 2 ? 4.5 : 4);
+    e.turn = e.turn === 'naru' ? 'elle' : 'naru'; e.turnT = e.turn === 'naru' ? 4.5 : 4;
     showBanner(e.turn === 'naru' ? '⚔ TON TOUR' : '🛡 SON TOUR : esquive !', '', e.turn === 'naru' ? '#7bed9f' : '#ff6b6b', 1.2, true, true);
     if (e.turn === 'elle') e.t = 0.4;
   }
@@ -9096,7 +9114,7 @@ function bossPooorc(e, dt, F) {
   else if (e.st === 'stun') { e.vx = room.ice ? e.vx * 0.97 : 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.8; } } // sur la glace, il repart en glissant, sonné
   moveBody(e, dt, F.grav);
   if (e.st === 'charge' && e.hitWall) {
-    e.st = 'stun'; e.t = diffIdx === 0 ? 2.8 : 2.3; shake = 14; bossTxt(e, room.ice ? 'Aïe. *glisse en tournant*' : 'Aïe. *voit des étoiles*', 1.2); if (room.ice) e.vx = -e.dir * 300;
+    e.st = 'stun'; e.t = 2.3; shake = 14; bossTxt(e, room.ice ? 'Aïe. *glisse en tournant*' : 'Aïe. *voit des étoiles*', 1.2); if (room.ice) e.vx = -e.dir * 300;
     floatText(cx(e), e.y - 30, 'SONNÉ : TAPE !', '#7bed9f', 15); chat(pick(['TAPE-LE', 'il s\'est pris la clôture', 'MAINTENANT']));
     for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
   } else if (e.st === 'charge' && e.t <= 0) { e.st = 'idle'; e.t = 0.8; }
@@ -9186,7 +9204,7 @@ function bossPharaon(e, dt, F) {
   if (!e.vases) { pharaonVases(e); e.openT = 0; floatText(W / 2, 90, 'Allume les vases canopes pour ouvrir le sarcophage', '#ffd93d', 14); }
   if (e.phaseNew) { bossTxt(e, ph === 2 ? 'Mes pièges ! Ils marchent encore !' : 'Que le tombeau s\'écroule !', 1.8); if (ph === 3) { room.ceil = TILE; floatText(W / 2, 100, 'Le plafond descend : chaque vase allumé le fait remonter', '#ffd93d', 14); chat('LE PLAFOND BOUGE', 'Saucisson Normand'); } }
   if (ph >= 3) { // le plafond à pics descend ; il remonte à chaque vase allumé et quand le sarcophage s'ouvre
-    room.ceil = Math.min(9 * TILE + 12, (room.ceil ?? TILE) + (e.openT > 0 ? -60 : (diffIdx === 2 ? 15 : 11)) * dt); room.ceil = Math.max(TILE, room.ceil);
+    room.ceil = Math.min(9 * TILE + 12, (room.ceil ?? TILE) + (e.openT > 0 ? -60 : 11) * dt); room.ceil = Math.max(TILE, room.ceil);
     if (P.y < room.ceil) { P.y = room.ceil; if (P.vy < 0) P.vy = 80; if ((P.ceilCd = (P.ceilCd || 0) - dt) <= 0) { P.ceilCd = 1; damagePlayer(1, cx(P), true); floatText(cx(P), P.y + 10, 'LE PLAFOND !', '#ffd93d', 13); } }
   }
   // les vases : on les allume en les touchant
@@ -9194,7 +9212,7 @@ function bossPharaon(e, dt, F) {
     v.lit = true; burst(v.x, v.y - 20, '#ffd93d', 12, 160, 3); floatText(v.x, v.y - 40, '🔥', '#ffd93d', 16);
     if (ph >= 3) { room.ceil = Math.max(TILE, (room.ceil ?? TILE) - 80); floatText(W / 2, (room.ceil || TILE) + 30, '▲ le plafond remonte', '#ffd93d', 12); }
     if (e.vases.every(q => q.lit)) {
-      e.openT = [7, 6, 5][diffIdx] || 6; shake = 8; showBanner('LE SARCOPHAGE S\'OUVRE', 'Tape-le maintenant !', '#ffd93d', 1.6, true, true);
+      e.openT = 6; shake = 8; showBanner('LE SARCOPHAGE S\'OUVRE', 'Tape-le maintenant !', '#ffd93d', 1.6, true, true);
       bossTxt(e, 'Mon sarcophage !! incroyaaaaable', 1.6); chat(pick(['IL EST OUVERT', 'tape tape tape', 'Lara serait fière']));
     }
   }
@@ -9254,7 +9272,7 @@ function drawSarcophage(e) { // par-dessus le pharaon tant qu'il est scellé ; o
 function duoFall(e, mate) { // un des deux tombe alors que l'autre tient encore
   if (e.type === 'calendrier' || e.type === 'braqueuse') { braqFall(e, mate); return; }
   if (e.type === 'rex') {
-    e.down = true; e.hp = 1; e.intangible = true; e.burnT = 0; e.vx = 0; e.st = 'down'; e.downT = [10, 9, 8][diffIdx] || 9; e.revives = (e.revives || 0) + 1;
+    e.down = true; e.hp = 1; e.intangible = true; e.burnT = 0; e.vx = 0; e.st = 'down'; e.downT = 9; e.revives = (e.revives || 0) + 1;
     showBanner('LE REX EST K.O.', 'Abats le ptéro avant qu\'il ne le relève avec ses baies !', '#ffd93d', 2.5, true, true); chat(pick(['le ptéro va le soigner !!', 'VISE LE PTÉRO', 'taux d\'apprivoisement : 0 %']));
   } else {
     e.dead = true; kills++; gainXp(10); burst(cx(e), cy(e), '#e17055', 30, 300, 5); shake = 12;
@@ -9773,7 +9791,7 @@ const TARGET_PER = 1.3; // s par cible pour un humain (se placer, viser en 8 dir
 // 11/12/2026 : 2,6 s + 8 laissait le temps de vider la salle presque deux fois ; resserré à 1,7 s + 5, puis 1,3 s + 3 (≈ 13 s pour 8 cibles en Normal, 29 au départ)
 // armes lentes sur cibles en l'air (tir en cloche, pièges au sol…) : plus de temps, mesuré au banc (temps du robot / médiane, plafonné à ×2)
 const TIR_K = { bruiteur: 2, barricade: 2, pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, geopin: 2, sablier: 2, manette: 2, palsphere: 2, sip: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
-const tirTime = n => Math.round((n * TARGET_PER + 3) * [1.15, 1, 0.9][diffIdx] * (TIR_K[P.weapon] || 1));
+const tirTime = n => Math.round((n * TARGET_PER + 3) * (TIR_K[P.weapon] || 1));
 function targetPos(p, t) {
   const a = p.ph + t * p.w;
   switch (p.k) {
@@ -9920,7 +9938,7 @@ function bossDash(e, line) { e.st = 'tele'; e.t = 0.55; e.dir = Math.sign(cx(P) 
 function kitBoss(e, dt, F) {
   const d = KIT_BOSS[e.type] || MINI_BOSS[e.type], rage = e.hp < e.maxHp / 2, k = rage ? 0.7 : 1;
   if (d.jokes && (e.jokeT = (e.jokeT ?? rand(2, 4)) - dt) <= 0 && !(e.sayLife > 0)) { e.jokeT = rand(4.5, 7.5); e.say = pick(d.jokes); e.sayLife = 2.2; } // mini-boss : il blague
-  if (rage && !e.rageSaid) { e.rageSaid = true; if (diffIdx !== 2) { if (d.phase2) showBanner(d.phase2, '', '#fcee0a', 2, true, true); e.say = d.phase2 || 'Phase 2 !'; e.sayLife = 1.5; } } // Lolaptite : la rage ne s'annonce pas
+  if (rage && !e.rageSaid) { e.rageSaid = true; { if (d.phase2) showBanner(d.phase2, '', '#fcee0a', 2, true, true); e.say = d.phase2 || 'Phase 2 !'; e.sayLife = 1.5; } } // la rage s'annonce dans tous les modes (12/12/2026)
   if (e.ghostT > 0) { e.ghostT -= dt; if (e.ghostT <= 0) e.intangible = false; }
   if (e.st === 'tele') { e.vx = 0; if (e.t <= 0) { e.st = 'charge'; e.t = 1.2; } }
   else if (e.st === 'charge') {
@@ -10062,7 +10080,7 @@ function bossGlobe(e, dt, F) {
     for (let i = 0; i < n; i++) e.pins.push({ x: clamp(cx(P) + (i ? rand(-170, 170) : 0), 40, W - 40), t: 1.25 + i * 0.3, follow: i ? 0 : 0.6 });
     bossTxt(e, pick(['Je place mon pin… ici.', 'Pin !', 'Clic. Valider.']), 1); e.t = BCD(1.9) * q;
   } else if (r < 0.55 && ph >= 2 && !e.sweep) {
-    const dir = Math.random() < 0.5 ? 1 : -1; e.sweep = { dir, x: dir > 0 ? -30 : W + 30, spd: 340 * (diffIdx === 2 ? 1.15 : 1), warn: 0.9 };
+    const dir = Math.random() < 0.5 ? 1 : -1; e.sweep = { dir, x: dir > 0 ? -30 : W + 30, spd: 340, warn: 0.9 };
     bossTxt(e, 'Panorama à 360° !', 1.2); e.t = BCD(2) * q;
   } else if (r < 0.77) { bossRing(e, 'text', Math.round(8 * BK()), 200, { txt: pick(['N', 'S', 'E', 'O']) }); bossTxt(e, pick(['Le nord ? Par là.', 'Rose des vents !']), 1); e.t = BCD(1.7) * q; }
   else { bossFan(e, 'text', ph >= 3 ? 5 : 3, 320, { txt: '📍' }); bossTxt(e, '4 999 km. Presque.', 1); e.t = BCD(1.5) * q; }
@@ -10079,7 +10097,7 @@ function geoRound(e, dt, ph) {
     if ((e.roundT -= dt) > 0 || (e.nmpz && (e.nmpz.on > 0 || e.nmpz.warn > 0))) return;
     const n = ph >= 3 ? 4 : 3, opts = shuffle(GEO_PAYS.slice()).slice(0, n), zw = (W - 80) / n;
     e.quiz = { opts, ans: randi(0, n - 1), zones: opts.map((o, i) => ({ x: 40 + i * zw + 8, w: zw - 16 })) };
-    e.quiz.t = e.quiz.max = ([6.5, 5.5, 4.5][ph - 1] + (diffIdx === 0 ? 1 : 0)) / (diffIdx === 2 ? 1.15 : 1);
+    e.quiz.t = e.quiz.max = [6.5, 5.5, 4.5][ph - 1];
     e.round = (e.round || 0) + 1;
     if (e.round === 1) floatText(W / 2, 235, 'Place-toi au-dessus du bon pays avant la fin du chrono !', '#7ed6df', 14, 2.5); // l'encart du haut dit déjà « MANCHE n »
     if (ph >= 3) geoSpawn();
