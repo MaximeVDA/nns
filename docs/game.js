@@ -1048,9 +1048,9 @@ const DIFFS = [
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
 const D = () => DIFFS[diffIdx];
-// Potichats garantis à chaque étage (en salle de combat), dans tous les modes : 2-2-1 ; avec trésor (25 %) et coffres (12 %) ≈ 6,8 par partie complète.
+// Potichats garantis à chaque étage (en salle de combat), dans tous les modes : 3-3-2 (14/12/2026, 2-2-1 avant) ; avec les cages au hasard ≈ 9,5 par partie complète, ~3 par étage.
 // Tirage sans favoriser de famille (simulation déc. 2026) : famille du perso ≥1 : 76 %, ≥2 : 31 %, 3 : 6 % ; 8,4 combinaisons en moyenne.
-const POTI_CAGES = [2, 2, 1], HEART_DROP = 0.03, HALF_HEART = 0.75, PRICE_K = 1.2; // cœurs lâchés : 3 % des trolls, ¾ sont des demi-cœurs (déc. 2026 : on se soignait trop)
+const POTI_CAGES = [3, 3, 2], HEART_DROP = 0.03, HALF_HEART = 0.75, PRICE_K = 1.2; // cœurs lâchés : 3 % des trolls, ¾ sont des demi-cœurs (déc. 2026 : on se soignait trop)
 
 // ---------- classement en ligne (Cloudflare Worker, dossier worker/ du dépôt) ----------
 // En local (python3 -m http.server), le jeu parle au Worker lancé avec « npx wrangler dev » dans worker/.
@@ -1388,7 +1388,7 @@ function startGame() {
   levels = shuffle(LEVELS.filter(l => unlocked('level', l.key))).slice(0, RUN_FLOORS);
   premsFloor = randi(0, RUN_FLOORS - 1); // la salle de Lou Prems : une seule fois par partie, à un étage au hasard
   tempsFloor = randi(0, RUN_FLOORS - 1); // le Stand de tir : pareil, une seule fois par partie
-  floorCages = POTI_CAGES.slice(); // 2-2-1 dans tous les modes
+  floorCages = POTI_CAGES.slice(); // 3-3-2 dans tous les modes
   runTime = 0; entry = null; runSent = false; RS = newRS();
   decoy = null; chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = []; planks = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
@@ -1407,7 +1407,7 @@ function startGame() {
 // ---------- plan de l'étage : une grille de salles reliées, façon labyrinthe ----------
 // Portes à gauche/droite (au sol), trappes dans le sol (on descend avec S) et ouvertures au plafond
 // (on y monte par un escalier de plateformes). Plusieurs chemins mènent au boss ; on peut revenir en arrière.
-const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CHESTS_PER_FLOOR = 3; // cages garanties : POTI_CAGES, étage par étage (5 en tout) ; + parfois une cage en salle au trésor (25 %) ou dans un coffre (12 %)
+const MAP_W = 7, MAP_H = 5, ROOMS_PER_FLOOR = 12, CHESTS_PER_FLOOR = 3; // cages garanties : POTI_CAGES, étage par étage (8 en tout) ; + parfois une cage en salle au trésor (15 %) ou dans un coffre (7 %)
 const DIRS = { L: [-1, 0, 'R'], R: [1, 0, 'L'], U: [0, -1, 'D'], D: [0, 1, 'U'] };
 const ckey = (x, y) => x + ',' + y;
 const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '★ TRÉSOR', col: '#7fd8ff' }, naroue: { txt: '◎ NAROUE', col: '#ff8ad8' }, cles: { txt: '⚷ CLÉ', col: '#f9ca24' }, defi: { txt: '⚔ RAID', col: '#ff9f43' }, elite: { txt: '✪ MINI-BOSS', col: '#ff7f50' }, temps: { txt: '🎯 STAND DE TIR', col: '#f5f6fa' }, prems: { txt: '♥ LOU PREMS', col: '#ff6b9a' }, boss: { txt: '☠ BOSS', col: '#ff5c5c' }, start: { txt: '▶ DÉPART', col: '#7bed9f' } };
@@ -2450,8 +2450,8 @@ function spawnEnemy(r, type, x, y) {
   return e;
 }
 
-// POTICHATS PAR PARTIE (11/12/2026) : 6-7 en moyenne en vidant tout, dans tous les modes, sans plafond. Les 5 cages garanties
-// (POTI_CAGES, 2-2-1) + ~1,5 cage au hasard : trésor 15 % (25 % avant), coffre 7 % (12 %), récompense de mini-boss / RAID quand l'arme
+// POTICHATS PAR PARTIE (14/12/2026) : ~9,5 en moyenne en vidant tout (~3 par étage), dans tous les modes, sans plafond (6-7 avant). Les 8 cages garanties
+// (POTI_CAGES, 3-3-2) + ~1,5 cage au hasard : trésor 15 % (25 % avant), coffre 7 % (12 %), récompense de mini-boss / RAID quand l'arme
 // est déjà au max 1 sur 4 (1 sur 3), roue, Naroue. Avant : ~3 en plus en moyenne, jusqu'à 10 potichats en une partie.
 const cageOk = () => potiQueue.length > 0;
 function makeCage(x, y, base = false, kind = 'extra') { // chaque potichat n'est libérable qu'une fois par partie ; kind : extra, garanti, album

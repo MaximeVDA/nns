@@ -27,7 +27,7 @@ const COOLDOWN = 20;         // secondes minimum entre deux envois d'une même I
 // paliers de l'objectif commun (potichats sauvés, cumul). Le contenu de chaque palier est dans le jeu (TIERS).
 const TIERS = [25, 60, 110, 175, 250, 350, 475, 625, 800, 1000, 1250, 1500]; // 12/12/2026 : seuils divisés par 2 (avant : 50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500, 3000)
 const CHARS = ['naru', 'julien', 'lola', 'vins', 'lou', 'zato']; // personnages jouables (icône au classement)
-const RUN_MAX = 12;          // une partie ne compte pas plus de 12 potichats (on en sauve 4 à 7)
+const RUN_MAX = 12;          // une partie ne compte pas plus de 12 potichats (on en sauve ~9 en vidant tout depuis le 14/12/2026)
 const COMM_K = { facile: 1, normal: 1.5, difficile: 2 }; // un potichat sauvé compte ×K pour l'objectif commun : jouer plus dur fait avancer les paliers plus vite (déc. 2026)
 const RUN_COOLDOWN = 30;     // secondes minimum entre deux parties envoyées par une même IP
 const ORIGINS = [/^https:\/\/maximevda\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
