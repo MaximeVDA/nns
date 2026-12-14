@@ -3677,6 +3677,7 @@ function torporHit(e) { // Arbalète tranquillisante
 }
 function explode(x, y, r, dmg, col) {
   for (const e of room.enemies) if (!e.dead && dist(cx(e), cy(e), x, y) < r + Math.max(e.w, e.h) / 2) hurtEnemy(e, dmg, Math.sign(cx(e) - x) * 300, true);
+  if (room.wall) for (let ty = 9; ty <= ROWS - 2; ty++) if (dist((room.wall.tx + 0.5) * TILE, (ty + 0.5) * TILE, x, y) < r + TILE / 2) hitWall(room.wall.tx, ty, dmg);
   rings.push({ x, y, r: 10, max: r, col, life: 0.35 });
   burst(x, y, col, 26, 320, 5); shake = Math.max(shake, 9);
 }
@@ -5060,7 +5061,7 @@ function update(dt) {
       if (solid(Math.floor(b.x / TILE), Math.floor(oy / TILE))) b.vx = -b.vx; else b.vy = -b.vy;
       b.x = ox; b.y = oy; b.hits = new Set(); b.life = Math.max(b.life, 0.4); burst(b.x, b.y, '#ddd', 3, 60, 2);
     }
-    if (!b.ric && !b.roll && !b.grow && !b.trap && !b.plank && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { if (b.puddle) makePuddle(b.x, b.y - b.vy * dt, playerDmg() * 0.4 * RAR(P.rarity).dmg); if (b.boomerang) b.age = Math.max(b.age, 0.38); else { b.life = 0; if (!b.melee) burst(b.x, b.y, '#ddd', 4, 80, 3); } }
+    if (!b.ric && !b.roll && !b.grow && !b.trap && !b.plank && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { hitWall(Math.floor(b.x / TILE), Math.floor(b.y / TILE), b.dmg || playerDmg()); if (b.puddle) makePuddle(b.x, b.y - b.vy * dt, playerDmg() * 0.4 * RAR(P.rarity).dmg); if (b.boomerang) b.age = Math.max(b.age, 0.38); else { b.life = 0; if (!b.melee) burst(b.x, b.y, '#ddd', 4, 80, 3); } }
     if (room.props && b.life > 0) hitProp(b);
     for (const e of room.enemies) {
       if (b.life <= 0 || b.hits.has(e) || e.dead || e.intangible) continue;
@@ -6422,6 +6423,8 @@ function drawTiles() {
     } else if (t === 5 && room.wall && x === room.wall.tx) { // rempart du Mouton architecte (Tiny Glade)
       ctx.fillStyle = '#d8c7a3'; ctx.fillRect(px, py, TILE, TILE); ctx.fillStyle = '#b8a582'; ctx.fillRect(px, py + 14, TILE, 2); ctx.fillRect(px + (y % 2 ? 8 : 20), py, 2, 14); ctx.fillRect(px + (y % 2 ? 20 : 8), py + 16, 2, 14);
       if (y === 0 || room.grid[y - 1][x] !== 5) { ctx.fillStyle = '#7bc96f'; ctx.fillRect(px - 2, py - 3, TILE + 4, 5); }
+      const hk = room.wall.hp[y] != null ? room.wall.hp[y] / room.wall.max : 1; // fissures : la pierre s'abîme sous les tirs
+      if (hk < 0.75) { ctx.strokeStyle = 'rgba(60,40,20,.75)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px + 6, py + 3); ctx.lineTo(px + 14, py + 12); ctx.lineTo(px + 10, py + 22); if (hk < 0.4) { ctx.moveTo(px + 14, py + 12); ctx.lineTo(px + 25, py + 9); ctx.moveTo(px + 10, py + 22); ctx.lineTo(px + 22, py + 27); } ctx.stroke(); }
     } else if (t === 5) { // barricade de pieux (Démolisseur)
       const top = y === 0 || room.grid[y - 1][x] !== 5;
       ctx.fillStyle = '#7a5230'; for (let k = 0; k < 3; k++) ctx.fillRect(px + 3 + k * 10, py + (top ? 8 : 0), 7, TILE - (top ? 8 : 0));
@@ -8117,13 +8120,13 @@ function drawLucia(e) {
 // Là-haut, elle est hors d'atteinte (elle fait pleuvoir des tuiles, pose un mouton pour le décor). Elle ne se touche
 // que quand elle descend construire : tracer un mur au sol (saute par-dessus son doigt), poser une tour de guet.
 // Phase 2 : elle essaie de t'attraper ; si elle te rate, elle reste coincée au sol (dégâts ×1,5).
-// Phase 3 : rénovation, un rempart à fenêtres entre elle et toi, déplacé toutes les 9 s.
+// Phase 3 : rénovation, un rempart à fenêtres entre elle et toi, déplacé toutes les 9 s ; destructible pierre par pierre (14/12/2026).
 const MAIN_HI = 64;
 function bossMouton(e, dt, F) {
   const ph = bossPhase(e, ['Fondations', 'Le grand déménagement', 'Rénovation : le rempart']);
   if (!e.pillars) { e.pillars = []; e.st = 'hover'; e.t = 1.4; }
   if (e.phaseNew && ph === 2) { bossTxt(e, 'Ce chat n\'est pas à sa place. Je le déplace.', 1.8); chat('elle va l\'attraper !!', 'cocoline99'); }
-  if (e.phaseNew && ph === 3) { bossTxt(e, 'Rénovation ! Un rempart. Avec fenêtres.', 1.8); floatText(W / 2, 100, 'Tire par les FENÊTRES du rempart, ou passe par-dessus', '#f3d9a4', 14); }
+  if (e.phaseNew && ph === 3) { bossTxt(e, 'Rénovation ! Un rempart. Avec fenêtres.', 1.8); floatText(W / 2, 100, 'Tire par les FENÊTRES du rempart, passe par-dessus… ou CASSE-le', '#f3d9a4', 14); }
   if (ph >= 3 && (!room.wall || (room.wall.t -= dt) <= 0) && moutonWall(e) && !e.phaseNew) bossTxt(e, pick(['Non, plutôt ici.', 'Rénovation !', 'Ce mur sera mieux là.']), 1.2);
   for (const p of e.pillars) { // murets : repère au sol, puis ils sortent d'un coup et restent un moment
     p.t -= dt;
@@ -8185,10 +8188,16 @@ function moutonWall(e) { // phase 3 (Tiny Glade) : un rempart de pierre entre lu
   const tx = clamp(Math.round((cx(P) + cx(e)) / 2 / TILE - 0.5), 6, COLS - 7), wx = (tx + 0.5) * TILE;
   if (Math.abs(cx(P) - wx) < 45 || Math.abs(cx(e) - wx) < 50 || Math.sign(cx(P) - wx) === Math.sign(cx(e) - wx)) { if (room.wall) room.wall.t = 0.3; return false; }
   moutonUnwall();
-  room.wall = { tx, old: [], t: BCD(9) };
-  for (let ty = 9; ty <= ROWS - 2; ty++) { if (ty === 10 || ty === 13) continue; room.wall.old.push([ty, room.grid[ty][tx]]); room.grid[ty][tx] = 5; } // fenêtres aux rangées 10 et 13 (à hauteur de tir depuis les plateformes)
+  room.wall = { tx, old: [], hp: {}, max: playerDmg() * 4, t: BCD(9) }; // chaque pierre tient ~4 tirs de l'arme du moment
+  for (let ty = 9; ty <= ROWS - 2; ty++) { if (ty === 10 || ty === 13) continue; room.wall.old.push([ty, room.grid[ty][tx]]); room.grid[ty][tx] = 5; room.wall.hp[ty] = room.wall.max; } // fenêtres aux rangées 10 et 13 (à hauteur de tir depuis les plateformes)
   for (let ty = 9; ty <= ROWS - 2; ty++) burst(wx, ty * TILE + 15, '#d8c7a3', 3, 120, 3);
   shake = 6; return true;
+}
+function hitWall(tx, ty, dmg) { // le rempart est destructible, pierre par pierre (renvoie true si la case en fait partie)
+  const w = room.wall; if (!w || tx !== w.tx || room.grid[ty]?.[tx] !== 5 || w.hp[ty] == null) return false;
+  w.hp[ty] -= dmg; burst((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#d8c7a3', 3, 110, 3);
+  if (w.hp[ty] <= 0) { const o = w.old.find(q => q[0] === ty); room.grid[ty][tx] = o ? o[1] : 0; delete w.hp[ty]; burst((tx + 0.5) * TILE, (ty + 0.5) * TILE, '#a8916a', 12, 220, 4); shake = Math.max(shake, 3); }
+  return true;
 }
 function moutonUnwall() { const w = room.wall; if (!w) return; for (const [ty, t] of w.old) if (room.grid[ty][w.tx] === 5) room.grid[ty][w.tx] = t; for (let ty = 9; ty <= ROWS - 2; ty++) burst((w.tx + 0.5) * TILE, ty * TILE + 15, '#a8916a', 2, 100, 3); room.wall = null; }
 function drawMoutonFx(e) {
