@@ -9997,10 +9997,12 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // Visé : 5 à 6 étourdissements (2,3 s chacun, un toutes les ~5 s) pour une arme rare niveau 3.
 // Le Pharaon, même défaut : ×0,16 → ×0,5. Au banc (6 armes rares niveau 3, frappe continue sarcophage ouvert) : 4,5 s → ~14 s,
 // soit trois ouvertures du sarcophage (6 s chacune en Normal) au lieu d'une. Pooorc mesuré de la même façon : ~8,5 s.
-const BOSS_CAL = { lolap: 0.465, leviathan: 0.789, julien: 0.727, xeno: 0.622, soleil: 0.401, zato: 0.614, peintresse: 0.25, demolisseur: 0.564, pooorc: 0.6, faucheuse: 0.335, pharaon: 0.5, rex: 0.418, pteroAlpha: 0.418, jungler: 0.472, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.2, imposteur: 0.465, drh: 0.444, tposeGeant: 0.731, essaim: 0.512, balteux: 0.442, creature: 0.465, globe: 0.742 };
+const BOSS_CAL = { lolap: 0.465, leviathan: 0.789, julien: 0.727, xeno: 0.622, soleil: 0.56, zato: 0.614, peintresse: 0.25, demolisseur: 0.564, pooorc: 0.6, faucheuse: 0.335, pharaon: 0.5, rex: 0.418, pteroAlpha: 0.418, jungler: 0.472, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.2, imposteur: 0.465, drh: 0.444, tposeGeant: 0.731, essaim: 0.512, balteux: 0.442, creature: 0.465, globe: 0.742 };
 // Boss refaits le 10/12/2026 (Khaimera, Jayson et Lucía, la Main du bâtisseur, Adam Smasheur, dessin du DRH) : réétalonnés au banc,
 // cible 54,7 s (médiane des boss mesurée avant le changement), moyenne sur 3 graines (le duo de braqueurs varie beaucoup d'un combat à l'autre).
 // Globe-Trolleur (10/12/2026) : ×1,771 au banc avec un robot qui trouve toutes les manches, ×1,68 retenu (un joueur en trouve environ une sur deux ; les ignorer toutes rallonge le combat d'environ 11 %).
+// Soleil (14/12/2026) : ×0,401 → ×0,56 (×1,4). Le plus rapide des boss au banc (visée humaine, 6 armes rares Nv 3, 3 étages : 61 s, médiane 86 s) ;
+// sur les 49 armes, il tombait ~1,5× plus vite que la médiane aux étages 2-3. Après : 80 s (39 / 96 / 104 s par étage, médiane 34 / 99 / 121 s).
 Object.assign(ZATO.level, {
   lane: ['Une ward ? 30 Narouuuz. La vision, ça se paie.', 'Je farm les sbires depuis 20 minutes. Toi, tu farm mes prix.'],
   gta: ['Précommande de GTA 6 : 80 Narouuuz. Livraison : un jour.', 'Un Uzi rose ? Il est d\'occasion. Il a beaucoup servi.'],
