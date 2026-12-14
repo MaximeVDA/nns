@@ -840,6 +840,253 @@ _Une page s'arrache toutes les 2,6 s ; les jours défilent de plus en plus vite,
 - **L-N-ARK1** _(Ark)_ J'ai apprivoisé un dodo pour l'occasion. C'était nul.
 - **L-N-ARK2** _(Ark)_ Premier dodo apprivoisé, première bague. Ils me regardent avec le même air.
 
+## Lou Prems quand on joue un autre perso (bague par procuration)
+
+_Julien, Lola, VinsGecko ou Zato : Lou attendait Naru, en retard, et confie la bague au perso joué. {p} = le nom du perso joué ; **Perso :** = c'est lui qui parle._
+
+### Phrases d'ouverture
+
+- **L-P-I01** 🆕
+  - {p} ? Je m'attendais à voir Naru.
+  - Il m'a écrit « j'arrive dans 5 min ». Il y a deux heures.
+  - Tant pis : tu prends la bague et tu la lui donnes ?
+- **L-P-I02** 🆕
+  - Prems ! Première demande en mariage… par intermédiaire.
+  - Naru est en retard. Toi, tu es là.
+  - Tu lui apportes la bague ?
+- **L-P-I03** 🆕
+  - J'ai tout préparé : la bague, le discours, les portes fermées.
+  - Il manque juste le fiancé. En retard, évidemment.
+  - Tu veux bien jouer le facteur ? Prends la bague.
+- **L-P-I04** 🆕
+  - Carnet des prems, page 47 : première demande en mariage.
+  - Page 48 : premier fiancé absent à sa propre demande.
+  - Tu lui donnes la bague, {p} ? Ça sauverait la page 49.
+- **L-P-I05** 🆕
+  - Chut, {p}. Le chat nous regarde.
+  - Naru a raté son entrée. Comme ses débuts de live.
+  - Prends la bague. Tu la lui donneras au BFO.
+- **L-P-I06** 🆕
+  - **Perso :** Pourquoi les portes sont fermées ?
+  - Pour que Naru ne s'enfuie pas.
+  - Il n'est même pas arrivé. Alors c'est toi qui gardes la bague pour lui ?
+- **L-P-I-JUL1** 🆕 _(Julien)_
+  - Julien. Pas de 1v1 aujourd'hui, j'ai besoin de toi.
+  - Naru est en retard pour sa propre demande en mariage.
+  - Tu gardes la bague et tu la lui donnes. Sans la parier.
+- **L-P-I-JUL2** 🆕 _(Julien)_
+  - **Julien :** C'est quoi, cette bague ?
+  - Celle de Naru. Enfin, celle POUR Naru.
+  - Tu la lui apportes ? Tu vas plus vite que lui, avec ta voiture.
+- **L-P-I-LOL1** 🆕 _(Lola)_
+  - Lolaptite ! Toi, au moins, tu es à l'heure.
+  - Naru, lui, a 45 minutes de retard. À sa propre demande.
+  - Tu gardes la bague pour lui ? Et tu ne le bannis pas en la lui donnant.
+- **L-P-I-LOL2** 🆕 _(Lola)_
+  - **Lola :** Je bannis qui, aujourd'hui ?
+  - Personne. Aujourd'hui, tu es demoiselle d'honneur.
+  - Ta mission : apporter la bague à Naru. Tu la prends ?
+- **L-P-I-VIN1** 🆕 _(VinsGecko)_
+  - VinsGecko ! Pose cette figurine, j'ai besoin de tes deux mains.
+  - Naru est en retard. Tu lui apportes la bague ?
+  - Et non, elle ne va pas dans ta collection.
+- **L-P-I-VIN2** 🆕 _(VinsGecko)_
+  - **VinsGecko :** BÈÈH ?
+  - BÈÈH à toi aussi.
+  - Naru n'est pas là. Tu lui donnes la bague de ma part ?
+- **L-P-I-ZAT1** 🆕 _(Zato)_
+  - Zato ? Tu as fermé la boutique pour moi ?
+  - **Zato :** Pour toi. Et pour 5 Narouuuz.
+  - Naru est en retard. Tu lui livres la bague. Gratuitement.
+- **L-P-I-ZAT2** 🆕 _(Zato)_
+  - **Zato :** Elle est à vendre, cette bague ?
+  - Non. C'est toi qui me l'as vendue.
+  - Tu la livres à Naru ? Il ne viendra jamais jusqu'ici à l'heure.
+
+### En attendant ta réponse
+
+- **L-P-W01** 🆕 Naru sera là dans 5 minutes. Ses 5 minutes à lui. Donc 45.
+- **L-P-W02** 🆕 Prends ton temps. De toute façon, Naru prend le sien.
+- **L-P-W03** 🆕 Tu n'as rien à promettre. Juste à porter la bague.
+- **L-P-W04** 🆕 Si tu croises Naru, dis-lui que je l'attends. Il le sait. Il est en retard quand même.
+- **L-P-W05** 🆕 J'ai répété mon discours devant le miroir. Maintenant devant toi. Il manque juste Naru.
+- **L-P-W06** 🆕 Le chat demande si c'est toi le fiancé. Non. Tu es le facteur.
+- **L-P-W07** 🆕 Je compte jusqu'à 3. Naru, lui, compte jusqu'à 45.
+- **L-P-W08** 🆕 Tu sais où il est ? Moi non plus. Sûrement devant une plante.
+
+### Tu prends la bague
+
+- **L-P-Y01** 🆕
+  - Merci ! Tu la gardes au chaud jusqu'à ce que Naru arrive.
+  - **Perso :** Et s'il ne vient pas ?
+  - Il viendra. En retard, mais il viendra.
+- **L-P-Y02** 🆕
+  - Mission acceptée !
+  - Tu la lui donnes à genoux, hein. C'est plus romantique.
+  - Et tu filmes sa tête. Pour le carnet des prems.
+- **L-P-Y03** 🆕
+  - Le chat, vous êtes témoins : {p} est le facteur officiel.
+  - Si la bague arrive rayée, Lolaptite bannit le facteur.
+- **L-P-Y04** 🆕
+  - OUI ! Enfin… un oui pour Naru. Par procuration.
+  - Ça compte. Je le note dans le carnet des prems.
+- **L-P-Y05** 🆕
+  - Merci, {p}. Tu seras témoin au mariage.
+  - C'est le prix de la livraison.
+
+### Tu refuses
+
+- **L-P-N01** 🆕
+  - Pas de souci. J'attendrai Naru en personne.
+  - J'ai l'habitude. J'ai vu tous ses débuts de live.
+- **L-P-N02** 🆕
+  - **Perso :** C'est à lui de venir la chercher.
+  - Tu as raison.
+  - Je sors le calendrier. Et le sablier.
+- **L-P-N03** 🆕
+  - D'accord, je la garde.
+  - Si tu croises Naru, dis-lui de sortir les poubelles. Et de venir.
+- **L-P-N04** 🆕
+  - Pas de facteur ? Pas grave.
+  - Naru finira bien par arriver. Un jour. Je m'installe.
+- **L-P-N05** 🆕
+  - Ok ! Le chat avait parié que tu refuserais.
+  - Le chat gagne toujours. Sauf contre les retards de Naru.
+
+### Ensuite, si tu as pris la bague
+
+- **L-P-AY01** 🆕 Si tu vois Naru, ne lui dis rien. Je veux voir sa tête.
+- **L-P-AY02** 🆕 Ne perds pas la bague. Naru perd déjà assez de chargeurs.
+- **L-P-AY03** 🆕 Le vin d'honneur, ce sera au BFO. Tu es invité. Naru aussi, s'il arrive.
+- **L-P-AY04** 🆕 Tu peux la porter en attendant. Mais elle reste à Naru.
+- **L-P-AY05** 🆕 Lolaptite surveille la bague. Et toi, du coup.
+- **L-P-AY06** 🆕 Nouvelle page dans le carnet des prems : « première bague livrée par un ami ».
+
+### Ensuite, si tu as refusé
+
+- **L-P-AO01** 🆕 Jour 1 de l'attente de Naru. Je tiens bon.
+- **L-P-AO02** 🆕 Naru m'a écrit « j'arrive ». Il y a trois jours.
+- **L-P-AO03** 🆕 Le sablier et moi, on attend Naru. Toi, tu peux y aller.
+- **L-P-AO04** 🆕 Une araignée s'est installée sur ma tête. Elle aussi, elle attend Naru.
+- **L-P-AO05** 🆕 J'ai calculé : au rythme de Naru, il arrive en 2047.
+- **L-P-AO06** 🆕 Si tu croises Naru, rappelle-lui qu'il a presque une fiancée.
+
+## Naru Prems (quand on joue Lou)
+
+_C'est Naru, à genoux et pour une fois en avance, qui fait la demande. **Lou :** = c'est Lou (le perso joué) qui parle._
+
+### Phrases d'ouverture
+
+- **NP-I01** 🆕
+  - Lou ! Tu es là ! Moi aussi. Et à l'heure. Pour une fois.
+  - Prems : première fois que c'est moi qui fais la demande.
+  - Alors… tu prends la bague ?
+- **NP-I02** 🆕
+  - Je suis à genoux depuis 45 minutes.
+  - Je voulais être en avance. J'ai un peu exagéré.
+  - Prends la bague, que je puisse me relever.
+- **NP-I03** 🆕
+  - **Lou :** Naru ? C'est moi qui devais faire la demande !
+  - Je sais. Mais pour une fois, je voulais être le premier.
+  - Prems. Tu prends la bague ?
+- **NP-I04** 🆕
+  - Nindô n°6 : on ne rush pas.
+  - Sauf pour ça. J'ai couru tout le donjon.
+  - Lou… tu veux bien prendre cette bague ?
+- **NP-I05** 🆕
+  - J'ai lu ton carnet des prems.
+  - Il manquait une page : « première fois qu'on me fait la demande ».
+  - Tu prends la bague ?
+- **NP-I06** 🆕
+  - J'ai fermé les portes. Comme toi, d'habitude.
+  - C'est romantique. Et un peu une prise d'otage.
+  - Tu prends la bague ?
+- **NP-I07** 🆕
+  - **Lou :** Tu t'es arrêté devant une plante en chemin ?
+  - Deux. Mais j'ai acheté la bague avant.
+  - Zato me l'a vendue 31 €. Comme le Comté. Tu la prends ?
+
+### En attendant ta réponse
+
+- **NP-W01** 🆕 Prends ton temps. Mes genoux, eux, ne le prennent pas.
+- **NP-W02** 🆕 Le chat spamme des cœurs. Et des « il est à l'heure ?? ».
+- **NP-W03** 🆕 J'ai répété devant Kyubi. Il est parti au milieu.
+- **NP-W04** 🆕 Si tu dis oui, je ne serai plus jamais en retard. C'est faux, mais c'est joli.
+- **NP-W05** 🆕 J'ai même éteint le PC en carton. Pour qu'il ne plante pas pendant la demande.
+- **NP-W06** 🆕 Je compte jusqu'à 3. 1… attends, il y a une plante, là.
+- **NP-W07** 🆕 C'est donc ça, attendre quelqu'un ? Je comprends mieux le chat, maintenant.
+
+### Tu prends la bague
+
+- **NP-Y01** 🆕
+  - ELLE A DIT OUI ! Le chat, clip it !
+  - Aide-moi à me relever. Sérieusement.
+- **NP-Y02** 🆕
+  - Oui ?! Je l'écris dans ton carnet des prems.
+  - Page 48 : « première fois que Naru est à l'heure ».
+- **NP-Y03** 🆕
+  - Pour le meilleur…
+  - …et pour mes retards.
+  - **Lou :** Surtout pour tes retards.
+- **NP-Y04** 🆕
+  - **Lou :** Oui. Mais c'est la dernière fois que tu me grilles la priorité.
+  - Promis. La prochaine fois, je serai en retard.
+- **NP-Y05** 🆕
+  - OUI ! Vin d'honneur au BFO.
+  - J'arriverai à l'heure. Enfin, j'essaierai.
+
+### Tu refuses
+
+- **NP-N01** 🆕
+  - Pas aujourd'hui ? Pas de souci.
+  - Je reste à genoux. Pour une fois, c'est moi qui attends.
+- **NP-N02** 🆕
+  - **Lou :** Je voulais faire la demande moi-même.
+  - Logique. Je te rends la main.
+  - Je garde quand même la bague. Au cas où.
+- **NP-N03** 🆕
+  - D'accord.
+  - Je vais sortir les poubelles. Ma tâche attitrée.
+- **NP-N04** 🆕
+  - Ok. Je l'ai bien mérité.
+  - Pour une fois que j'arrivais en avance.
+- **NP-N05** 🆕
+  - **Lou :** Tu as 45 minutes d'avance. Ça me fait peur.
+  - Moi aussi. Je repars et je reviens en retard ?
+
+### Ensuite, si tu as dit oui
+
+- **NP-AY01** 🆕 Je t'apprendrai à arriver en retard. C'est plus détendu.
+- **NP-AY02** 🆕 J'ai déjà choisi le jeu du Nalou de noces. Il y a des falaises.
+- **NP-AY03** 🆕 Kyubi et Biscuit seront garçons d'honneur. Biscuit dort déjà.
+- **NP-AY04** 🆕 Tu peux écrire « fiancée » dans le carnet des prems. Je l'ai déjà fait.
+- **NP-AY05** 🆕 Zato nous fait un prix sur les alliances. C'est-à-dire qu'il en a fixé un.
+
+### Ensuite, si tu as refusé
+
+- **NP-AO01** 🆕 Jour 1. Je suis toujours à genoux.
+- **NP-AO02** 🆕 Le sablier tourne. Mes genoux aussi.
+- **NP-AO03** 🆕 Le chat a lancé un timer « Lou se décide ». C'est mon tour d'attendre.
+- **NP-AO04** 🆕 Je comprends ce que vous ressentez à chaque début de live, maintenant.
+- **NP-AO05** 🆕 Une araignée s'est installée sur ma tête. Elle me tient compagnie.
+- **NP-AO06** 🆕 Je reste. Les plantes attendront. Comme vous tous, d'habitude.
+
+### Pages du calendrier
+
+- **NP-C01** 🆕 Pas aujourd'hui
+- **NP-C02** 🆕 Après le live
+- **NP-C03** 🆕 Elle relit son carnet
+- **NP-C04** 🆕 Il est toujours à genoux
+- **NP-C05** 🆕 Genoux : 0, patience : 100
+- **NP-C06** 🆕 Prems… mais pas aujourd'hui
+- **NP-C07** 🆕 Il a rangé les plantes
+- **NP-C08** 🆕 Il attend. À l'heure.
+- **NP-C09** 🆕 Le chat vote encore
+- **NP-C10** 🆕 Elle veut faire la demande
+- **NP-C11** 🆕 Il cherche ses genoux
+- **NP-C12** 🆕 Bientôt™
+- **NP-C13** 🆕 Peut-être demain
+
 ## Julien (potichat)
 
 _Une pique toutes les 35 à 60 s (la première 18 à 28 s après sa libération). 30 % du temps, un viewer réagit dans le chat._

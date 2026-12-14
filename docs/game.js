@@ -2721,12 +2721,145 @@ const LOU = {
     ark: ['J\'ai apprivoisé un dodo pour l\'occasion. C\'était nul.', 'Premier dodo apprivoisé, première bague. Ils me regardent avec le même air.'],
   },
 };
-function louSay(seq) { const l = room.lou; l.queue = seq.slice(); l.cur = null; l.t = 0; l.idleT = rand(7, 10); }
+// Quand on joue un autre perso que Naru : Lou attendait Naru (en retard, évidemment) et confie la bague au perso joué, pour qu'il la lui apporte.
+// « N: » = c'est le perso joué qui parle ; {p} = son nom. Pas de clins d'œil de niveau (ils s'adressent à Naru).
+const LOU_PROXY = {
+  intro: {
+    all: [
+      ['{p} ? Je m\'attendais à voir Naru.', 'Il m\'a écrit « j\'arrive dans 5 min ». Il y a deux heures.', 'Tant pis : tu prends la bague et tu la lui donnes ?'],
+      ['Prems ! Première demande en mariage… par intermédiaire.', 'Naru est en retard. Toi, tu es là.', 'Tu lui apportes la bague ?'],
+      ['J\'ai tout préparé : la bague, le discours, les portes fermées.', 'Il manque juste le fiancé. En retard, évidemment.', 'Tu veux bien jouer le facteur ? Prends la bague.'],
+      ['Carnet des prems, page 47 : première demande en mariage.', 'Page 48 : premier fiancé absent à sa propre demande.', 'Tu lui donnes la bague, {p} ? Ça sauverait la page 49.'],
+      ['Chut, {p}. Le chat nous regarde.', 'Naru a raté son entrée. Comme ses débuts de live.', 'Prends la bague. Tu la lui donneras au BFO.'],
+      ['N:Pourquoi les portes sont fermées ?', 'Pour que Naru ne s\'enfuie pas.', 'Il n\'est même pas arrivé. Alors c\'est toi qui gardes la bague pour lui ?'],
+    ],
+    julien: [
+      ['Julien. Pas de 1v1 aujourd\'hui, j\'ai besoin de toi.', 'Naru est en retard pour sa propre demande en mariage.', 'Tu gardes la bague et tu la lui donnes. Sans la parier.'],
+      ['N:C\'est quoi, cette bague ?', 'Celle de Naru. Enfin, celle POUR Naru.', 'Tu la lui apportes ? Tu vas plus vite que lui, avec ta voiture.'],
+    ],
+    lola: [
+      ['Lolaptite ! Toi, au moins, tu es à l\'heure.', 'Naru, lui, a 45 minutes de retard. À sa propre demande.', 'Tu gardes la bague pour lui ? Et tu ne le bannis pas en la lui donnant.'],
+      ['N:Je bannis qui, aujourd\'hui ?', 'Personne. Aujourd\'hui, tu es demoiselle d\'honneur.', 'Ta mission : apporter la bague à Naru. Tu la prends ?'],
+    ],
+    vins: [
+      ['VinsGecko ! Pose cette figurine, j\'ai besoin de tes deux mains.', 'Naru est en retard. Tu lui apportes la bague ?', 'Et non, elle ne va pas dans ta collection.'],
+      ['N:BÈÈH ?', 'BÈÈH à toi aussi.', 'Naru n\'est pas là. Tu lui donnes la bague de ma part ?'],
+    ],
+    zato: [
+      ['Zato ? Tu as fermé la boutique pour moi ?', 'N:Pour toi. Et pour 5 Narouuuz.', 'Naru est en retard. Tu lui livres la bague. Gratuitement.'],
+      ['N:Elle est à vendre, cette bague ?', 'Non. C\'est toi qui me l\'as vendue.', 'Tu la livres à Naru ? Il ne viendra jamais jusqu\'ici à l\'heure.'],
+    ],
+  },
+  wait: [
+    'Naru sera là dans 5 minutes. Ses 5 minutes à lui. Donc 45.',
+    'Prends ton temps. De toute façon, Naru prend le sien.',
+    'Tu n\'as rien à promettre. Juste à porter la bague.',
+    'Si tu croises Naru, dis-lui que je l\'attends. Il le sait. Il est en retard quand même.',
+    'J\'ai répété mon discours devant le miroir. Maintenant devant toi. Il manque juste Naru.',
+    'Le chat demande si c\'est toi le fiancé. Non. Tu es le facteur.',
+    'Je compte jusqu\'à 3. Naru, lui, compte jusqu\'à 45.',
+    'Tu sais où il est ? Moi non plus. Sûrement devant une plante.',
+  ],
+  yes: [
+    ['Merci ! Tu la gardes au chaud jusqu\'à ce que Naru arrive.', 'N:Et s\'il ne vient pas ?', 'Il viendra. En retard, mais il viendra.'],
+    ['Mission acceptée !', 'Tu la lui donnes à genoux, hein. C\'est plus romantique.', 'Et tu filmes sa tête. Pour le carnet des prems.'],
+    ['Le chat, vous êtes témoins : {p} est le facteur officiel.', 'Si la bague arrive rayée, Lolaptite bannit le facteur.'],
+    ['OUI ! Enfin… un oui pour Naru. Par procuration.', 'Ça compte. Je le note dans le carnet des prems.'],
+    ['Merci, {p}. Tu seras témoin au mariage.', 'C\'est le prix de la livraison.'],
+  ],
+  no: [
+    ['Pas de souci. J\'attendrai Naru en personne.', 'J\'ai l\'habitude. J\'ai vu tous ses débuts de live.'],
+    ['N:C\'est à lui de venir la chercher.', 'Tu as raison.', 'Je sors le calendrier. Et le sablier.'],
+    ['D\'accord, je la garde.', 'Si tu croises Naru, dis-lui de sortir les poubelles. Et de venir.'],
+    ['Pas de facteur ? Pas grave.', 'Naru finira bien par arriver. Un jour. Je m\'installe.'],
+    ['Ok ! Le chat avait parié que tu refuserais.', 'Le chat gagne toujours. Sauf contre les retards de Naru.'],
+  ],
+  afterYes: [
+    'Si tu vois Naru, ne lui dis rien. Je veux voir sa tête.',
+    'Ne perds pas la bague. Naru perd déjà assez de chargeurs.',
+    'Le vin d\'honneur, ce sera au BFO. Tu es invité. Naru aussi, s\'il arrive.',
+    'Tu peux la porter en attendant. Mais elle reste à Naru.',
+    'Lolaptite surveille la bague. Et toi, du coup.',
+    'Nouvelle page dans le carnet des prems : « première bague livrée par un ami ».',
+  ],
+  afterNo: [
+    'Jour 1 de l\'attente de Naru. Je tiens bon.',
+    'Naru m\'a écrit « j\'arrive ». Il y a trois jours.',
+    'Le sablier et moi, on attend Naru. Toi, tu peux y aller.',
+    'Une araignée s\'est installée sur ma tête. Elle aussi, elle attend Naru.',
+    'J\'ai calculé : au rythme de Naru, il arrive en 2047.',
+    'Si tu croises Naru, rappelle-lui qu\'il a presque une fiancée.',
+  ],
+};
+// Quand on joue Lou : c'est Naru, à genoux (et pour une fois en avance), qui fait la demande. « N: » = Lou qui répond.
+const NARU_PREMS = {
+  intro: [
+    ['Lou ! Tu es là ! Moi aussi. Et à l\'heure. Pour une fois.', 'Prems : première fois que c\'est moi qui fais la demande.', 'Alors… tu prends la bague ?'],
+    ['Je suis à genoux depuis 45 minutes.', 'Je voulais être en avance. J\'ai un peu exagéré.', 'Prends la bague, que je puisse me relever.'],
+    ['N:Naru ? C\'est moi qui devais faire la demande !', 'Je sais. Mais pour une fois, je voulais être le premier.', 'Prems. Tu prends la bague ?'],
+    ['Nindô n°6 : on ne rush pas.', 'Sauf pour ça. J\'ai couru tout le donjon.', 'Lou… tu veux bien prendre cette bague ?'],
+    ['J\'ai lu ton carnet des prems.', 'Il manquait une page : « première fois qu\'on me fait la demande ».', 'Tu prends la bague ?'],
+    ['J\'ai fermé les portes. Comme toi, d\'habitude.', 'C\'est romantique. Et un peu une prise d\'otage.', 'Tu prends la bague ?'],
+    ['N:Tu t\'es arrêté devant une plante en chemin ?', 'Deux. Mais j\'ai acheté la bague avant.', 'Zato me l\'a vendue 31 €. Comme le Comté. Tu la prends ?'],
+  ],
+  wait: [
+    'Prends ton temps. Mes genoux, eux, ne le prennent pas.',
+    'Le chat spamme des cœurs. Et des « il est à l\'heure ?? ».',
+    'J\'ai répété devant Kyubi. Il est parti au milieu.',
+    'Si tu dis oui, je ne serai plus jamais en retard. C\'est faux, mais c\'est joli.',
+    'J\'ai même éteint le PC en carton. Pour qu\'il ne plante pas pendant la demande.',
+    'Je compte jusqu\'à 3. 1… attends, il y a une plante, là.',
+    'C\'est donc ça, attendre quelqu\'un ? Je comprends mieux le chat, maintenant.',
+  ],
+  yes: [
+    ['ELLE A DIT OUI ! Le chat, clip it !', 'Aide-moi à me relever. Sérieusement.'],
+    ['Oui ?! Je l\'écris dans ton carnet des prems.', 'Page 48 : « première fois que Naru est à l\'heure ».'],
+    ['Pour le meilleur…', '…et pour mes retards.', 'N:Surtout pour tes retards.'],
+    ['N:Oui. Mais c\'est la dernière fois que tu me grilles la priorité.', 'Promis. La prochaine fois, je serai en retard.'],
+    ['OUI ! Vin d\'honneur au BFO.', 'J\'arriverai à l\'heure. Enfin, j\'essaierai.'],
+  ],
+  no: [
+    ['Pas aujourd\'hui ? Pas de souci.', 'Je reste à genoux. Pour une fois, c\'est moi qui attends.'],
+    ['N:Je voulais faire la demande moi-même.', 'Logique. Je te rends la main.', 'Je garde quand même la bague. Au cas où.'],
+    ['D\'accord.', 'Je vais sortir les poubelles. Ma tâche attitrée.'],
+    ['Ok. Je l\'ai bien mérité.', 'Pour une fois que j\'arrivais en avance.'],
+    ['N:Tu as 45 minutes d\'avance. Ça me fait peur.', 'Moi aussi. Je repars et je reviens en retard ?'],
+  ],
+  afterYes: [
+    'Je t\'apprendrai à arriver en retard. C\'est plus détendu.',
+    'J\'ai déjà choisi le jeu du Nalou de noces. Il y a des falaises.',
+    'Kyubi et Biscuit seront garçons d\'honneur. Biscuit dort déjà.',
+    'Tu peux écrire « fiancée » dans le carnet des prems. Je l\'ai déjà fait.',
+    'Zato nous fait un prix sur les alliances. C\'est-à-dire qu\'il en a fixé un.',
+  ],
+  afterNo: [
+    'Jour 1. Je suis toujours à genoux.',
+    'Le sablier tourne. Mes genoux aussi.',
+    'Le chat a lancé un timer « Lou se décide ». C\'est mon tour d\'attendre.',
+    'Je comprends ce que vous ressentez à chaque début de live, maintenant.',
+    'Une araignée s\'est installée sur ma tête. Elle me tient compagnie.',
+    'Je reste. Les plantes attendront. Comme vous tous, d\'habitude.',
+  ],
+  calendar: [
+    'Pas aujourd\'hui', 'Après le live', 'Elle relit son carnet', 'Il est toujours à genoux', 'Genoux : 0, patience : 100',
+    'Prems… mais pas aujourd\'hui', 'Il a rangé les plantes', 'Il attend. À l\'heure.', 'Le chat vote encore', 'Elle veut faire la demande',
+    'Il cherche ses genoux', 'Bientôt™', 'Peut-être demain',
+  ],
+};
+const louProxyIntro = {}; // une pioche par perso (deal garde la pioche par tableau)
+const louLines = () => {
+  const c = P && P.char;
+  if (!c || c === 'naru') return LOU;
+  if (c === 'lou') return NARU_PREMS;
+  return { ...LOU_PROXY, intro: louProxyIntro[c] || (louProxyIntro[c] = [...LOU_PROXY.intro.all, ...(LOU_PROXY.intro[c] || [])]), calendar: LOU.calendar };
+};
+function louSay(seq) { const l = room.lou; l.queue = seq.map(t => t.replace(/\{p\}/g, CH().name)); l.cur = null; l.t = 0; l.idleT = rand(7, 10); }
 function louEnter() {
-  showBanner('LOU PREMS', '« Première demande en mariage. En direct. Prems ! »  ·  ⏸ Le chat retient son souffle, l\'horloge aussi : ton retard est figé.', '#ff6b9a', 5);
+  const c = P.char || 'naru', naruP = c === 'lou', proxy = c !== 'naru' && !naruP;
+  showBanner(naruP ? 'NARU PREMS' : 'LOU PREMS', (naruP ? '« Première demande en mariage. Et à l\'heure ! »' : proxy ? '« Première demande en mariage. Mais Naru est en retard. »' : '« Première demande en mariage. En direct. Prems ! »') + '  ·  ⏸ Le chat retient son souffle, l\'horloge aussi : ton retard est figé.', '#ff6b9a', 5);
   if (swapNpc('lou')) talk(swapNpc('lou').lines);
-  chat('première demande en live : PREMS', 'Lou Prems'); chat(pick(['oh non c\'est pas ce que je pense ?', 'il se passe quoi là', 'LES PORTES SONT FERMÉES']));
-  louSay(deal(LOU.intro)); room.lou.t = 1.2;
+  chat(naruP ? 'première demande en live : prems, et à l\'heure' : 'première demande en live : PREMS', naruP ? 'Naru' : 'Lou Prems'); chat(pick(proxy ? ['il est où Naru ??', 'Naru en retard à sa propre demande KEKW', 'LES PORTES SONT FERMÉES'] : ['oh non c\'est pas ce que je pense ?', 'il se passe quoi là', 'LES PORTES SONT FERMÉES']));
+  louSay(deal(louLines().intro)); room.lou.t = 1.2;
 }
 function louChoice(pd, yes) {
   const l = room.lou; if (!l || l.choice) return;
@@ -2735,12 +2868,13 @@ function louChoice(pd, yes) {
     const r = pd.ring; r.bonus.fx(); r.malus.fx(); P.ring = { bonus: r.bonus, malus: r.malus }; stats.items++;
     burst(cx(P), cy(P), '#ff9ff3', 40, 300); shake = 6; rumble(300, 0.6);
     for (let i = 0; i < 12; i++) particles.push({ x: rand(camX, camX + W), y: rand(-20, 60), vx: rand(-40, 40), vy: rand(80, 200), life: 3, max: 3, col: pick(['#ff6b9a', '#fff', '#ffd93d', '#ff9ff3']), size: 5 });
-    showBanner('Fiancés !', `Bague de Lou Prems — Bonus : ${r.bonus.desc}  ·  Malus : ${r.malus.desc}`, '#ff9ff3', 6);
-    louSay(deal(LOU.yes));
+    const proxy = P.char && P.char !== 'naru' && P.char !== 'lou';
+    showBanner(proxy ? 'Bague confiée !' : 'Fiancés !', `${P.char === 'lou' ? 'Bague de Naru Prems' : proxy ? 'Bague de Lou Prems, à remettre à Naru' : 'Bague de Lou Prems'} — Bonus : ${r.bonus.desc}  ·  Malus : ${r.malus.desc}`, '#ff9ff3', 6);
+    louSay(deal(louLines().yes));
     chat('FÉLICITATIONS', 'Lolaptite'); chat(pick(['vive les mariés', 'je pleure', 'qui est le témoin ?', 'c\'est de toute beauté']), 'VinsGecko'); chat('je vous fais un prix pour la noce', 'Zato');
   } else {
-    showBanner('Pas aujourd\'hui', 'Lou Prems sort un calendrier et un sablier. Julien, lui, vient de gagner son pari.', '#ff9ff3', 5);
-    louSay(deal(LOU.no));
+    showBanner('Pas aujourd\'hui', P.char === 'lou' ? 'Naru reste à genoux, avec un calendrier et un sablier. Julien, lui, vient de gagner son pari.' : P.char && P.char !== 'naru' ? 'Lou Prems attendra Naru en personne : elle sort un calendrier et un sablier.' : 'Lou Prems sort un calendrier et un sablier. Julien, lui, vient de gagner son pari.', '#ff9ff3', 5);
+    louSay(deal(louLines().no));
     chat(pick(['200 points de chaîne pour moi', 'J\'AI GAGNÉ LE PARI', 'je l\'avais dit', 'merci Naru, gros payout']), 'Julien'); chat(pick(['câlin collectif pour les deux', 'n\'oublie pas les poubelles KEKW']), 'Tonewa2020');
   }
   floatText(cx(P), P.y - 40, 'Portes ouvertes', '#7bed9f', 14);
@@ -2749,14 +2883,14 @@ function updateLou(dt) {
   const l = room.lou; if (!l) return;
   l.t -= dt;
   if (l.choice === 'no') { // l'attente infinie : le calendrier s'effeuille, les jours défilent de plus en plus vite
-    if (l.day === undefined) { l.day = 1; l.page = LOU.calendar[0]; l.pageT = 3; l.wt = 0; l.pages = []; }
+    if (l.day === undefined) { l.day = 1; l.page = louLines().calendar[0]; l.pageT = 3; l.wt = 0; l.pages = []; }
     l.wt += dt;
     if ((l.pageT -= dt) <= 0) {
       l.pages.push({ x: l.x - 66, y: l.y - 76, vx: rand(-60, -20), vy: rand(-40, 0), rot: 0, vr: rand(-4, 4), day: l.day, txt: l.page, life: 2.5 });
       const d = l.day;
       l.day += d < 7 ? 1 : d < 30 ? randi(2, 5) : d < 365 ? randi(20, 60) : d < 3000 ? randi(200, 600) : 0;
       if (d >= 3000) l.day = Infinity;
-      l.page = deal(LOU.calendar); l.pageT = l.day === Infinity ? 6 : 2.6;
+      l.page = deal(louLines().calendar); l.pageT = l.day === Infinity ? 6 : 2.6;
     }
     for (const p of l.pages) { p.vy += 220 * dt; p.vx *= 0.98; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; }
     l.pages = l.pages.filter(p => p.life > 0);
@@ -2767,7 +2901,8 @@ function updateLou(dt) {
   }
   if (!l.cur && !l.queue.length) {
     l.idleT -= dt;
-    if (l.idleT <= 0) louSay([!l.choice && LOU.level[LV().key] && Math.random() < 0.3 ? deal(LOU.level[LV().key]) : deal(l.choice === 'yes' ? LOU.afterYes : l.choice === 'no' ? LOU.afterNo : LOU.wait)]);
+    const L = louLines(); // clins d'œil de niveau : seulement la version de base (Lou s'adresse à Naru)
+    if (l.idleT <= 0) louSay([!l.choice && L.level && L.level[LV().key] && Math.random() < 0.3 ? deal(L.level[LV().key]) : deal(l.choice === 'yes' ? L.afterYes : l.choice === 'no' ? L.afterNo : L.wait)]);
   }
 }
 // l'attente infinie après un refus : calendrier qui s'effeuille, sablier qu'on retourne, araignée qui s'installe
@@ -2860,7 +2995,7 @@ function drawLou(l) {
   if (waiting) drawLouWait(l, x, by, hy);
   ctx.restore();
   const up = y0 => (bubbleTop === null ? y0 : Math.min(y0, bubbleTop)); // jamais sur les bulles de la bague
-  if (l.cur && l.cur.startsWith('N:')) drawSpeech(cx(P), up(P.y - 22), l.cur.slice(2), '#ffe3c2'); // réplique de Naru
+  if (l.cur && l.cur.startsWith('N:')) drawSpeech(cx(P), up(P.y - 22), l.cur.slice(2), '#ffe3c2'); // réplique du perso joué
   else if (l.cur) drawSpeech(x, up(hy - 38), l.cur, '#ffe3f1');
 }
 
