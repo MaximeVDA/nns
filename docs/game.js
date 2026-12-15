@@ -268,14 +268,14 @@ const WEAPONS = {
   bruiteur:   { name: 'Le Bruiteur', desc: 'Station Sébastopoubelle : il se colle (sol, mur ou troll) et bipe. Tous les trolls accourent pour voir, et leurs tirs visent le bruit. 1,8 s plus tard, il explose. Deux à la fois au plus. « Cours Forest ! »', icon: '📟', col: '#ffb142', dmg: 2.2, delay: 0.9, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, noise: true, fuse: 1.8, blast: 95, noiseMax: 2 },
   pictos:     { name: 'Le Pictos « Coup parfait »', desc: 'Lumière : l\'Expédition 33 (et demie). Chaque tir qui touche ajoute +12 % au suivant, jusqu\'à ×2,2. Un tir qui rate (mur, vide) remet le compteur à zéro. Pour ceux qui visent.', icon: '🎭', col: '#e8d5a8', dmg: 0.5, delay: 0.3, speed: 780, size: 5, count: 1, combo: 10, comboStep: 0.12 },
   barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous qui se plante au sol. Elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
-  plumbob:    { name: 'Le Plumbob', desc: 'Les Zims 4 : chaque coup fait baisser l\'humeur du troll (vert, jaune, orange). Au 3e, il pique une crise : 3 s à taper ses voisins au lieu de toi. Un boss ne se laisse pas faire : sa crise, c\'est juste ×2 sur ce coup.', icon: '💎', col: '#2ecc71', dmg: 0.9, delay: 0.38, speed: 600, size: 6, count: 1, mood: 3, angryT: 3, rageK: 1.2 },
+  plumbob:    { name: 'Le Plumbob', desc: 'Les Zims 4 : au 2e coup, le troll pique une crise (Plumbob rouge) : 3 s à taper ses voisins au lieu de toi. Et le drama est contagieux : un troll tapé par un troll en crise s\'énerve à son tour. Un boss ne se laisse pas faire : tous les 3 coups, sa crise, c\'est juste ×2 sur ce coup.', icon: '💎', col: '#2ecc71', dmg: 0.9, delay: 0.38, speed: 600, size: 6, count: 1, mood: 2, bossMood: 3, angryT: 3, rageK: 1.2, contagion: 1 },
   pistolets:  { name: 'Les Deux Pistolets de Tomb Raideur', desc: 'Un pistolet devant, un derrière. Celui de derrière vise tout seul le troll le plus proche dans ton dos (et tire droit derrière s\'il n\'y en a pas). « incroyaaaaable. »', icon: '🤠', col: '#d9b779', dmg: 0.5, delay: 0.22, speed: 760, size: 4, count: 1, akimbo: true },
   tranq:      { name: 'L\'Arbalète tranquillisante', desc: 'ARK : chaque fléchette ajoute de la torpeur. À 4, le troll s\'endort 3 s, inoffensif, et prend ×2. Un boss ne dort pas (« C\'EST NUUUUL ») : à 12, il est sonné et prend ×1,5 pendant 3 s.', icon: '🏹', col: '#a29bfe', dmg: 0.95, delay: 0.42, speed: 820, size: 5, count: 1, torpor: 4, sleepT: 3 },
   // --- débloquées par l'objectif commun (une par niveau parodique) ---
   batte:      { name: 'Uzi rose de Vice Cité', desc: 'GTA 6, toujours reporté ; l\'Uzi, lui, est livré. Rafales rapides en drive-by, un peu dispersées. Chaque troll éliminé donne une étoile de recherche (+10 % de dégâts, 5 au plus)… perdues dès que tu prends un coup. À 5 étoiles, la police arrive : son hélico mitraille les trolls pendant 4 s.', icon: '🔫', col: '#ff6b9a', dmg: 0.34, delay: 0.11, speed: 820, size: 4, count: 1, jitter: 0.12, stars: true, heliT: 4 }, // 11/12/2026 : remplace la Batte (corps à corps trop punitif) ; clé « batte » gardée (déblocages, statistiques)
   patch:      { name: 'Le Patch 1.0', desc: 'Night Cité, version day one. Rafale rapide et buggée : 1 tir sur 5 se téléporte directement sur un troll et fait double dégâts. C\'est pas un bug, c\'est une feature.', icon: '🩹', col: '#fcee0a', dmg: 0.33, delay: 0.13, speed: 820, size: 4, count: 1, glitch: true },
   ward:       { name: 'Ward de lane', desc: 'La vision gagne les games. Petites balles, et tous les 6 tirs une ward-tourelle se pose et tire toute seule (2 au plus). Le jungler, lui, ne viendra jamais.', icon: '👁️', col: '#74b9ff', dmg: 0.78, delay: 0.3, speed: 620, size: 4, count: 1, ward: true },
-  pinceau:    { name: 'Pinceau de Tiny Glade', desc: 'Pépouze. Un trait de peinture qui traverse les trolls et laisse au sol des fleurs… qui brûlent. Parce que même les fleurs en ont marre des trolls.', icon: '🖌️', col: '#a3cb38', dmg: 0.39, delay: 0.2, speed: 600, size: 6, count: 1, pierce: true, paint: true },
+  pinceau:    { name: 'Pinceau de Tiny Glade', desc: 'Pépouze. Un trait de peinture qui traverse les trolls et sème des fleurs tout le long de son passage… des fleurs qui brûlent. Parce que même les fleurs en ont marre des trolls.', icon: '🖌️', col: '#a3cb38', dmg: 0.39, delay: 0.2, speed: 600, size: 6, count: 1, pierce: true, paint: true, flowerGap: 56, flowerLife: 2.2, flowerK: 0.6 },
   lanceCroq:  { name: 'Lance-croquettes d\'épaule', desc: 'Armored Croquette VI : une salve de 4 mini-missiles croquettes à tête chercheuse. Balteux n\'a qu\'à bien se tenir.', icon: '🦾', col: '#c0843d', dmg: 0.65, delay: 0.75, speed: 380, size: 5, count: 4, spread: 0.32, homing: true },
   urgence:    { name: 'Bouton d\'urgence', desc: 'Tirs normaux… et tous les 10 tirs, RÉUNION D\'URGENCE : toute la salle prend un gros coup et les trolls restent figés 1 s, le temps de voter.', icon: '🚨', col: '#ff4757', dmg: 0.9, delay: 0.4, speed: 560, size: 7, count: 1, meeting: true },
   palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancer en cloche, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.45, delay: 0.7, speed: 500, size: 10, count: 1, gravity: 900, capture: true },
@@ -429,7 +429,7 @@ const WPN_CAL = {
   batte: [1, 0.86, 0.81], // Uzi rose (11/12/2026, banc en visée humaine) : 3 468 / 3 310 / 3 528 pour une médiane de ~3 420 (Pistolets, Shuriken, Plumbob…)
   patch: [1.004, 0.852, 0.723],
   ward: [0.8, 0.62, 0.393],
-  pinceau: [0.532, 0.531, 0.495],
+  pinceau: [1.175, 1.177, 1.061], // 15/12/2026 : fleurs semées le long du trait (≈ 1/4 des dégâts), réétalonné en visée humaine (cible 3 498)
   lanceCroq: [0.769, 0.74, 0.517],
   urgence: [1.012, 0.945, 0.806],
   palsphere: [0.789, 0.745, 0.713],
@@ -443,7 +443,7 @@ const WPN_CAL = {
   bruiteur: [1.28, 1.197, 1.076],
   pictos: [1.439, 1.448, 1.331],
   barricade: [2.059, 1.567, 1.327],
-  plumbob: [0.954, 0.854, 0.738],
+  plumbob: [0.809, 0.759, 0.658], // 15/12/2026 : crise au 2e coup + contagion (boss : tous les 3 coups), réétalonné
   pistolets: [1.213, 1.101, 0.987],
   tranq: [1.355, 1.276, 1.239],
 };
@@ -505,7 +505,7 @@ const MASTERY = { // refait le 09/12/2026 : chaque maîtrise renforce ce que l'a
   bruiteur:   [{ name: 'Bruiteur XL', desc: 'explosion 35 % plus large', mul: { blast: 1.35 } }, { name: 'Fusée éclairante', desc: 'l\'explosion enflamme les trolls', set: { burnHit: 0.4 } }],
   pictos:     [{ name: 'Pictos Gommage', desc: 'le compteur monte jusqu\'à ×2,8', set: { combo: 15 } }, { name: 'Second souffle', desc: 'un tir raté ne fait perdre que la moitié du compteur', set: { keepHalf: true } }],
   barricade:  [{ name: 'Clous rouillés', desc: 'les clous piquent +60 %', mul: { spike: 1.6 } }, { name: 'Fort en bois', desc: '3 barricades à la fois, qui tiennent 12 s', set: { plankMax: 3, plankLife: 12 } }],
-  plumbob:    [{ name: 'Humeur instable', desc: 'la crise arrive dès le 2e coup', set: { mood: 2 } }, { name: 'Crise de nerfs', desc: 'la crise dure 5 s et tape +50 %', set: { angryT: 5 }, mul: { rageK: 1.5 } }],
+  plumbob:    [{ name: 'Drama', desc: 'un seul coup d\'un troll en crise suffit à énerver sa victime', set: { contagion: 2 } }, { name: 'Crise de nerfs', desc: 'la crise dure 5 s et tape +50 %', set: { angryT: 5 }, mul: { rageK: 1.5 } }],
   pistolets:  [{ name: 'Gros calibre', desc: 'balles plus grosses, +15 % de dégâts', mul: { size: 1.4, dmg: 1.15 } }, { name: 'Saut de l\'ange', desc: 'en l\'air, le pistolet de devant vise tout seul aussi', set: { airAim: true } }],
   tranq:      [{ name: 'Dose de cheval', desc: 'endort en 3 fléchettes au lieu de 4', set: { torpor: 3 } }, { name: 'Narcoberries', desc: 'le sommeil dure 5 s', set: { sleepT: 5 } }],
 };
@@ -1316,6 +1316,7 @@ const FIG_MAX = 3, FIG_LIFE = 5, DASH_SPEED = 820;
 let slashFx = []; // effets du dash au katana : traînée, images rémanentes, entailles
 let figs = [];
 let lashes = []; // coups de câble HDMI
+let flowers = []; // fleurs du pinceau de Tiny Glade
 let waves = [], rings = [], puddles = [], traps = [], bubbles = [], planks = []; // cri, explosions, flaques de thé, manettes posées, bulles de temps
 const vinsHere = () => P.perks.some(pc => pc.name === 'VinsGecko'); // VinsGecko sauvé : il veille sur sa collection (+3 s)
 function dropFig(x, y) {
@@ -1390,7 +1391,7 @@ function startGame() {
   tempsFloor = randi(0, RUN_FLOORS - 1); // le Stand de tir : pareil, une seule fois par partie
   floorCages = POTI_CAGES.slice(); // 3-3-2 dans tous les modes
   runTime = 0; entry = null; runSent = false; RS = newRS();
-  decoy = null; chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; traps = []; bubbles = []; planks = [];
+  decoy = null; chatLog = []; chatTimer = 2; bombs = []; bullets = []; ebullets = []; particles = []; floats = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; flowers = []; traps = []; bubbles = []; planks = [];
   banner = null; bannerNext = null; shake = 0; fade = 1; time = 0; retardEvent = 90;
   stats = { items: 0, plants: 0 };
   state = 'play';
@@ -1498,7 +1499,7 @@ function enterRoom(from) {
   if (RS && firstVisit) { const f = rsFloor(); if (f) f.rooms++; }
   if (RS && !RS.cur && room.enemies) { const b = room.enemies.find(e => e.boss && !e.dead); if (b && P) { const fi = foeInfo(b); RS.cur = { n: fi.name, k: fi.kind, f: floorIdx + 1, t0: runTime, hp0: P.hp, dmg: 0 }; } } // combat de boss ou de mini-boss
   lashes = []; if (P) { P.echoQ = []; P.heli = null; }
-  bullets = []; ebullets = []; particles = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; trailPts = []; slashFx = []; traps = []; bubbles = []; planks = []; bombs = [];
+  bullets = []; ebullets = []; particles = []; zaps = []; figs = []; waves = []; rings = []; puddles = []; flowers = []; trailPts = []; slashFx = []; traps = []; bubbles = []; planks = []; bombs = [];
   const floorY = (ROWS - 1) * TILE - P.h;
   P.vx = 0; P.vy = 0;
   if (room.type === 'boss' && room.enemies.some(e => e.boss && !e.dead)) P.inv = Math.max(P.inv || 0, 1.5); // 11/12/2026 : 1,5 s d'invincibilité en entrant chez le boss (Naru clignote)
@@ -1923,7 +1924,7 @@ function drawTraits(e) {
     ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.ellipse(x + 13, y - 3, 5, 6, 0, 0, 7); ctx.fill(); ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BÈÈH', x, e.y - 8 - Math.abs(Math.sin(time * 6)) * 3);
   }
   if (e.mood > 0 || e.angryT > 0) { // le Plumbob au-dessus de la tête
-    const px = cx(e), py = e.y - 14 + Math.sin(time * 4) * 2, c = e.angryT > 0 ? '#ff4757' : ['#2ecc71', '#f1c40f', '#ff9f43'][Math.min(2, e.mood)];
+    const px = cx(e), py = e.y - 14 + Math.sin(time * 4) * 2, need = heavyFoe(e) ? WEAPONS.plumbob.bossMood || 3 : WEAPONS.plumbob.mood || 3, c = e.angryT > 0 ? '#ff4757' : ['#2ecc71', '#f1c40f', '#ff9f43'][clamp(e.mood + 3 - need, 0, 2)];
     ctx.save(); ctx.translate(px, py); ctx.scale(Math.cos(time * 3), 1); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(4, 0); ctx.lineTo(0, 8); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill(); ctx.restore();
     if (e.angryT > 0) { ctx.fillStyle = '#ff4757'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💢', px + 12, py - 4); }
   }
@@ -3644,12 +3645,12 @@ function flungTick(e, dt, F) {
   if (wall && f.t < 0.5) { hurtEnemy(e, f.dmg, 0, true); burst(cx(e), cy(e), '#48dbfb', 10, 180, 3); shake = Math.max(shake, 3); f.t = 0; }
   if (f.t <= 0) { e.flung = null; e.vx = 0; }
 }
-function moodHit(e, dmg) { // Plumbob : l'humeur baisse à chaque coup ; au bout, la crise
+function moodHit(e, dmg, n = 1) { // Plumbob : l'humeur baisse à chaque coup ; au bout, la crise
   const wp = WEAPONS.plumbob; if (e.angryT > 0) return;
-  e.mood = (e.mood || 0) + 1; if (e.mood < (wp.mood || 3)) return;
+  e.mood = (e.mood || 0) + n; if (e.mood < (heavyFoe(e) ? wp.bossMood || 3 : wp.mood || 3)) return;
   e.mood = 0;
   if (heavyFoe(e)) { hurtEnemy(e, dmg, 0, true, true); floatText(cx(e), e.y - 22, 'CRISE ! ×2', '#ff4757', 13); return; }
-  e.angryT = wp.angryT || 3; e.rageDmg = dmg * (wp.rageK || 1.2); e.rageCd = 0.2;
+  e.angryT = wp.angryT || 3; e.moodDmg = dmg; e.rageDmg = dmg * (wp.rageK || 1.2); e.rageCd = 0.2;
   floatText(cx(e), e.y - 22, pick(['EN COLÈRE', 'CRISE DE NERFS', 'Sul sul… GRRR']), '#ff4757', 13);
   if (Math.random() < 0.2) chat(pick(['il a pas aimé', 'drama chez les Zims', 'le troll a besoin d\'un câlin', 'besoin : social à 0']));
 }
@@ -3663,6 +3664,7 @@ function angryTick(e, dt, F) { // en crise : il fonce sur le troll le plus proch
   e.rageCd -= dt;
   if (e.rageCd <= 0) for (const o of room.enemies) if (o !== e && !o.dead && !o.intangible && dist(cx(o), cy(o), cx(e), cy(e)) < 30 + (o.w + e.w) / 2) {
     e.rageCd = 0.45; hurtEnemy(o, e.rageDmg, Math.sign(cx(o) - cx(e)) * 160, true); burst((cx(o) + cx(e)) / 2, cy(o), '#ff4757', 6, 140, 3);
+    if (!o.dead && !heavyFoe(o)) moodHit(o, e.moodDmg || e.rageDmg, WEAPONS.plumbob.contagion || 1); // le drama est contagieux
     if (Math.random() < 0.3) floatText(cx(o), o.y - 14, pick(['PAF', 'BAM', 'dispute']), '#ff4757', 12);
   }
   if (e.angryT <= 0) { e.angryT = 0; e.mood = 0; }
@@ -3703,6 +3705,11 @@ function makePuddle(x, y, dmg, kind = 'the') { // le thé du sip, ou les flaques
   while (puddles.length > 6) puddles.shift();
   burst(x, gy - 4, kind === 'nuke' ? '#c4e538' : kind === 'ice' ? '#a8e6ff' : kind === 'paint' ? '#ff9ff3' : '#8bc34a', 10, 140, 3);
 }
+function plantFlower(x, y, dmg) { // Pinceau de Tiny Glade : une fleur au sol, qui brûle les trolls qui marchent dessus
+  const gy = groundBelow(x, y); if (gy === null || gy - y > 260) return; // trop haut au-dessus du sol : rien ne pousse
+  flowers.push({ x, y: gy, life: WEAPONS.pinceau.flowerLife || 2.2, max: WEAPONS.pinceau.flowerLife || 2.2, dmg, col: pick(['#ff6b6b', '#ffd93d', '#c77dff', '#ff9ff3', '#4d96ff']) });
+  while (flowers.length > 40) flowers.shift();
+}
 const orbitPos = i => { const n = WEAPONS.croquettes.orbit, a = time * 3 + i * Math.PI * 2 / n; return { x: cx(P) + Math.cos(a) * 42, y: cy(P) - 4 + Math.sin(a) * 34 }; };
 // effets d'armes qui vivent dans la salle
 function updateWeaponFx(dt) {
@@ -3738,6 +3745,14 @@ function updateWeaponFx(dt) {
     if (p.tick <= 0) { p.tick = 0.3; for (const e of room.enemies) if (!e.dead && e.x < p.x + p.w / 2 && e.x + e.w > p.x - p.w / 2 && e.y + e.h > p.y - 34 && e.y < p.y) { if (p.kind === 'ice') { if (!e.boss) e.frozen = Math.max(e.frozen || 0, 0.6); } else { hurtEnemy(e, p.dmg, 0, true, Math.random() < 0.5); if (p.kind === 'nuke' && famLv('lola') >= 3) elemReact(e, 'feu', p.dmg); } } }
   }
   puddles = puddles.filter(p => p.life > 0);
+  for (const f of flowers) { // fleurs du pinceau : un troll ne brûle qu'une fois par 0,35 s, même sur plusieurs fleurs
+    f.life -= dt;
+    for (const e of room.enemies) if (!e.dead && !e.intangible && (e.flowerCd || 0) <= time && e.x < f.x + 12 && e.x + e.w > f.x - 12 && e.y + e.h > f.y - 30 && e.y < f.y) {
+      e.flowerCd = time + 0.35; hurtEnemy(e, f.dmg, 0, true, Math.random() < 0.4);
+      if (WEAPONS.pinceau.slowHit) e.slow = Math.max(e.slow || 0, WEAPONS.pinceau.slowHit * 0.5);
+    }
+  }
+  flowers = flowers.filter(f => f.life > 0);
   const fightOn = room.enemies.some(e => !e.dead && !EDEF[e.type].nest);
   if (cbOn('chaos+chat') && fightOn && (P.emoT = (P.emoT || 0) + dt) >= 20) { // Chaos + Chat : pluie d'emotes
     P.emoT = 0; const tg = room.enemies.filter(e => !e.dead && !e.intangible && cx(e) > camX - 20 && cx(e) < camX + W + 20).slice(0, 6);
@@ -5004,6 +5019,10 @@ function update(dt) {
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.y > H + 40) b.life = 0;
+    if (b.wp === 'pinceau' && !b.ally) { // le trait sème des fleurs au sol tout le long de son passage
+      const wp = WEAPONS.pinceau; b.paintD = (b.paintD || 0) + Math.hypot(b.vx, b.vy) * dt;
+      if (b.paintD >= (wp.flowerGap || 56)) { b.paintD = 0; plantFlower(b.x, b.y, b.dmg * (wp.flowerK ?? 0.6)); }
+    }
     if (b.missile && (b.life <= 0 || solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE)))) { catBoom(b); continue; }
     if (b.roll) { // meule : roule, grimpe les marches, saute sur les volants
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
@@ -5085,7 +5104,6 @@ function update(dt) {
         if (b.chain) chainZap(e, b.dmg);
         if (b.deploy) dropFig(b.x, b.y);
         if (b.puddle) makePuddle(b.x, e.y + e.h - 2, playerDmg() * 0.4 * RAR(P.rarity).dmg);
-        if (WEAPONS[b.wp] && WEAPONS[b.wp].paint && !b.painted) { b.painted = true; makePuddle(b.x, e.y + e.h - 2, playerDmg() * 0.3 * RAR(P.rarity).dmg, 'paint'); }
         if (WEAPONS[b.wp] && WEAPONS[b.wp].mark && !e.dead) { if (!(e.markT > 0)) floatText(cx(e), e.y - 18, '!honteux', '#ff9ff3', 13); e.markT = WEAPONS[b.wp].markDur || 4; }
         if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e);
         if (b.ric) b.vy = -300; // petit rebond sur le troll, et il continue
@@ -6772,6 +6790,13 @@ function drawShots() {
     else if (b.wp === 'chester') { ctx.rotate(-b.rot); ctx.fillStyle = '#c77dff'; ctx.font = `bold ${b.r * 3}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♪', 0, 0); }
     else if (b.wp === 'poulpe') { ctx.fillStyle = '#e1a95f'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#c0392b'; ctx.fillRect(-2, -2, 3, 3); ctx.fillRect(2, 1, 2, 2); }
     else if (b.wp === 'pcCarton') { ctx.rotate(b.rot * -0.7); ctx.fillStyle = '#c8a165'; ctx.fillRect(-b.r, -b.r * 0.8, b.r * 2, b.r * 1.6); ctx.strokeStyle = '#8d6e3c'; ctx.lineWidth = 2; ctx.strokeRect(-b.r, -b.r * 0.8, b.r * 2, b.r * 1.6); ctx.beginPath(); ctx.moveTo(-b.r, 0); ctx.lineTo(b.r, 0); ctx.stroke(); }
+    else if (b.wp === 'pinceau') { // trait de peinture : une touche colorée allongée, avec sa traînée
+      b.pc = b.pc || pick(['#a3cb38', '#ff9ff3', '#ffd93d', '#4d96ff', '#ff6b6b']);
+      ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); const k = b.r / 6;
+      ctx.globalAlpha = 0.4; ctx.fillStyle = b.pc; ctx.beginPath(); ctx.ellipse(-16 * k, 0, 12 * k, 2.5 * k, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.moveTo(10 * k, 0); ctx.quadraticCurveTo(4 * k, -6 * k, -8 * k, -3 * k); ctx.quadraticCurveTo(-12 * k, 0, -8 * k, 3 * k); ctx.quadraticCurveTo(4 * k, 6 * k, 10 * k, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-4 * k, -2 * k, 8 * k, 1.5 * k);
+    }
     else if (b.wp === 'fibre') { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.fillStyle = '#00f5ff'; ctx.shadowColor = '#00f5ff'; ctx.shadowBlur = 10; ctx.fillRect(-14, -2, 28, 4); }
     else if (b.wp === 'claquette') { ctx.fillStyle = '#54a0ff'; ctx.beginPath(); ctx.ellipse(0, 0, b.r * 1.3, b.r * 0.6, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-2, 0, b.r * 0.5, -1.2, 1.2); ctx.stroke(); }
     else if (b.wp === 'banHammer') { ctx.fillStyle = '#8d6e63'; ctx.fillRect(-2, -2, 4, 16); ctx.fillStyle = '#b2bec3'; ctx.fillRect(-10, -10, 20, 10); ctx.fillStyle = '#d63031'; ctx.font = 'bold 7px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BAN', 0, -3); }
@@ -6963,6 +6988,15 @@ function drawHazards() {
 }
 
 function drawPuddles() {
+  for (const f of flowers) { // fleurs du pinceau, avec leur petite flamme
+    const a = Math.min(1, f.life * 2.5), g = Math.min(1, (f.max - f.life) * 6); ctx.globalAlpha = a;
+    ctx.strokeStyle = '#6ab04c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x, f.y - 10 * g); ctx.stroke();
+    const hy = f.y - 10 * g; ctx.fillStyle = f.col;
+    for (let k = 0; k < 5; k++) { const an = k * 1.2566 + f.x; ctx.beginPath(); ctx.arc(f.x + Math.cos(an) * 3.5 * g, hy + Math.sin(an) * 3.5 * g, 2.8 * g, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(f.x, hy, 1.8 * g, 0, 7); ctx.fill();
+    const fl = 4 + Math.sin(time * 18 + f.x) * 1.5; ctx.fillStyle = 'rgba(255,123,37,.8)'; ctx.beginPath(); ctx.moveTo(f.x - 3, hy - 3); ctx.quadraticCurveTo(f.x, hy - 3 - fl * 2, f.x + 3, hy - 3); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
   for (const p of puddles) {
     ctx.globalAlpha = Math.min(1, p.life * 2) * 0.85;
     ctx.fillStyle = p.kind === 'nuke' ? '#4b6b12' : p.kind === 'ice' ? '#5d8aa8' : p.kind === 'paint' ? '#6ab04c' : '#7d5a2c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, p.w / 2, 7, 0, 0, 7); ctx.fill();
