@@ -3822,11 +3822,12 @@ function emergencyMeeting(base) { // Bouton d'urgence : toute la salle prend un 
   if (WEAPONS.urgence.eject) { const v = room.enemies.filter(e => !e.dead && !e.boss && !e.elite && !EDEF[e.type].nest).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; if (v) { floatText(cx(v), v.y - 26, 'ÉJECTÉ', '#ff4757', 16); hurtEnemy(v, v.hp + 1, 0, true, true); } }
   if (Math.random() < 0.4) chat(pick(['C\'EST ROUGE, ROUGE EST SUS', 'skip vote', 'je vote Naru', 'emergency meeting KEKW']));
 }
-function palImpact(b, e) { // Pal-sphère : éclaboussure, et capture si le troll est assez affaibli
+function palImpact(b, e, wasAlive) { // Pal-sphère : éclaboussure, et capture si le troll est assez affaibli
   for (const o of room.enemies) if (o !== e && !o.dead && dist(cx(o), cy(o), b.x, b.y) < 60) hurtEnemy(o, b.dmg * 0.5, 0, true, true);
   burst(b.x, b.y, '#74b9ff', 12, 180, 3);
-  if (e.dead || e.boss || e.elite || EDEF[e.type].nest || e.hp > e.maxHp * (WEAPONS.palsphere.captureAt || 0.3) || allies.filter(a => a.pal).length >= (WEAPONS.palsphere.palMax || 1)) return;
-  hurtEnemy(e, e.hp + 1, 0, true, true);
+  // la capture se juge APRÈS le coup : un troll que la sphère achève est capturé aussi (avant le 16/12/2026, le coup fatal ne capturait jamais)
+  if (!wasAlive || e.boss || e.elite || EDEF[e.type].nest || (!e.dead && e.hp > e.maxHp * (WEAPONS.palsphere.captureAt || 0.3)) || allies.filter(a => a.pal).length >= (WEAPONS.palsphere.palMax || 1)) return;
+  if (!e.dead) hurtEnemy(e, e.hp + 1, 0, true, true);
   allies.push({ name: 'Pal ' + (EDEF[e.type].name || e.type), col: '#74b9ff', x: cx(e), y: cy(e), cd: 1, pal: true });
   floatText(cx(e), e.y - 20, 'CAPTURÉ !', '#74b9ff', 15); chat(pick(['il bosse pour nous maintenant', 'le DRH va pas aimer', 'contrat signé', 'capture réussie']));
 }
@@ -5105,7 +5106,7 @@ function update(dt) {
         if (b.deploy) dropFig(b.x, b.y);
         if (b.puddle) makePuddle(b.x, e.y + e.h - 2, playerDmg() * 0.4 * RAR(P.rarity).dmg);
         if (WEAPONS[b.wp] && WEAPONS[b.wp].mark && !e.dead) { if (!(e.markT > 0)) floatText(cx(e), e.y - 18, '!honteux', '#ff9ff3', 13); e.markT = WEAPONS[b.wp].markDur || 4; }
-        if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e);
+        if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e, wasAlive);
         if (b.ric) b.vy = -300; // petit rebond sur le troll, et il continue
         if (!b.pierce) { if (b.pierceN > 0) { b.pierceN--; b.dmg *= 1.5; } else b.life = 0; } // Zato (palier 100) : traverse un troll (+50 % sur le suivant)
       }
@@ -6875,6 +6876,7 @@ function drawShots() {
     else if (b.wp === 'fleurFeu') { ctx.shadowColor = '#ff7b25'; ctx.shadowBlur = 12; ctx.fillStyle = '#ff7b25'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(b.r * 0.3, -b.r * 0.2, b.r * 0.5, 0, 7); ctx.fill(); ctx.fillStyle = '#d63031'; ctx.fillRect(-b.r, -1, 3, 3); }
     else if (b.wp === 'calin') { ctx.shadowColor = '#7fd8ff'; ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(127,216,255,.85)'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(1, -1); ctx.lineTo(-2, 1); ctx.lineTo(4, 7); ctx.stroke(); }
     else if (b.wp === 'clip') { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.globalAlpha = b.echo ? 0.6 : 1; ctx.fillStyle = '#9146ff'; ctx.fillRect(-8, -5, 14, 10); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(3, 0); ctx.lineTo(-3, 3); ctx.fill(); if (b.echo) { ctx.fillStyle = 'rgba(145,70,255,.35)'; ctx.fillRect(-18, -3, 10, 6); } ctx.globalAlpha = 1; }
+    else if (b.wp === 'palsphere') { ctx.rotate(-b.rot + (b.spin || b.age * 8)); const r = b.r; ctx.fillStyle = '#ff4757'; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#f5f6fa'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.fill(); ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke(); ctx.fillStyle = '#f5f6fa'; ctx.beginPath(); ctx.arc(0, 0, r * 0.35, 0, 7); ctx.fill(); ctx.stroke(); } // la sphère : rouge et blanc, bande et bouton
     else if (b.wp === 'pokemon') { ctx.fillStyle = '#f9ca24'; ctx.fillRect(-5, -7, 10, 14); ctx.fillStyle = '#fff'; ctx.fillRect(-3, -5, 6, 5); ctx.fillStyle = `hsl(${time * 400 % 360},90%,60%)`; ctx.fillRect(-3, 2, 6, 3); }
     else {
       ctx.fillStyle = b.tint || '#dfe6e9'; ctx.beginPath();
