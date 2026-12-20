@@ -9973,11 +9973,12 @@ for (const [k, d] of Object.entries(MINI_BOSS)) EDEF[k] = { hp: d.hp, w: d.w, h:
 // Trajectoires prévisibles, dessinées en pointillés : fixe, va-et-vient horizontal ou vertical, cercle, huit.
 EDEF.cible = { hp: 1, w: 28, h: 28, coin: 0, fly: true, harmless: true, target: true, title: 'Cible' };
 const TARGET_MOVES = [['fixe', 'fixe', 'h', 'v'], ['fixe', 'h', 'v', 'cercle'], ['fixe', 'h', 'v', 'cercle', 'huit']];
-const TARGET_PER = 1.3; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
+const TARGET_PER = 0.85; // s par cible pour un humain (se placer, viser en 8 directions, tirer) ; le robot du banc, qui vise au pixel, en met ~0,6
 // 11/12/2026 : 2,6 s + 8 laissait le temps de vider la salle presque deux fois ; resserré à 1,7 s + 5, puis 1,3 s + 3 (≈ 13 s pour 8 cibles en Normal, 29 au départ)
+// 20/12/2026 : encore beaucoup trop généreux → 0,85 s + 2 (8 / 11 / 14 cibles : 9 / 11 / 14 s ; le robot en met ~5 / 7 / 8)
 // armes lentes sur cibles en l'air (tir en cloche, pièges au sol…) : plus de temps, mesuré au banc (temps du robot / médiane, plafonné à ×2)
 const TIR_K = { bruiteur: 2, barricade: 2, pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, geopin: 2, sablier: 2, manette: 2, palsphere: 2, sip: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
-const tirTime = n => Math.round((n * TARGET_PER + 3) * (TIR_K[P.weapon] || 1));
+const tirTime = n => Math.round((n * TARGET_PER + 2) * (TIR_K[P.weapon] || 1));
 function targetPos(p, t) {
   const a = p.ph + t * p.w;
   switch (p.k) {
