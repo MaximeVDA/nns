@@ -2707,7 +2707,7 @@ function genRoom(type, F, c) {
       // 11/12/2026 (3e réglage) : n'importe quelle arme débloquée, la tienne comprise (même rareté possible : ses passifs changent),
       // au moins rare, tirée au hasard : 65 % rare, 28 % épique, 7 % légendaire (~1 partie sur 5 voit une légendaire chez Zato).
       // Ce tirage ignore la rareté de la partie.
-      const u = Math.random(), o1 = { k: pick(startPool()), rar: u < 0.07 ? 3 : u < 0.35 ? 2 : 1, up: false };
+      const u = Math.random(), o1 = { k: pick(startPool()), rar: u < 0.35 ? 2 : 1, up: false }; // 21/12/2026 : plus de légendaire chez Zato (7 % avant) : elle se mérite
       // prix de base : ×1 / ×1,5 / ×2 selon l'étage, multiplié par la difficulté ; l'inflation Zato s'applique par-dessus (zatoPrice)
       const fm = (1 + floorIdx * 0.5) * PRICE_K;
       const sale = (x, item, base, rar, up, xp) => { const pd = makePedestal(x, (ROWS - 1) * TILE, item, 0, rar); if (xp) pd.xp = xp; pd.base = base * RAR(rar).price * (famN('biz') >= 3 ? 0.65 : famN('biz') >= 2 ? 0.8 : 1) * (P.speculoos ? 0.9 : 1); pd.up = up; zatoPrice(pd); r.pedestals.push(pd); };
