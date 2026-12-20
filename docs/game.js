@@ -1451,6 +1451,7 @@ function genFloorMap() {
     start.type = 'start';
     // coffres et cages : seulement dans quelques salles de combat (pas une cage par salle)
     const fights = shuffle(list.filter(c => c.type === 'combat'));
+    fights.slice(0, 3).forEach(c => { c.plants = 1; }); // 21/12/2026 : plantes : 1 dans la salle de départ + 3 en salles de combat, pour tout le monde (avant : au hasard)
     for (let k = 0; k < (floorCages[floorIdx] ?? 1); k++) if (fights.length) { const c = fights[k % fights.length]; c.cage = (c.cage || 0) + 1; } // une cage par salle (deux dans la même s'il manque de salles de combat)
     shuffle(fights.slice()).slice(0, CHESTS_PER_FLOOR).forEach(c => { c.chest = true; });
     // boucles : quelques passages en plus entre salles voisines (jamais vers le boss) = plusieurs chemins
@@ -1515,6 +1516,7 @@ function enterRoom(from) {
   familiars.forEach(f => { f.x = P.x; f.y = P.y; });
   fade = firstVisit ? 0.8 : 0.5; P.inv = Math.max(P.inv, 1);
   room.enemies.forEach(e => { if (e.boss) e.t = 2.2; e.lastHurt = time; });
+  if (room.type === 'boss' && room.enemies.some(e => e.boss && !e.dead)) room.introT = 2.2; // présentation du boss : retard en pause
   const fight = room.enemies.length && ['combat', 'elite', 'defi', 'temps', 'boss'].includes(room.type);
   if (fight && P.entrySlow && firstVisit) { P.foeSlowT = 3 * ctrlK(); floatText(cx(P), P.y - 44, 'quart d\'heure béarnais…', '#fdcb6e', 13); }
   P.jakeReady = !!(P.jake && fight); // boss compris // Jake (FPTeam) : une caresse par salle
@@ -1811,10 +1813,10 @@ function updateTimeRoom(dt) {
     chat(pick(['AIMBOT', 'il a un aimbot ou quoi', 'headshot', 'tir de précision']), 'VinsGecko'); chat(pick(['montre ton écran', 'clean', 'c\'est de toute beauté']), 'ChesterZedog');
   } else if (room.timeT <= 0) { // échec : le stream reprend, et le retard avec
     room.timeDone = true; room.locked = false;
-    const k = room.enemies.length, pen = Math.min(15, 3 * k);
+    const k = room.enemies.length; // 21/12/2026 : plus de retard en cas d'échec (aucune salle de jeu ne touche au retard)
+    for (let i = 0; i < 3 + 2 * Math.min(floorIdx, 2); i++) room.pickups.push({ kind: 'coin', x: cx(P) + rand(-20, 20), y: cy(P) - 40, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
     for (const o of room.enemies) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 10, 160, 3); floatText(cx(o), o.y - 10, pick(['KEKW', 'raté', 'à côté']), '#dfe6e9', 11); }
-    retard += pen;
-    const t1 = 'TEMPS ÉCOULÉ…', s1 = `${k} cible${k > 1 ? 's' : ''} encore debout. Le chat relance le stream : +${pen} min de retard (3 par cible ratée). Pas de bonus.`;
+    const t1 = 'TEMPS ÉCOULÉ…', s1 = `${k} cible${k > 1 ? 's' : ''} encore debout. Pas de médaille : juste quelques Narouuuz de consolation.`;
     showBanner(t1, s1, '#b2bec3', readTime(t1, s1));
     chat(pick(['NOOOON', 'si près…', 'aim de stormtrooper', '!honteux']), pick(USERS));
   }
@@ -2660,10 +2662,11 @@ function genRoom(type, F, c) {
     if (r.nestTx !== undefined) spawnEnemy(r, 'nid', r.nestTx * TILE + (TILE - 34) / 2, (ROWS - gh[r.nestTx]) * TILE - 40);
     for (let k = 0; k < (c.cage || 0); k++) placeCage(r);
     if (c.chest) placeChest(r, nearDoor);
-    for (let i = 0; i < randi(0, 2); i++) {
-      const px = randi(12, RC - 12);
+    for (let i = 0, ok = 0; i < 30 && ok < (c.plants || 0); i++) {
+      const px = randi(12, RC - 12), n0 = r.plants.length;
       if (gh[px] > 0 && gh[px - 1] === gh[px] && gh[px + 1] === gh[px] && !(r.nestTx !== undefined && Math.abs(px - r.nestTx) < 4) && !r.springs.some(sp => Math.abs(sp.tx - px) < 4)) r.plants.push( // jamais collée à un tremplin, même sur la marche voisine
         { x: px * TILE + 4, y: (ROWS - gh[px]) * TILE - 28, w: 22, h: 28, used: false });
+      if (r.plants.length > n0) ok++;
     }
     placeProps(r, F, nearDoor);
   } else if (type === 'elite') { // MINI-BOSS : une arène comme celle du boss, une seule créature (celle du niveau)
@@ -2688,7 +2691,7 @@ function genRoom(type, F, c) {
     placeProps(r, F, nearDoor);
   } else if (type === 'start') {
     plat(5, 14, 5); plat(COLS - 10, 14, 5); plat(12, 11, 8);
-    if (Math.random() < 0.5) r.plants.push({ x: 15 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
+    r.plants.push({ x: 15 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false }); // toujours une plante au départ
   } else if (type === 'boss') {
     const bk = F.boss;
     plat(4, 14, 6); plat(COLS - 10, 14, 6); plat(12, 11, 8);
@@ -2704,7 +2707,6 @@ function genRoom(type, F, c) {
       if (pd.rar === 3) chat(pick(['je vois du doré là', 'LÉGENDAIRE ?!', 'le loot brille']));
       if (Math.random() < 0.15) r.pedestals.push(makePedestal(W / 2 + 105, (ROWS - 1) * TILE, 'bibite', 0)); // et parfois une Bibiffle
       if (Math.random() < 0.15) { const cg = makeCage(W / 2 - 150, (ROWS - 1) * TILE - 24 - 30, true); if (cg) r.cages.push(cg); } // et parfois (15 %, 25 % avant le 11/12/2026) un potichat, dans sa cage, sur un piédestal
-      if (Math.random() < 0.5) r.plants.push({ x: 8 * TILE, y: (ROWS - 1) * TILE - 28, w: 22, h: 28, used: false });
     } else if (type === 'shop') {
       r.npc = { x: W / 2 - 20, y: (ROWS - 1) * TILE - 50, w: 40, h: 50, name: 'Zato', queue: [], cur: null, t: 0, idleT: 3 };
       // une seule arme : chaque partie, on fait avec ce que le jeu propose (déc. 2026).
@@ -5347,15 +5349,22 @@ function updateBall(dt) {
 // Sans ça, filer au boss était toujours le plus rapide (un meilleur stuff ne rattrapait pas le temps passé à le chercher).
 const CAPTIVE = 0.2;
 const bossFight = () => room.type === 'boss' && room.enemies.some(e => e.boss && !e.dead);
+// 21/12/2026 : face au boss, le retard ne file que s'il est ATTAQUABLE : pas pendant sa présentation (2,2 s), ses changements
+// de phase (intangible) ni les phases où l'on ne peut qu'attendre (immuneWait : la Main tout là-haut, le tour de la Peintresse).
+// Les invulnérabilités qu'on lève soi-même (vases du Pharaon, cercle de Lolaptite, charge de Pooorc) continuent de compter : c'est de l'adresse.
+const bossWaiting = () => room.type === 'boss' && (room.introT > 0 || !room.enemies.some(e => e.boss && !e.dead && !e.intangible && !(e.immune && e.immuneWait)));
 function retardRate() {
   if (room.type === 'temps' && !room.timeDone) return 0; // Stand de tir : le retard est figé
   if (room.type === 'shop' || room.type === 'prems' || room.type === 'naroue') return 0; // chez Zato, Lou Prems et à la Naroue : on prend le temps de choisir
-  return P.retardMul * (bossFight() ? 1 : CAPTIVE);
+  if (banner && !banner.minor && banner.life > 0 && !banner.small) return 0; // 21/12/2026 : un grand bandeau à lire ne coûte rien
+  if (bossFight()) return bossWaiting() ? 0 : P.retardMul;
+  return P.retardMul * CAPTIVE;
 }
 function update(dt) {
   time += dt;
   if (state !== 'play') return;
   const F = LV();
+  if (room && room.introT > 0) room.introT -= dt;
   retard += dt * retardRate(); runTime += dt;
   if (RS && P) { if (RS.hp !== null && P.hp > RS.hp) { const h = P.hp - RS.hp; RS.heal += h; const f = rsFloor(); if (f) f.heal += h; } RS.hp = P.hp; } // soins reçus (demi-cœurs), pour les statistiques
   if (retard >= retardEvent) {
@@ -8618,7 +8627,7 @@ function bossMouton(e, dt, F) {
   e.pillars = e.pillars.filter(p => p.t > -3);
   const fx = cx(e), tip = e.y + e.h, go = (tx, ty, spd) => { const a = Math.atan2(ty - tip, tx - fx), d2 = dist(fx, tip, tx, ty), v = Math.min(spd, d2 * 4); e.x += Math.cos(a) * v * dt; e.y += Math.sin(a) * v * dt; e.x = clamp(e.x, 32, W - 32 - e.w); return d2 < 8; };
   const low = !['hover', 'rise', 'aim'].includes(e.st);
-  e.immune = low ? null : 'Trop haut : attends qu\'elle descende construire';
+  e.immune = low ? null : 'Trop haut : attends qu\'elle descende construire'; e.immuneWait = !low;
   if (e.st !== 'stuck') e.vulnK = null;
   switch (e.st) {
     case 'hover': {
@@ -9578,7 +9587,7 @@ function bossPeintresse(e, dt) {
     showBanner(e.turn === 'naru' ? '⚔ TON TOUR' : '🛡 SON TOUR : esquive !', '', e.turn === 'naru' ? '#7bed9f' : '#ff6b6b', 1.2, true, true);
     if (e.turn === 'elle') e.t = 0.4;
   }
-  e.immune = e.turn === 'elle' ? 'SON TOUR : esquive, ne tire pas !' : null; e.vulnK = e.turn === 'naru' ? 1.25 : null;
+  e.immune = e.turn === 'elle' ? 'SON TOUR : esquive, ne tire pas !' : null; e.immuneWait = e.turn === 'elle'; e.vulnK = e.turn === 'naru' ? 1.25 : null;
   e.x = W / 2 - e.w / 2 + Math.sin(e.anim * 0.4) * 280; e.y = 45 + Math.sin(e.anim * 0.9) * 14;
   if (e.gom) { // le bas de la toile s'efface
     if (e.gom.warn > 0) e.gom.warn -= dt;
