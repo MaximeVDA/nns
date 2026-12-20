@@ -267,7 +267,7 @@ const WEAPONS = {
   propulsion: { name: 'Le Canon de propulsion', desc: 'Les abysses de Subnauticaca : il attrape le premier troll touché et le relance sur les autres. Contre un mur, ça fait mal aussi. Les boss sont trop lourds : ils prennent juste le coup.', icon: '🌀', col: '#48dbfb', dmg: 1.4, delay: 0.55, speed: 600, size: 9, count: 1, fling: 560, flingK: 1 },
   bruiteur:   { name: 'Le Bruiteur', desc: 'Station Sébastopoubelle : il se colle (sol, mur ou troll) et bipe. Tous les trolls accourent pour voir, et leurs tirs visent le bruit. 1,8 s plus tard, il explose. Deux à la fois au plus. « Cours Forest ! »', icon: '📟', col: '#ffb142', dmg: 2.2, delay: 0.9, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, noise: true, fuse: 1.8, blast: 95, noiseMax: 2 },
   pictos:     { name: 'Le Pictos « Coup parfait »', desc: 'Lumière : l\'Expédition 33 (et demie). Chaque tir qui touche ajoute +12 % au suivant, jusqu\'à ×2,2. Un tir qui rate (mur, vide) remet le compteur à zéro. Pour ceux qui visent.', icon: '🎭', col: '#e8d5a8', dmg: 0.5, delay: 0.3, speed: 780, size: 5, count: 1, combo: 10, comboStep: 0.12 },
-  barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous qui se plante pile au sol sous ton curseur et cloue les trolls qui sont au pied. Elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
+  barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous qui se plante pile sous ton curseur. Sur un troll, elle se plante dedans et le pique en continu (puis tombe au sol à sa mort) ; au sol, elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
   plumbob:    { name: 'Le Plumbob', desc: 'Les Zims 4 : au 2e coup, le troll pique une crise (Plumbob rouge) : 3 s à taper ses voisins au lieu de toi. Et le drama est contagieux : un troll tapé par un troll en crise s\'énerve à son tour. Un boss ne se laisse pas faire : tous les 3 coups, sa crise, c\'est juste ×2 sur ce coup.', icon: '💎', col: '#2ecc71', dmg: 0.9, delay: 0.38, speed: 600, size: 6, count: 1, mood: 2, bossMood: 3, angryT: 3, rageK: 1.2, contagion: 1 },
   pistolets:  { name: 'Les Deux Pistolets de Tomb Raideur', desc: 'Deux pistolets, pan-pan : le second tire juste après le premier… sauf si un troll s\'approche dans ton dos, qu\'il vise alors tout seul. « incroyaaaaable. »', icon: '🤠', col: '#d9b779', dmg: 0.5, delay: 0.22, speed: 760, size: 4, count: 1, akimbo: true },
   tranq:      { name: 'L\'Arbalète tranquillisante', desc: 'ARK : chaque fléchette ajoute de la torpeur. À 4, le troll s\'endort 3 s, inoffensif, et prend ×2. Un boss ne dort pas (« C\'EST NUUUUL ») : à 12, il est sonné et prend ×1,5 pendant 3 s.', icon: '🏹', col: '#a29bfe', dmg: 0.95, delay: 0.42, speed: 820, size: 5, count: 1, torpor: 4, sleepT: 3 },
@@ -442,7 +442,7 @@ const WPN_CAL = {
   propulsion: [0.977, 1.065, 0.978],
   bruiteur: [1.28, 1.197, 1.076],
   pictos: [1.439, 1.448, 1.331],
-  barricade: [2.071, 1.587, 1.574], // 20/12/2026 : se plante sous le curseur et cloue les trolls au pied ; réétalonné au banc (visée humaine)
+  barricade: [1.32, 1.05, 0.94], // 20/12/2026 : se plante sous le curseur, cloue les trolls au pied et se plante DANS un troll (piqûres en continu) ; réétalonné au banc (visée humaine)
   plumbob: [0.809, 0.759, 0.658], // 15/12/2026 : crise au 2e coup + contagion (boss : tous les 3 coups), réétalonné
   pistolets: [0.802, 0.68, 0.624], // 20/12/2026 : le 2e pistolet tire devant (« pan-pan ») sauf troll tout près derrière ; réétalonné au banc (visée humaine)
   tranq: [1.355, 1.276, 1.239],
@@ -3609,14 +3609,14 @@ function noiseBoom(b) { // le Bruiteur explose là où les trolls sont venus voi
 }
 function plantPlank(x, y, dmg, skip = null) { // la Barricade : y = le haut du sol
   const wp = WEAPONS.barricade; if (y === null || y === undefined) return;
-  let nailed = 0; // 20/12/2026 : elle s'abat sur les trolls au pied de la barricade (sauf celui qu'elle vient de toucher en vol)
+  let nailed = 0, host = skip && !skip.dead && !skip.intangible ? skip : null; // 20/12/2026 : elle s'abat sur les trolls au pied de la barricade (sauf celui qu'elle vient de toucher en vol)
   for (const e of room.enemies) {
     if (e === skip || e.dead || e.intangible || EDEF[e.type].nest || EDEF[e.type].target) continue;
-    if (Math.abs(cx(e) - x) < 34 + e.w / 2 && e.y < y && e.y + e.h > y - 70) { hurtEnemy(e, dmg * (wp.slam || 1.4), 0, true, true); if (!e.boss && !e.dead) e.frozen = Math.max(e.frozen || 0, 0.4); nailed++; }
+    if (Math.abs(cx(e) - x) < 34 + e.w / 2 && e.y < y && e.y + e.h > y - 70) { hurtEnemy(e, dmg * (wp.slam || 1.4), 0, true, true); if (!e.boss && !e.dead) e.frozen = Math.max(e.frozen || 0, 0.4); nailed++; if (!e.dead && (!host || Math.abs(cx(e) - x) < Math.abs(cx(host) - x))) host = e; }
   }
   if (nailed) { floatText(x, y - 56, nailed > 1 ? 'CLOUÉS !' : 'CLOUÉ !', '#a0784a', 13); shake = Math.max(shake, 3); }
   while (planks.length >= (wp.plankMax || 2)) planks.shift();
-  planks.push({ x, y, w: 14, h: 44, life: wp.plankLife || 8, max: wp.plankLife || 8, dmg: dmg * (wp.spike || 0.8) });
+  planks.push({ x, y, w: 14, h: 44, life: wp.plankLife || 8, max: wp.plankLife || 8, dmg: dmg * (wp.spike || 0.8), host }); // host : plantée DANS ce troll, elle le suit et le pique en continu
   burst(x, y - 10, '#a0784a', 10, 160, 3);
   if (Math.random() < 0.1) chat(pick(['on tient la nuit', 'barricade !', 'jour 7, on est prêts', 'la base est solide (non)']));
 }
@@ -3789,6 +3789,13 @@ function updateWeaponFx(dt) {
   traps = traps.filter(t => t.life > 0);
   for (const p of planks) { // barricades cloutées : bloquent les marcheurs, piquent tout ce qui touche
     p.life -= dt;
+    if (p.host) { // plantée dans un troll : elle le suit et le pique en continu ; à sa mort, elle tombe au sol et sert de barricade
+      const h = p.host;
+      if (h.dead || h.intangible || !room.enemies.includes(h)) { p.host = null; const gy = groundBelow(p.x, p.y - 20); if (gy === null) p.life = 0; else { p.y = gy; burst(p.x, gy - 10, '#a0784a', 6, 120, 2); } continue; }
+      p.x = cx(h); p.y = h.y + h.h;
+      if ((h.plankCd || 0) <= time) { h.plankCd = time + 0.4; hurtEnemy(h, p.dmg, 0, true, Math.random() < 0.6); burst(p.x, cy(h), '#a0784a', 4, 100, 2); }
+      continue;
+    }
     for (const e of room.enemies) {
       if (e.dead || e.intangible || EDEF[e.type].nest || EDEF[e.type].target) continue;
       if (!(e.x < p.x + p.w / 2 && e.x + e.w > p.x - p.w / 2 && e.y < p.y && e.y + e.h > p.y - p.h)) continue;
@@ -5167,7 +5174,7 @@ function update(dt) {
     if (b.wait > 0) { b.wait -= dt; continue; } // tir annoncé (chute depuis le plafond)
     b.life -= dt; b.rot += dt * 10; b.vy += (b.g || 0) * dt;
     const bs = D().bspd * depth(b.src && b.src.boss ? 'bossBspd' : 'bspd') * foeK() * (bubbles.some(z => dist(b.x, b.y, z.x, z.y) < z.r) ? 0.3 : 1); b.x += b.vx * dt * bs; b.y += b.vy * dt * bs;
-    if (planks.length) { const pk = planks.find(p => Math.abs(b.x - p.x) < p.w / 2 + (b.r || 4) && b.y > p.y - p.h - (b.r || 4) && b.y < p.y); if (pk) { b.life = 0; pk.life -= 0.3; burst(b.x, b.y, '#a0784a', 4, 90, 2); continue; } } // la Barricade arrête les tirs
+    if (planks.length) { const pk = planks.find(p => !p.host && Math.abs(b.x - p.x) < p.w / 2 + (b.r || 4) && b.y > p.y - p.h - (b.r || 4) && b.y < p.y); if (pk) { b.life = 0; pk.life -= 0.3; burst(b.x, b.y, '#a0784a', 4, 90, 2); continue; } } // la Barricade arrête les tirs
     if (b.roof && tileAt(Math.floor(b.x / TILE), Math.floor(b.y / TILE)) === 2) { b.life = 0; burst(b.x, b.y, '#fff59d', 4, 90, 2); continue; } // on s'abrite sous les plateformes
     if (b.kind === 'wave') { if (b.x < TILE || b.x > RW - TILE) b.life = 0; }
     else if (b.kind === 'cheese') {
@@ -7041,6 +7048,7 @@ function drawPuddles() {
 function drawWeaponFx() {
   for (const p of planks) { // barricades cloutées
     ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2); const x0 = p.x - p.w / 2, y0 = p.y - p.h;
+    if (p.host) { const hy = p.host.y + p.host.h * 0.35; ctx.translate(p.x, hy); ctx.rotate(0.45 + Math.sin(time * 9) * 0.05); ctx.scale(0.75, 0.75); ctx.translate(-p.x, -(y0 + p.h * 0.75)); } // plantée dans le troll, en biais
     ctx.fillStyle = '#a0784a'; ctx.fillRect(x0, y0, p.w, p.h); ctx.fillStyle = '#7a5a34'; ctx.fillRect(x0, y0 + 10, p.w, 3); ctx.fillRect(x0, y0 + 28, p.w, 3);
     ctx.fillStyle = '#c8a165'; ctx.save(); ctx.translate(p.x, p.y - p.h / 2); ctx.rotate(0.5); ctx.fillRect(-3, -p.h / 2 - 2, 6, p.h + 4); ctx.restore(); // planche en travers
     ctx.fillStyle = '#dfe6e9'; for (let k = 0; k < 4; k++) { const ny = y0 + 6 + k * 11; ctx.fillRect(x0 - 5, ny, 5, 1.5); ctx.fillRect(x0 + p.w, ny + 4, 5, 1.5); }
