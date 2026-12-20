@@ -3833,8 +3833,14 @@ function palImpact(b, e, wasAlive) { // Pal-sphère : éclaboussure, et capture 
   // la capture se juge APRÈS le coup : un troll que la sphère achève est capturé aussi (avant le 16/12/2026, le coup fatal ne capturait jamais)
   if (!wasAlive || e.boss || e.elite || EDEF[e.type].nest || (!e.dead && e.hp > e.maxHp * (WEAPONS.palsphere.captureAt || 0.3)) || allies.filter(a => a.pal).length >= (WEAPONS.palsphere.palMax || 1)) return;
   if (!e.dead) hurtEnemy(e, e.hp + 1, 0, true, true);
-  allies.push({ name: 'Pal ' + (EDEF[e.type].name || e.type), col: '#74b9ff', x: cx(e), y: cy(e), cd: 1, pal: true });
+  const look = Object.assign({}, e, { hp: e.maxHp, flash: 0, say: null, sayLife: 0, intangible: false, ctlVulnT: 0, buffT: 0, hidden: false, raged: false }); // son apparence, pour le dessiner en mini (20/12/2026 : il avait une tête de potichat)
+  allies.push({ name: 'Pal ' + (EDEF[e.type].name || e.type), col: '#74b9ff', x: cx(e), y: cy(e), cd: 1, pal: true, look });
   floatText(cx(e), e.y - 20, 'CAPTURÉ !', '#74b9ff', 15); chat(pick(['il bosse pour nous maintenant', 'le DRH va pas aimer', 'contrat signé', 'capture réussie']));
+}
+function dropPals(k) { // le Pal repart quand on lâche la Pal-sphère (20/12/2026 : avant, il restait toute la partie)
+  if (k === 'palsphere' || k === 'miniNaroue') return; // la Mini-Naroue peut aussi lancer des Pal-sphères
+  for (const a of allies) if (a.pal) { floatText(a.x, a.y - 14, 'retour à la Palbox', '#74b9ff', 11); burst(a.x, a.y, '#74b9ff', 10, 140, 3); }
+  allies = allies.filter(a => !a.pal);
 }
 function wpHit(e, dmg, wp, x, y, wasAlive = true) { // maîtrises « à l'impact » (déc. 2026)
   if (!wp) return;
@@ -5438,7 +5444,7 @@ function takePedestal(pd) {
   if (/^boost\d$/.test(k)) { pd.taken = true; const b = BOOSTS[+k[5]], t = b.fx(); showBanner(b.label, t, b.col, 2.5, false, true); return; }
   if (k === 'calin') { pd.taken = true; P.shield += 2; showBanner('🤗 Câlin à emporter', 'Il encaisse le prochain coup à ta place', '#ff9ff3', 2.5, false, true); chat('!calin', pick(USERS)); return; }
   // arme : on échange avec l'arme actuelle, qui reste sur le piédestal
-  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; if (k === old) P.wpXp = Math.max(P.wpXp, oldXp); /* ta propre arme améliorée garde son XP */ applyMastery(); stats.items++;
+  const old = P.weapon, oldRar = P.rarity, oldPerks = P.wpPerks || [], oldXp = P.wpXp || 0; P.weapon = k; dropPals(k); P.rarity = pd.rar || 0; P.wpPerks = (pd.perks || []).slice(); P.wpXp = pd.xp || 0; if (k === old) P.wpXp = Math.max(P.wpXp, oldXp); /* ta propre arme améliorée garde son XP */ applyMastery(); stats.items++;
   if (RS) RS.wp.push([k, P.rarity, floorIdx + 1]);
   // bandeau court : nom, rareté, icônes des passifs. Le détail (description, passifs, comparaison) est à la pause.
   const wp = WEAPONS[k], R = RAR(P.rarity), icons = perkIcons(P.wpPerks);
@@ -7114,6 +7120,12 @@ function drawFamiliars() {
     } else if (a.naru) { // Naru, en mini : cheveux bruns, bandeau bleu
       ctx.fillStyle = '#3b2a20'; ctx.beginPath(); ctx.arc(a.x, a.y - 1, 8.5, Math.PI, 0); ctx.fill();
       ctx.fillStyle = '#f3c9a8'; ctx.beginPath(); ctx.arc(a.x, a.y + 1, 6.5, 0, 7); ctx.fill(); ctx.fillStyle = '#25408f'; ctx.fillRect(a.x - 7.5, a.y - 4, 15, 3);
+    } else if (a.pal && a.look) { // le troll capturé, en mini, avec sa sphère au-dessus
+      const L = a.look, k = Math.min(0.6, 26 / Math.max(L.w, L.h));
+      ctx.save(); ctx.translate(a.x, a.y); ctx.scale(k, k); ctx.translate(-cx(L), -cy(L)); drawEnemy(L); ctx.restore();
+      ctx.strokeStyle = 'rgba(116,185,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 16, 0, 7); ctx.stroke();
+      const sy = a.y - 20; ctx.fillStyle = '#ff4757'; ctx.beginPath(); ctx.arc(a.x, sy, 4, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#f5f6fa'; ctx.beginPath(); ctx.arc(a.x, sy, 4, 0, Math.PI); ctx.fill();
+      ctx.strokeStyle = '#2d3436'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(a.x, sy, 4, 0, 7); ctx.moveTo(a.x - 4, sy); ctx.lineTo(a.x + 4, sy); ctx.stroke();
     } else drawCatHead(a.x, a.y, talk ? 9 : 7, a.col);
     if (talk) drawBubble(a.x, Math.min(a.y - 12, P.y - 10), a.say, '#ffe0d1', { name: a.name, col: a.col });
   }
@@ -9617,7 +9629,7 @@ function updateGacha(g, dt) {
 function gachaGive(g) {
   if (g.st === 'done' || !P.unarmed) return;
   g.st = 'done'; P.unarmed = false;
-  P.weapon = g.k; P.rarity = 0; P.wpPerks = []; P.wpXp = 0; applyMastery();
+  P.weapon = g.k; dropPals(g.k); P.rarity = 0; P.wpPerks = []; P.wpXp = 0; applyMastery();
   if (RS) RS.wp.push([g.k, 0, floorIdx + 1]);
   const wp = WEAPONS[g.k];
   showBanner(`${wp.icon} ${wp.name}`, `Potichapon : commune, niveau 1 — ${detailsHint()}`, '#dfe6e9', 2.8, false, true);
