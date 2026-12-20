@@ -245,7 +245,7 @@ const WEAPONS = {
   calin:     { name: 'Câlin collectif électrique', desc: 'Validé par les Câlineurs : 10 000 volts d\'affection. Un troll touché, et tous ses voisins y passent.', icon: '⚡', col: '#7fd8ff', dmg: 0.88, delay: 0.4, speed: 400, size: 8, count: 1, chain: true },
   figurines: { name: 'La Collection de VinsGecko', desc: 'VinsGecko te prête sa précieuse collection de figurines (Monster Hunter, Bionicle, geckos…). Lance-les : elles tirent pour toi. Une rayure et il te bannit à vie.', icon: '🦎', col: '#00b894', dmg: 0.99, delay: 0.85, speed: 420, size: 8, count: 1, gravity: 1100, deploy: true },
   telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il se colle au troll, bipe une dernière fois… et la batterie explose.', icon: '📱', col: '#ff4757', dmg: 2.4, delay: 0.75, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, fuse: 1.5, blast: 95 },
-  cri:        { name: 'Le Cri de Naru', desc: 'Tiré du clip « Imitation cri ». Peu de dégâts, mais les trolls reculent et leurs tirs s\'envolent avec leur dignité.', icon: '📣', col: '#ff9ff3', dmg: 1.55, delay: 0.6, speed: 0, size: 0, count: 1, cone: true, range: 220 },
+  cri:        { name: 'Le Cri de Naru', desc: 'Tiré du clip « Imitation cri ». Peu de dégâts, mais les trolls reculent, et toutes les 2 s, le cri à pleine voix efface leurs tirs : ils s\'envolent avec leur dignité.', icon: '📣', col: '#ff9ff3', dmg: 1.55, delay: 0.6, speed: 0, size: 0, count: 1, cone: true, range: 220, eraseCd: 2 },
   ringlight:  { name: 'La Ring Light', desc: 'Éclairage studio 5 000 lumens. Maintiens la flèche : ça brûle de plus en plus, mais Naru avance moins vite, ébloui par son propre talent.', icon: '💡', col: '#fff3b0', dmg: 0.15, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 620 },
   croquettes: { name: 'Les Croquettes en orbite', desc: 'Officielles de la Croquette League. Elles tournent autour de toi et mordent au contact ; les flèches en lancent une, une autre la remplace.', icon: '🥣', col: '#c0843d', dmg: 1.21, delay: 0.3, speed: 540, size: 6, count: 1, orbit: 4, orbitDmg: 0.5 },
   ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.3, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
@@ -408,7 +408,7 @@ const WPN_CAL = {
   calin: [1.364, 1.359, 1.285],
   figurines: [0.833, 0.872, 0.672],
   telephone: [1.12, 0.899, 0.876],
-  cri: [1.089, 0.931, 0.905],
+  cri: [0.762, 0.652, 0.634], // 20/12/2026 : ×0,7 — arme de contrôle (recul + tirs effacés), volontairement sous la médiane : elle était trop efficace
   ringlight: [1.29, 1.175, 1.165],
   croquettes: [0.855, 0.782, 0.701],
   ballon: [0.903, 0.896, 0.841],
@@ -453,7 +453,7 @@ const PERK_VAL = { gonfle: 0.38, survolte: 0.39, critique: 0.375, perforant: 0.3
 // 20/12/2026 : à puissance égale au banc, on préférait quand même les armes rapides (un tir raté ou perdu sur un troll déjà
 // presque mort coûte plus cher quand on attend le suivant). Prime aux armes lentes : rien jusqu'à 0,4 s entre deux tirs,
 // puis jusqu'à +12 % de dégâts à 0,9 s et au-delà. Hors armes dont la cadence ne compte pas (rayons, orbite, charge, figurines).
-const SLOW_NO = new Set(['ringlight', 'multioutil', 'croquettes', 'patience', 'figurines', 'bazookat', 'lanceCroq', 'gta6', 'telephone']); // guidés ou à explosion de zone : ils ne ratent pas et ne gâchent pas (20/12/2026)
+const SLOW_NO = new Set(['cri', 'ringlight', 'multioutil', 'croquettes', 'patience', 'figurines', 'bazookat', 'lanceCroq', 'gta6', 'telephone']); // guidés ou à explosion de zone : ils ne ratent pas et ne gâchent pas (20/12/2026)
 const slowK = k => SLOW_NO.has(k) ? 1 : 1 + 0.12 * clamp((WEAPONS[k].delay - 0.4) / 0.5, 0, 1);
 function wpPower(k = P.weapon, xp = P.wpXp, perks = P.wpPerks) {
   const lv = wpLevel(xp), c = (WPN_CAL[k] || [1, 1, 1])[mStage(lv)] * slowK(k);
@@ -3752,7 +3752,7 @@ function updateWeaponFx(dt) {
       w.hits.add(e); hurtEnemy(e, w.dmg, 0, true); wpHit(e, w.dmg, WEAPONS.cri, cx(e), cy(e));
       pushEnemy(e, Math.cos(w.a) * 70, Math.sin(w.a) * 50); if (!e.boss) e.vx = Math.cos(w.a) * 380;
     }
-    ebullets = ebullets.filter(b => !(b.wait > 0) && inCone(b.x, b.y) ? (burst(b.x, b.y, '#ff9ff3', 3, 80, 2), false) : true);
+    if (w.erase) ebullets = ebullets.filter(b => !(b.wait > 0) && inCone(b.x, b.y) ? (burst(b.x, b.y, '#ff9ff3', 3, 80, 2), false) : true);
     if (w.r >= w.max) w.dead = true;
   }
   waves = waves.filter(w => !w.dead);
@@ -3927,8 +3927,9 @@ function fireShots(x, y, dx, dy) {
   if (wp.late) { const n2 = bullets.filter(b => b.late === 'wait').length; if (n2 === 6 && Math.random() < 0.5) chat(pick(['il stocke là', 'le retard s\'accumule', 'ça va partir d\'un coup KEKW'])); }
   if (wp.beam) { fireBeam(dx, dy, base); return; }
   if (wp.cone) {
-    waves.push({ x: cx(P) + dx * 10, y: cy(P) - 4, a: Math.atan2(dy, dx), r: 14, max: wp.range, dmg: base, hits: new Set() });
-    floatText(cx(P) + dx * 30, P.y - 10 + dy * 30, pick(['AAAAAH', 'WAAAH', 'AAAAAAAAH']), '#ff9ff3', 15); shake = 3;
+    const erase = time >= (P.criEraseAt || 0); if (erase) P.criEraseAt = time + (wp.eraseCd || 2); // 20/12/2026 : effacer les tirs, une fois toutes les 2 s (avant : à chaque cri, spammable)
+    waves.push({ x: cx(P) + dx * 10, y: cy(P) - 4, a: Math.atan2(dy, dx), r: 14, max: wp.range, dmg: base, hits: new Set(), erase });
+    floatText(cx(P) + dx * 30, P.y - 10 + dy * 30, erase ? pick(['AAAAAH', 'WAAAH', 'AAAAAAAAH']) : pick(['aah…', 'hm…', '*tousse*']), erase ? '#ff9ff3' : '#d9a7cf', erase ? 15 : 12); shake = erase ? 3 : 1;
     return;
   }
   if (wp.orbit) { // lance une croquette de l'orbite (si une est disponible)
@@ -7098,7 +7099,7 @@ function drawWeaponFx() {
     ctx.restore();
   }
   for (const w of waves) { // Cri de Naru
-    ctx.globalAlpha = 1 - w.r / w.max; ctx.strokeStyle = '#ff9ff3'; ctx.lineWidth = 5;
+    ctx.globalAlpha = (1 - w.r / w.max) * (w.erase ? 1 : 0.55); ctx.strokeStyle = w.erase ? '#ff9ff3' : '#d9a7cf'; ctx.lineWidth = w.erase ? 5 : 3; // pâle : la voix n'efface pas les tirs
     for (let k = 0; k < 3; k++) { const r = w.r - k * 18; if (r > 8) { ctx.beginPath(); ctx.arc(w.x, w.y, r, w.a - 0.62, w.a + 0.62); ctx.stroke(); } }
     ctx.globalAlpha = 1;
   }

@@ -177,7 +177,7 @@ const CAL = { log: [], done: false, out: null };
 const tick = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); // pas de setTimeout : bridé quand l'onglet est caché
 // HORS_CAL : armes volontairement au-dessus de la médiane, que calibrate()/refineCal() ne touchent pas.
 // katana (16/12/2026) : prime de risque du corps à corps, réglée à la main (voir WEAPONS.katana dans game.js).
-const HORS_CAL = []; // 20/12/2026 : le katana (onde tranchante, fin de dash protégée) n'est plus un pari de corps à corps : étalonné comme les autres
+const HORS_CAL = ['cri']; // cri (20/12/2026) : arme de contrôle volontairement à ×0,7 de la médiane. Le katana (onde tranchante, fin de dash protégée) n'est plus un pari de corps à corps : étalonné comme les autres
 const CAL_WEAPONS = () => Object.keys(WEAPONS).filter(k => !HORS_CAL.includes(k));
 async function calibrate({ weapons = CAL_WEAPONS(), iters = 3, perkWeapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'] } = {}) {
   CAL.done = false; CAL.log = [];
