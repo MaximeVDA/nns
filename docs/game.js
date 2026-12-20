@@ -1545,7 +1545,7 @@ function enterRoom(from) {
     else floatText(cx(P), P.y - 40, '⏸ retard figé (horloge vendue)', '#ffd93d', 13);
   }
   if (room.type === 'naroue') { // le temps s'arrête aussi devant la roue
-    if (firstVisit) showBanner('⏸ LA NAROUE TOURNE, LE TEMPS NON', 'Tout le chat retient son souffle devant la roue : ton retard est figé. Sauf si elle tombe sur « +30 min ». Elle adore tomber sur « +30 min ».', '#ff8ad8', 5);
+    if (firstVisit) showBanner('⏸ LA NAROUE TOURNE, LE TEMPS NON', 'Tout le chat retient son souffle devant la roue : ton retard est figé. Et quoi qu\'elle tire, elle n\'y touchera pas.', '#ff8ad8', 5);
     else floatText(cx(P), P.y - 40, '⏸ retard figé (le chat regarde la roue)', '#ff8ad8', 13);
   }
   if (room.lou && firstVisit) louEnter();
@@ -2718,7 +2718,7 @@ const RING_BONUS = [ // tier 2 = gros effet, tier 1 = moyen ; un bonus est toujo
   { tier: 1, desc: 'La cagnotte des mariés : +30 Narouuuz', fx: () => { P.coins += 30; } },
   { tier: 1, desc: 'Le cadeau de Bibite : +2 Bibiffles, et tu peux en porter 5', fx: () => { P.bibiteMax = 5; P.bibites = Math.min(5, P.bibites + 2); bibiteIntro(); } },
   { tier: 1, desc: '+2 clés (pour les coffres de la liste de mariage)', fx: () => { P.keys += 2; } },
-  { tier: 1, desc: 'Lou gère l\'agenda : le retard monte 40 % moins vite jusqu\'à la fin de l\'étage', fx: () => { P.agendaFloor = floorIdx; } },
+  { tier: 1, desc: 'Lou gère l\'agenda : +15 % de vitesse jusqu\'à la fin de l\'étage', fx: () => { P.fastFloor = floorIdx; } }, // 20/12/2026 : ex −40 % de retard (le hasard ne touche plus au retard)
 ];
 const RING_MALUS = [
   { tier: 2, desc: '−1 cœur max', ok: () => P.maxHp > 4, fx: () => { P.maxHp -= 2; P.hp = Math.min(P.hp, P.maxHp); } },
@@ -2726,7 +2726,7 @@ const RING_MALUS = [
   // jamais moins d'un saut : sans double saut, ce malus n'est pas tiré
   { tier: 2, desc: '−1 saut (la robe de mariée est trop longue)', ok: () => P.maxJumps >= 2 && P.char !== 'julien', fx: () => { P.maxJumps--; } },
   { tier: 2, desc: 'Les invités débarquent : 2 trolls de plus dans chaque salle de combat, jusqu\'à la fin de l\'étage suivant', fx: () => { P.guestsUntil = floorIdx + 1; } },
-  { tier: 1, desc: 'Belle-maman passe dire bonjour : +45 min de retard', fx: () => { retard += 45; } },
+  { tier: 1, desc: 'Belle-maman passe dire bonjour et te tient la jambe : −15 % de vitesse jusqu\'à la fin de l\'étage', fx: () => { P.slowFloor = floorIdx; } }, // 20/12/2026 : ex +45 min de retard
   { tier: 1, desc: 'Zato facture le traiteur : la moitié de tes Narouuuz', ok: () => P.char !== 'zato', fx: () => { P.coins = Math.floor(P.coins / 2); } },
   { tier: 1, desc: '−1 dash (la traîne de la robe)', ok: () => P.maxDashes >= 2, fx: () => { P.maxDashes--; P.dashes = Math.min(P.dashes, P.maxDashes); } },
   { tier: 1, desc: 'Lune de miel : la prochaine salle de combat se joue dans le noir', fx: () => { P.blackoutNext = true; } },
@@ -3497,7 +3497,7 @@ function updatePlayer(dt) {
     if (P.dashT <= 0 && WEAPONS[P.weapon].dashInv) P.inv = Math.max(P.inv || 0, WEAPONS[P.weapon].dashInv); // katana : on ne se prend plus un coup en sortie de dash
     if (Math.random() < 0.8) particles.push({ x: cx(P), y: cy(P) + rand(-10, 10), vx: -dd.x * 60, vy: -dd.y * 60, life: 0.25, max: 0.25, col: P.skin === 'narudjette' ? '#ff8ad8' : '#ff9f1c', size: 6 });
   } else {
-    const target = mx * P.speed * (P.boostT > 0 ? 1.45 : 1) * (P.beamT > 0 && P.weapon === 'ringlight' ? 0.55 : 1) * (P.charge > 0 ? 0.75 : 1) * (P.slowT > 0 ? 0.5 : 1);
+    const target = mx * P.speed * (P.slowFloor === floorIdx ? 0.85 : 1) * (P.fastFloor === floorIdx ? 1.15 : 1) * (P.boostT > 0 ? 1.45 : 1) * (P.beamT > 0 && P.weapon === 'ringlight' ? 0.55 : 1) * (P.charge > 0 ? 0.75 : 1) * (P.slowT > 0 ? 0.5 : 1);
     const acc = P.onGround ? (room.ice ? 480 : 2600) : 1600; // l'hiver de Stardoux : ça glisse
     P.wallKick = Math.max(0, (P.wallKick || 0) - dt);
     if (P.wallKick <= 0) { if (P.vx < target) P.vx = Math.min(target, P.vx + acc * dt); else if (P.vx > target) P.vx = Math.max(target, P.vx - acc * dt); } // juste après un saut mural, on garde l'élan
@@ -5154,7 +5154,7 @@ const bossFight = () => room.type === 'boss' && room.enemies.some(e => e.boss &&
 function retardRate() {
   if (room.type === 'temps' && !room.timeDone) return 0; // Stand de tir : le retard est figé
   if (room.type === 'shop' || room.type === 'prems' || room.type === 'naroue') return 0; // chez Zato, Lou Prems et à la Naroue : on prend le temps de choisir
-  return P.retardMul * (P.agendaFloor === floorIdx ? 0.6 : 1) * (bossFight() ? 1 : CAPTIVE);
+  return P.retardMul * (bossFight() ? 1 : CAPTIVE);
 }
 function update(dt) {
   time += dt;
@@ -5698,7 +5698,7 @@ const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
   { label: 'Spoilers !', col: '#6c5ce7', good: false, fx: () => { room.open = false; for (let k = 0; k < 3; k++) spawnEnemy(room, 'spoileur'); chat('PAS DE SPOIL', 'Zato'); return 'Malus : 3 Spoileurs débarquent.'; } },
   { label: 'Mode tryhard', col: '#ffeaa7', good: true, fx: () => { P.tryhardFloor = floorIdx; chat('il tryhard là', 'Julien'); return 'Cadence de tir ×1,5 jusqu\'à la fin de l\'étage. Naru a mis ses lunettes de compétition.'; } },
   { label: 'Taxe Zato', col: '#b8860b', good: false, fx: () => {
-      if (P.char === 'zato') { retard += 20; chat('il négocie sa propre taxe KEKW', 'Julien'); return 'Malus : Zato refuse de se taxer lui-même et négocie avec la roue pendant 20 min. Retard +20 min.'; } // ses Narouuuz, ce sont ses dégâts
+      if (P.char === 'zato') { P.slowFloor = floorIdx; chat('il négocie sa propre taxe KEKW', 'Julien'); return 'Malus : Zato refuse de se taxer lui-même et négocie avec la roue jusqu\'à épuisement : −15 % de vitesse jusqu\'à la fin de l\'étage.'; } // ses Narouuuz, ce sont ses dégâts ; 20/12/2026 : plus de retard tiré au sort
       const t = Math.ceil(P.coins / 2); P.coins -= t; chat('je prends ma commission', 'Zato'); return t ? `Malus : Zato prélève ${t} Narouuuz (la moitié).` : 'Malus : Zato voulait la moitié de tes Narouuuz… tu n\'en as pas. Il note ça dans son carnet.'; } },
   { label: 'Clé', col: '#f9ca24', good: true, fx: () => { P.keys++; chat('une clé !! trouve le coffre', 'VinsGecko'); return 'Une clé de coffre ! Elle ouvre un coffre de ton choix.'; } },
   { label: 'Connexion pourrie', col: '#4b4b5e', good: false, fx: () => { P.blackoutNext = true; chat('ça freeze là', 'Tonewa2020'); return 'Malus : PC en carton, connexion pourrie. La prochaine salle de combat se joue dans le noir : on ne voit qu\'autour de Naru.'; } },
@@ -5707,7 +5707,7 @@ const WHEEL = [ // bonus et malus alternent ; que des effets qu'on sent vraiment
       if (P.rarity > 0) { P.rarity--; const lost = (P.wpPerks || []).pop(); chat('elle est rayée KEKW', 'VinsGecko'); return `Malus : ${wp.name} redescend ${RAR(P.rarity).name}` + (lost ? ` et perd ${WEAPON_PERKS[lost].icon} ${WEAPON_PERKS[lost].name}.` : '.'); }
       const o = P.dmg; P.dmg = Math.max(1.5, P.dmg - 0.5); return `Malus : patch d'équilibrage douteux. Dégâts : ${o.toFixed(1)} → ${P.dmg.toFixed(1)}`; } },
   { label: 'JACKPOT', col: '#fdcb6e', good: true, fx: () => { P.dmg += 0.5; P.maxHp += 2; P.hp = P.maxHp; P.rate /= 1.09; P.skin = 'narudjette'; P.invulnTime += 0.5; chat('Dites-moi que vous avez des screenshots', 'VinsGecko'); return 'Narudjette ! +½ dégâts, +1 cœur, cadence +9 %, invincibilité prolongée.'; } },
-  { label: '+30 min', col: '#d63031', good: false, fx: () => { retard += 30; chat('il arrive quand ?'); return 'Malus : quart d\'heure béarnais ×2. Retard +30 min.'; } },
+  { label: 'Pieds de plomb', col: '#d63031', good: false, fx: () => { P.slowFloor = floorIdx; chat('il arrive quand ?'); return 'Malus : quart d\'heure béarnais ×2. Naru traîne des pieds : −15 % de vitesse jusqu\'à la fin de l\'étage.'; } }, // 20/12/2026 : ex « +30 min » ; le hasard ne touche plus au retard (classement), on relançait les parties pour l'éviter
 ];
 
 function updateWheel(dt, interact) {
