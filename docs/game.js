@@ -1551,7 +1551,7 @@ function enterRoom(from) {
   if (room.lou && firstVisit) louEnter();
   if (room.type === 'temps' && room.timeT === undefined && room.fun && room.fun !== 'cibles') funEnter();
   else if (room.type === 'temps' && room.timeT === undefined) {
-    room.timeMax = Math.round(tirTime(room.enemies.length) * (room.var === 'boucle' ? 1.3 : room.var === 'piratage' ? 1.3 : 1)); room.timeT = room.timeMax; room.graceT = 2.5; room.nextNum = 1; // chrono calculé à l'entrée : selon l'arme tenue
+    room.timeMax = Math.round(tirTime(room.enemies.length) * (room.var === 'boucle' ? 1.3 : room.var === 'piratage' ? 1.3 : 1)); room.timeT = room.timeMax; room.graceT = 2.5; room.nextNum = 1; room.targetsN = room.enemies.length; // chrono calculé à l'entrée : selon l'arme tenue
     const I = FUN_INFO[funKey(room)], t1 = I.txt, s1 = `${I.sub ? I.sub + '  ·  ' : ''}${room.enemies.length} cibles en ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`; // court : le bandeau disparaît avec le délai de grâce, pour voir le chrono (11/12/2026)
     showBanner(t1, s1, '#f5f6fa', room.graceT, false, true);
     chat(pick(['LE STAND DE TIR', 'aim test', 'montre-nous ton aim', 'go go go', 'il va tout rater KEKW']));
@@ -1800,25 +1800,13 @@ function updateTimeRoom(dt) {
   if (room.graceT > 0) { room.graceT -= dt; return; }
   room.timeT -= dt;
   if (room.timeT <= 10 && Math.floor(room.timeT + dt) !== Math.floor(room.timeT) && room.timeT > 0) { shake = Math.max(shake, 2); if (room.timeT <= 5) chat(pick(['VITE', 'ALLEZ', 'plus que ' + Math.ceil(room.timeT) + ' s !!'])); }
-  if (!room.enemies.length) { // réussite : petit bonus (la salle ne coûte pas de temps)
+  if (!room.enemies.length || room.timeT <= 0) { // 21/12/2026 : médailles comme les autres salles de jeu (or : toutes les cibles ; argent : 80 % ; bronze : 50 %)
     room.timeDone = true; room.locked = false;
-    const left = Math.max(0, room.timeT), fast = left >= room.timeMax * 0.3, x = cx(P), y = cy(P) - 40, n = 8 + 4 * floorIdx + (fast ? 6 : 0);
-    for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-20, 20), y, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
-    room.pickups.push({ kind: 'key', x, y, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
-    room.pickups.push({ kind: 'bibite', x: x - 30, y: y, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
-    if (fast) room.pickups.push({ kind: 'heart', x: x + 30, y, vx: 80, vy: -380, w: 14, h: 12, t: 0 });
-    const b = pick(BOOSTS), sub = b.fx();
-    const t1 = fast ? 'STAND DE TIR : CARTON PLEIN !' : 'STAND DE TIR : RÉUSSI !', s1 = `${b.label} (${sub})  ·  ${n} Narouuuz, une clé, une Bibiffle${fast ? `, un cœur (${Math.round(left)} s d'avance)` : ''}`;
-    showBanner(t1, s1, '#ffd93d', readTime(t1, s1)); shake = 8; rumble(300, 0.6); burst(x, y, '#f5f6fa', 40, 340, 5);
-    chat(pick(['AIMBOT', 'il a un aimbot ou quoi', 'headshot', 'tir de précision']), 'VinsGecko'); chat(pick(['montre ton écran', 'clean', 'c\'est de toute beauté']), 'ChesterZedog');
-  } else if (room.timeT <= 0) { // échec : le stream reprend, et le retard avec
-    room.timeDone = true; room.locked = false;
-    const k = room.enemies.length; // 21/12/2026 : plus de retard en cas d'échec (aucune salle de jeu ne touche au retard)
-    for (let i = 0; i < 3 + 2 * Math.min(floorIdx, 2); i++) room.pickups.push({ kind: 'coin', x: cx(P) + rand(-20, 20), y: cy(P) - 40, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
-    for (const o of room.enemies) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 10, 160, 3); floatText(cx(o), o.y - 10, pick(['KEKW', 'raté', 'à côté']), '#dfe6e9', 11); }
-    const t1 = 'TEMPS ÉCOULÉ…', s1 = `${k} cible${k > 1 ? 's' : ''} encore debout. Pas de médaille : juste quelques Narouuuz de consolation.`;
-    showBanner(t1, s1, '#b2bec3', readTime(t1, s1));
-    chat(pick(['NOOOON', 'si près…', 'aim de stormtrooper', '!honteux']), pick(USERS));
+    const N = room.targetsN || 1, k = room.enemies.filter(o => !o.dead).length, f = (N - k) / N, left = Math.max(0, room.timeT), fast = !k && left >= room.timeMax * 0.3;
+    for (const o of room.enemies) if (!o.dead) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 10, 160, 3); floatText(cx(o), o.y - 10, pick(['KEKW', 'raté', 'à côté']), '#dfe6e9', 11); }
+    const tier = !k ? 3 : f >= 0.8 ? 2 : f >= 0.5 ? 1 : 0;
+    funReward(tier, { line: `${N - k}/${N} cibles (🥉 50 % · 🥈 80 % · 🥇 toutes)`, title: fast ? 'CARTON PLEIN' : '', heart: fast, coins: fast ? 6 : 0 });
+    if (!k) chat(pick(['AIMBOT', 'il a un aimbot ou quoi', 'headshot', 'tir de précision']), 'VinsGecko');
   }
 }
 function drawTimeHUD() {
@@ -1990,16 +1978,22 @@ function funEnd() {
   if (room.fun === 'pinata' && room.var !== 'capture') { const p = room.pinata, f = p ? 1 - Math.max(0, p.hp) / p.maxHp : 0; tier = room.pinataDown ? 3 : f >= 0.6 ? 2 : f >= 0.25 ? 1 : 0; }
   else if (room.fun === 'defense' && room.var !== 'lasthit') tier = PC_TIERS.filter(t => room.pc.hp >= t).length;
   else tier = room.tiers.filter(t => room.score >= t).length;
+  funReward(tier);
+}
+function funReward(tier, extra = {}) { // médailles des salles de jeu (Stand de tir compris) : bronze, argent, or
   const x = cx(P), y = cy(P) - 40, I = FUN_INFO[funKey(room)], names = ['', 'BRONZE', 'ARGENT', 'OR'], cols = ['#b2bec3', '#e0a060', '#dfe6e9', '#ffd93d'];
-  const n = [3, 6, 8, 10][tier] + 2 * Math.min(floorIdx, 2), got = [`${n} Narouuuz`];
+  const n = [3, 6, 8, 10][tier] + 2 * Math.min(floorIdx, 2) + (extra.coins || 0), got = [`${n} Narouuuz`];
   for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-20, 20), y, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
   if (tier >= 2) {
     room.pickups.push({ kind: 'key', x, y, vx: rand(-60, 60), vy: -420, w: 18, h: 12, t: 0 });
     room.pickups.push({ kind: 'bibite', x: x - 30, y, vx: rand(-90, 90), vy: -440, w: 14, h: 16, t: 0 });
     const b = pick(BOOSTS), sub = b.fx(); got.unshift(`${b.label} (${sub})`); got.push('une clé', 'une Bibiffle');
   }
+  if (tier === 2 && Math.random() < 1 / 4) { const cg = makeCage(clamp(x + 60, 2 * TILE, RW - 3 * TILE), (ROWS - 1) * TILE - 30); if (cg) { room.cages.push(cg); got.push('un potichat en cage'); } } // 21/12/2026 : comme le raid, parfois un potichat
   if (tier >= 3) { room.pickups.push({ kind: 'heart', x: x + 30, y, vx: 80, vy: -380, w: 14, h: 12, t: 0 }); const pr = riskPrize(x); got.push(pr.txt, 'un cœur'); }
-  const t1 = tier ? `${I.txt} : ${names[tier]} !` : room.pcDown ? `${I.txt} : PC CRAMÉ` : `${I.txt} : TEMPS ÉCOULÉ`, s1 = (room.fun === 'pinata' && room.var !== 'capture' ? '' : room.fun === 'defense' && room.var !== 'lasthit' ? `PC : ${room.pc.hp} PV sur 10 (🥉 ${PC_TIERS[0]} · 🥈 ${PC_TIERS[1]} · 🥇 ${PC_TIERS[2]})  ·  ` : `Score ${Math.round(room.score)} (🥉 ${room.tiers[0]} · 🥈 ${room.tiers[1]} · 🥇 ${room.tiers[2]})  ·  `) + got.join(', ');
+  if (extra.heart) { room.pickups.push({ kind: 'heart', x: x - 40, y, vx: -80, vy: -380, w: 14, h: 12, t: 0 }); got.push('un cœur de plus'); }
+  const xp = [0, 6, 12, 18][tier]; if (xp) { gainXp(xp); got.push(`+${Math.round(xp * (P.xpK || 1) * XP_FLOOR[Math.min(floorIdx, 2)])} XP d'arme`); } // 21/12/2026 : remplace l'XP des trolls du raid (~15-20 par étage)
+  const t1 = tier ? `${I.txt} : ${names[tier]}${extra.title ? ' — ' + extra.title : ''} !` : room.pcDown ? `${I.txt} : PC CRAMÉ` : `${I.txt} : TEMPS ÉCOULÉ`, s1 = (extra.line ? extra.line + '  ·  ' : room.fun === 'cibles' ? '' : room.fun === 'pinata' && room.var !== 'capture' ? '' : room.fun === 'defense' && room.var !== 'lasthit' ? `PC : ${room.pc.hp} PV sur 10 (🥉 ${PC_TIERS[0]} · 🥈 ${PC_TIERS[1]} · 🥇 ${PC_TIERS[2]})  ·  ` : `Score ${Math.round(room.score)} (🥉 ${room.tiers[0]} · 🥈 ${room.tiers[1]} · 🥇 ${room.tiers[2]})  ·  `) + got.join(', ');
   showBanner(t1, s1, cols[tier], readTime(t1, s1)); shake = tier >= 2 ? 8 : 3; if (tier >= 2) { rumble(300, 0.6); burst(x, y, cols[tier], 40, 340, 5); }
   if (tier === 3) { chat(pick(['GGGGG', 'le loot de fou', 'MÉDAILLE D\'OR']), 'VinsGecko'); chat(pick(['c\'est de toute beauté', 'incroyaaaaable', 'clean']), 'ChesterZedog'); }
   else chat(pick(tier ? ['pas mal', 'on prend', 'GG quand même', 'la prochaine c\'est l\'or'] : ['KEKW', 'aïe', 'il a lag ?', '!honteux']), pick(USERS));
