@@ -5878,7 +5878,7 @@ function affutageFx(apply) {
 }
 const upgradeWeapon = () => { // la Naroue fait monter l'arme d'une rareté : un passif de plus
   const wp = WEAPONS[P.weapon];
-  if (P.rarity >= RAR_UP_MAX) return null;
+  if (P.rarity >= Math.min(runRar.top, RAR_UP_MAX)) return null; // 21/12/2026 : un tirage ne dépasse plus l'épique (la légendaire se mérite)
   P.rarity++;
   const extra = rollPerks(P.weapon, 3).filter(q => !(P.wpPerks || []).includes(q))[0];
   if (extra) (P.wpPerks = P.wpPerks || []).push(extra);
