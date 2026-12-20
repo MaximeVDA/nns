@@ -348,12 +348,11 @@ const RAR_UP_MAX = 3; // les améliorations (roue, bague) vont jusqu'à légenda
 // Les améliorations (Naroue, bague) ne sont pas des trouvailles : elles peuvent la dépasser.
 const RUN_TOP_ODDS = [0.5, 0.25, 0.25], RUN_TOP_PITY = [0.15, 0.3, 0.5]; // rare / épique / légendaire
 let runRar = { top: 1, seen: 0 };
-function rollRunTop() {
-  const u = Math.random();
-  let top = u < RUN_TOP_ODDS[2] ? 3 : u < RUN_TOP_ODDS[2] + RUN_TOP_ODDS[1] ? 2 : 1;
-  if (P && P.unlucky && top > 1 && Math.random() < 1 / 3) top--; // VinsGecko : pas de chance
-  runRar = { top, seen: 0 };
-}
+// 21/12/2026 : PLUS DE TIRAGE. La rareté de la partie est ÉPIQUE pour tout le monde (avant : rare 50 %, épique 25 %, légendaire 25 %) :
+// une légendaire faisait tomber les boss 2 à 2,5 fois plus vite, donc des minutes de retard en moins, au hasard ; on relançait pour elle.
+// La légendaire ne se TROUVE plus : elle se MÉRITE (récompense garantie : mini-boss, or des salles de jeu ; MERIT_TOP).
+const MERIT_TOP = 3;
+function rollRunTop() { runRar = { top: 2, seen: 0 }; }
 function rollRarity(bonus = 0) {
   if (runRar.seen < runRar.top && Math.random() < RUN_TOP_PITY[Math.min(floorIdx, RUN_TOP_PITY.length - 1)]) return runRar.top;
   const odds = RARITY_ODDS[Math.min(floorIdx + bonus, RARITY_ODDS.length - 1)];
@@ -1781,9 +1780,9 @@ function flatTx(x, lo = 3, avoid = null) { // case de sol plat la plus proche de
 }
 function riskPrize(x, lo = 3) {
   const tx = flatTx(x, lo), fy = (ROWS - room.gh[tx]) * TILE;
-  const capped = (P.rarity || 0) >= runRar.top; // déjà à la rareté de la partie : l'arme ne peut plus monter
+  const capped = (P.rarity || 0) >= MERIT_TOP; // déjà légendaire : l'arme ne peut plus monter
   const o = weaponOffer([P.weapon], 1);
-  const rar = Math.max(o.rar, Math.min((P.rarity || 0) + 1, runRar.top), 1);
+  const rar = Math.max(o.rar, Math.min((P.rarity || 0) + 1, MERIT_TOP), 1); // le mérite passe au-dessus de la rareté de la partie : jusqu'à légendaire
   const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); room.pedestals.push(pd); // niveau 1 (11/12/2026) : plus de raccourci, la rareté en plus suffit
   let txt = `une arme ${RAR(rar).name}`;
   if (capped) {
