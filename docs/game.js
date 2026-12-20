@@ -450,8 +450,13 @@ const WPN_CAL = {
 // gain moyen de chaque passif, mesuré au banc ; compensé dans les dégâts de base (voir RARITY)
 const PERK_VAL = { gonfle: 0.38, survolte: 0.39, critique: 0.375, perforant: 0.3, executeur: 0.37, electrique: 0.3, chercheur: 0.35, brulure: 0.38, geant: 0.3, gel: 0.3, repoussant: 0.35 }; // ≈ gain de dégâts bruts (voir PK), 11/12/2026
 // (mesure au banc : critique +16 %, perforant +12 %, survolté +12 %, gonflé +7 %… en temps de salle, trajets compris ; arrondi en dégâts)
+// 20/12/2026 : à puissance égale au banc, on préférait quand même les armes rapides (un tir raté ou perdu sur un troll déjà
+// presque mort coûte plus cher quand on attend le suivant). Prime aux armes lentes : rien jusqu'à 0,4 s entre deux tirs,
+// puis jusqu'à +12 % de dégâts à 0,9 s et au-delà. Hors armes dont la cadence ne compte pas (rayons, orbite, charge, figurines).
+const SLOW_NO = new Set(['ringlight', 'multioutil', 'croquettes', 'patience', 'figurines']);
+const slowK = k => SLOW_NO.has(k) ? 1 : 1 + 0.12 * clamp((WEAPONS[k].delay - 0.4) / 0.5, 0, 1);
 function wpPower(k = P.weapon, xp = P.wpXp, perks = P.wpPerks) {
-  const lv = wpLevel(xp), c = (WPN_CAL[k] || [1, 1, 1])[mStage(lv)];
+  const lv = wpLevel(xp), c = (WPN_CAL[k] || [1, 1, 1])[mStage(lv)] * slowK(k);
   const pc = 1; // les passifs ne sont plus retirés des dégâts (PERK_VAL ne sert plus qu'au banc et à l'information)
   return LVL_MUL[lv - 1] / lvRate(k, lv) * c * pc; // la part « cadence » du niveau passe par le délai de tir
 }
