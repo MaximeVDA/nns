@@ -1419,7 +1419,7 @@ const ROOM_SIGN = { shop: { txt: '¤ ZATO', col: '#ffd93d' }, treasure: { txt: '
 // salle de la clé vidée : plus d'icône ni de panneau, c'est une salle comme les autres
 const keyGone = c => c.type === 'cles' && !!c.room && c.room.pedestals.every(p => p.taken);
 const roomDone = c => keyGone(c) || (c.type === 'defi' && !!c.room && !!c.room.waveDone) || (c.type === 'elite' && !!c.room && !!c.room.eliteDone) || (c.type === 'temps' && !!c.room && !!c.room.timeDone); // clé prise / défi réussi / élite vaincu / salle du temps jouée
-const roomSign = c => (c && !roomDone(c) ? (c.type === 'temps' ? FUN_INFO[c.fun || 'cibles'] : ROOM_SIGN[c.type]) : null);
+const roomSign = c => (c && !roomDone(c) ? (c.type === 'temps' ? FUN_INFO[funKey(c)] : ROOM_SIGN[c.type]) : null);
 const neighbor = (c, d) => fmap.cells[ckey(c.x + DIRS[d][0], c.y + DIRS[d][1])];
 function mapDistances(cells, start) {
   for (const c of Object.values(cells)) c.d = Infinity;
@@ -1447,7 +1447,7 @@ function genFloorMap() {
     // lieux clés : de préférence au bout des branches
     const pool = ends.slice(1).concat(shuffle(list.filter(c => c !== start && c !== boss && !ends.includes(c) && c.d >= 2)));
     ['shop', 'treasure', 'naroue', 'cles', 'temps', ...(floorIdx === premsFloor ? ['prems'] : [])].forEach((t, i) => { if (pool[i]) pool[i].type = t; }); // 20/12/2026 : la salle de jeu remplace le raid
-    { let tc = list.find(c => c.type === 'temps'); if (!tc) { tc = pool.find(c => c.type === 'combat') || list.find(c => c.type === 'combat' && c !== start); if (tc) tc.type = 'temps'; } if (tc) tc.fun = FUN_OF_LEVEL[LV().key] || 'cibles'; } // une par étage, celle du niveau
+    { let tc = list.find(c => c.type === 'temps'); if (!tc) { tc = pool.find(c => c.type === 'combat') || list.find(c => c.type === 'combat' && c !== start); if (tc) tc.type = 'temps'; } if (tc) { const v = FUN_OF_LEVEL[LV().key] || 'cibles'; tc.fun = FUN_BASE[v] || v; if (FUN_BASE[v]) tc.var = v; } } // une par étage, celle du niveau
     if (Math.random() < 0.6) { const el = pool.find(c => c.type === 'combat'); if (el) el.type = 'elite'; } // salle élite : rare, une par étage au plus
     start.type = 'start';
     // coffres et cages : seulement dans quelques salles de combat (pas une cage par salle)
@@ -1550,8 +1550,8 @@ function enterRoom(from) {
   if (room.lou && firstVisit) louEnter();
   if (room.type === 'temps' && room.timeT === undefined && room.fun && room.fun !== 'cibles') funEnter();
   else if (room.type === 'temps' && room.timeT === undefined) {
-    room.timeMax = tirTime(room.enemies.length); room.timeT = room.timeMax; room.graceT = 2.5; // chrono calculé à l'entrée : selon l'arme tenue
-    const t1 = '🎯 STAND DE TIR', s1 = `${room.enemies.length} cibles en ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`; // court : le bandeau disparaît avec le délai de grâce, pour voir le chrono (11/12/2026)
+    room.timeMax = Math.round(tirTime(room.enemies.length) * (room.var === 'boucle' ? 1.3 : room.var === 'piratage' ? 1.3 : 1)); room.timeT = room.timeMax; room.graceT = 2.5; room.nextNum = 1; // chrono calculé à l'entrée : selon l'arme tenue
+    const I = FUN_INFO[funKey(room)], t1 = I.txt, s1 = `${I.sub ? I.sub + '  ·  ' : ''}${room.enemies.length} cibles en ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`; // court : le bandeau disparaît avec le délai de grâce, pour voir le chrono (11/12/2026)
     showBanner(t1, s1, '#f5f6fa', room.graceT, false, true);
     chat(pick(['LE STAND DE TIR', 'aim test', 'montre-nous ton aim', 'go go go', 'il va tout rater KEKW']));
   }
@@ -1827,7 +1827,7 @@ function drawTimeHUD() {
   ctx.save(); ctx.translate(W / 2, 178); ctx.scale(sc, sc);
   ctx.textAlign = 'center'; ctx.font = 'bold 34px "Trebuchet MS"'; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
   const txt = '🎯 ' + (room.graceT > 0 ? 'PRÊT ?' : Math.ceil(t) + ' s'); ctx.strokeText(txt, 0, 0); ctx.fillStyle = low ? '#ff4757' : '#f5f6fa'; ctx.fillText(txt, 0, 0);
-  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.lineWidth = 3; const sub = `${room.enemies.length} cible${room.enemies.length > 1 ? 's' : ''} · retard figé`; ctx.strokeText(sub, 0, 18); ctx.fillStyle = '#dfe6e9'; ctx.fillText(sub, 0, 18);
+  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.lineWidth = 3; const sub = `${room.enemies.length} cible${room.enemies.length > 1 ? 's' : ''}${room.var === 'piratage' ? ` · prochaine : ${room.nextNum}` : room.var === 'boucle' ? ' · de mémoire' : ''} · retard figé`; ctx.strokeText(sub, 0, 18); ctx.fillStyle = '#dfe6e9'; ctx.fillText(sub, 0, 18);
   ctx.restore();
   for (const e of room.enemies) { // flèches au bord de l'écran vers les cibles hors champ
     if (e.dead) continue; const sx = cx(e) - camX; if (sx > 0 && sx < W) continue;
@@ -1859,10 +1859,10 @@ function makeHoles(r) { // Tape-troll : des trous au sol, et un sur chaque plate
   return out;
 }
 function funEnter() {
-  const I = FUN_INFO[room.fun];
+  const I = FUN_INFO[funKey(room)];
   room.timeMax = funTime(); room.timeT = room.timeMax; room.graceT = 2.5; room.score = 0; room.combo = 0; room.comboT = 0; room.spawnT = 0;
-  if (FUN_TIERS[room.fun]) room.tiers = FUN_TIERS[room.fun].map(v => Math.max(1, Math.round(v * room.timeMax)));
-  if (room.fun === 'pinata') funPinata();
+  const tk = FUN_TIERS[room.var] ? room.var : room.fun; if (FUN_TIERS[tk]) room.tiers = FUN_TIERS[tk].map(v => Math.max(1, Math.round(v * room.timeMax)));
+  if (room.fun === 'pinata') { if (room.var === 'capture') funCapture(); else funPinata(); }
   funSetup();
   showBanner(I.txt, `${I.sub}  ·  ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`, I.col, room.graceT, false, true);
   const FUN_CHAT = { rush: ['RAID !!', 'on débarque', 'le chat arrive en masse', 'go go go'], taupe: ['TAPE-TROLL', 'whack-a-troll', 'pas les potichats !!', 'tape tape tape'], pinata: ['PIÑATA !', 'il est plein de thunes', 'attrape-le !', 'le loot qui court'],
@@ -1874,10 +1874,17 @@ function funPinata() {
   const e = spawnEnemy(room, k, tx * TILE, 0);
   e.w0 = e.w; e.h0 = e.h; e.big = 1.5; e.w = Math.round(e.w * 1.5); e.h = Math.round(e.h * 1.5); e.y = gy - e.h; e.x = tx * TILE - e.w / 2;
   e.fun = 'pinata'; e.maxHp = e.hp = e.maxHp * (2 + 0.25 * room.timeMax); e.drops = 0; e.dir = -1; room.pinata = e; // ~ 4 à 6 trolls de vie
+  if (room.var === 'braquage') { e.van = true; e.big = 0; e.w = 92; e.h = 46; e.y = gy - e.h; } // le fourgon blindé
   for (let i = 0; i < 3; i++) { // les gardes : ils encaissent tes tirs à sa place
     const gk = pick(funPool(F)), gx = clamp(cx(e) + (i - 1) * 70 + rand(-15, 15), 60, RW - 90), gt = Math.floor(gx / TILE), gg = (ROWS - Math.max(1, room.gh ? room.gh[gt] : 1)) * TILE;
     const g = spawnEnemy(room, gk, gx, EDEF[gk].fly ? gg - 150 : gg - EDEF[gk].h); g.fun = 'garde';
   }
+}
+function funCapture() { // la capture : trois Pals qui fuient, à affaiblir puis à capturer
+  const F = LV(), pool = funPool(F, true);
+  for (let i = 0; i < 3; i++) { const k = pick(pool), tx = Math.floor(room.cols * (0.45 + i * 0.2)), gy = (ROWS - Math.max(1, room.gh ? room.gh[tx] : 1)) * TILE, e = spawnEnemy(room, k, tx * TILE, gy - EDEF[k].h);
+    e.fun = 'palcap'; e.maxHp = e.hp = e.maxHp * (1 + 0.1 * room.timeMax); e.dir = pick([-1, 1]); e.sayT = 99; }
+  room.tiers = [1, 2, 3];
 }
 function updateFunRoom(dt) {
   ebullets.length = 0; // pas de danger : rien ne tire ici
@@ -1888,9 +1895,9 @@ function updateFunRoom(dt) {
   const F = LV();
   room.spawnT -= dt;
   if (room.fun === 'rush' && room.spawnT <= 0 && room.enemies.filter(e => !e.dead).length < 10 + 2 * Math.min(floorIdx, 2)) { room.spawnT = 0.22; spawnRushTroll(F); }
-  if (room.fun === 'taupe' && room.spawnT <= 0) { room.spawnT = 0.42 - 0.04 * Math.min(floorIdx, 2); popMole(F); }
+  if (room.fun === 'taupe' && room.spawnT <= 0) { room.spawnT = (0.42 - 0.04 * Math.min(floorIdx, 2)) * (room.var === 'conduits' ? 0.55 : room.var === 'feux' ? 1.6 : 1); popMole(F); }
   funTick(dt);
-  if (room.timeT <= 0 || (room.fun === 'pinata' && room.pinataDown) || room.pcDown) funEnd();
+  if (room.timeT <= 0 || (room.fun === 'pinata' && room.pinataDown) || room.pcDown || (room.var === 'capture' && room.score >= 3)) funEnd();
 }
 function spawnRushTroll(F) {
   const k = pick(funPool(F)), d = EDEF[k]; let x = 0, y = 0;
@@ -1902,17 +1909,22 @@ function spawnRushTroll(F) {
   burst(cx(e), cy(e), e.gold ? '#ffd93d' : '#bfa0ff', 10, 160, 3);
 }
 function popMole(F) {
-  const free = (room.holes || []).filter(h => !h.busy); if (!free.length) return;
-  const h = pick(free), poti = Math.random() < 0.2, k = poti ? 'potiTaupe' : pick(funPool(F, true));
+  const free = (room.holes || []).filter(h => !h.busy && !(h.sealT > time)); if (!free.length) return;
+  const h = pick(free), fire = room.var === 'feux', air = room.var === 'recifs' && Math.random() < 0.12, poti = !fire && !air && Math.random() < 0.2;
+  const k = fire ? 'feuCuisine' : air ? 'bulleAir' : poti ? 'potiTaupe' : pick(funPool(F, true));
   const e = spawnEnemy(room, k, h.x - EDEF[k].w / 2, h.gy); h.busy = true;
-  e.fun = poti ? 'poti' : 'taupe'; e.gold = !poti && Math.random() < 0.12; e.sayT = 99; if (poti) e.col = pick(['#f7a541', '#b08968', '#dfe6e9', '#2d3436', '#ff9ff3']);
-  e.mole = { x: h.x, gy: h.gy, t: 0, life: 1.9 - 0.2 * Math.min(floorIdx, 2), hole: h };
+  e.fun = fire ? 'feu' : air ? 'air' : poti ? 'poti' : 'taupe'; e.gold = !poti && !fire && !air && Math.random() < 0.12; e.sayT = 99; if (poti) e.col = pick(['#f7a541', '#b08968', '#dfe6e9', '#2d3436', '#ff9ff3']);
+  e.mole = { x: h.x, gy: h.gy, t: 0, life: fire ? 3.4 - 0.3 * Math.min(floorIdx, 2) : 1.9 - 0.2 * Math.min(floorIdx, 2), hole: h };
 }
 function moleTick(e, dt) {
   const m = e.mole; m.t += dt; e.anim = (e.anim || 0) + dt; e.flash -= dt;
   const up = clamp(Math.min(m.t, m.life - m.t) / 0.18, 0, 1);
   e.x = m.x - e.w / 2; e.y = m.gy - e.h * up; e.vx = e.vy = 0;
-  if (m.t >= m.life) { e.dead = true; m.hole.busy = false; } // replongé
+  if (e.fun === 'feu') { e.x = m.x - e.w / 2; e.y = m.gy - e.h; } // le feu ne replonge pas : il grandit
+  if (m.t >= m.life) { e.dead = true; m.hole.busy = false; // replongé
+    if (e.fun === 'feu') { room.score = Math.max(0, room.score - 1); floatText(m.x, m.gy - 40, 'ÇA CRAME ! −1', '#ff4757', 13); burst(m.x, m.gy - 15, '#ff7f50', 16, 200, 3);
+      const nb = (room.holes || []).filter(o => !o.busy && o !== m.hole).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0]; // il gagne la cuisinière voisine
+      if (nb) { const f2 = spawnEnemy(room, 'feuCuisine', nb.x - 15, nb.gy); nb.busy = true; f2.fun = 'feu'; f2.sayT = 99; f2.mole = { x: nb.x, gy: nb.gy, t: 0, life: m.life, hole: nb }; } } }
 }
 function pinataTick(e, dt) {
   const F = LV(); e.anim = (e.anim || 0) + dt; e.flash -= dt;
@@ -1925,6 +1937,16 @@ function pinataTick(e, dt) {
 }
 function funHit(e, dmg) {
   if (e.dead) return;
+  if (e.fun === 'palcap') { // la capture
+    if (e.weak) { e.dead = true; room.score += 1; burst(cx(e), cy(e), '#ff4757', 24, 260, 4); burst(cx(e), cy(e), '#f5f6fa', 14, 200, 3); floatText(cx(e), e.y - 18, 'CAPTURÉ !', '#74b9ff', 15); chat(pick(['CAPTURÉ', 'contrat signé', 'un de plus', 'gotta catch them all']), pick(USERS)); return; }
+    e.hp -= dmg; e.flash = 0.1; if (e.hp <= e.maxHp * 0.3) { e.hp = e.maxHp * 0.3; e.weak = true; e.gold = true; floatText(cx(e), e.y - 18, 'CAPTURABLE !', '#ffd93d', 13); }
+    return;
+  }
+  if (e.fun === 'air') { e.dead = true; e.mole.hole.busy = false; room.timeT += 1.5; floatText(cx(e), e.y - 12, '+1,5 s d\'air', '#48dbfb', 14); burst(cx(e), cy(e), '#c7ecee', 12, 160, 3); return; }
+  if (e.fun === 'def' && room.var === 'lasthit') { // le last hit : plusieurs coups, seul le dernier compte
+    e.hits = (e.hits ?? 2) - 1; e.flash = 0.1; if (e.hits > 0) return;
+    e.dead = true; room.score += 1; floatText(cx(e), e.y - 12, pick(['CS !', '+1 last hit', 'farm propre']), '#74b9ff', 13); burst(cx(e), cy(e), '#74b9ff', 10, 180, 3); return;
+  }
   if (e.fun === 'keeper') { if (!(e.frozen > 0)) { e.frozen = 1.2; floatText(cx(e), e.y - 14, 'sonné', '#74b9ff', 12); } e.flash = 0.1; return; } // gardien : sonné, jamais éliminé
   if (e.fun === 'sus') { // qui est l'imposteur ?
     if (e.imp) { room.score += 1; floatText(cx(e), e.y - 16, 'IMPOSTEUR ÉJECTÉ !', '#ff4757', 15); burst(cx(e), cy(e), '#ff4757', 30, 280, 4); shake = 6;
@@ -1949,7 +1971,7 @@ function funHit(e, dmg) {
 }
 function funScoreKill(e) {
   if (e.dead) return; e.dead = true;
-  if (e.mole) e.mole.hole.busy = false;
+  if (e.mole) { e.mole.hole.busy = false; if (room.var === 'conduits') e.mole.hole.sealT = time + 2; } // les conduits : refermé 2 s
   if (e.fun === 'pinata') { room.pinataDown = true; burst(cx(e), cy(e), '#ffd93d', 60, 420, 6); floatText(cx(e), e.y - 20, 'PIÑATA EXPLOSÉE !', '#ffd93d', 18); shake = 10; return; }
   if (e.fun === 'poti') return;
   room.combo = room.comboT > 0 ? room.combo + 1 : 1; room.comboT = 1.2;
@@ -1962,12 +1984,12 @@ function funEnd() {
   room.timeDone = true; room.locked = false;
   for (const o of room.enemies) if (!o.dead) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 8, 140, 3); }
   for (const h of room.holes || []) h.busy = false;
-  if (room.pubs) room.pubs = [];
+  if (room.pubs) room.pubs = []; if (room.arts) room.arts = [];
   let tier; // 0 : rien, 1 : bronze, 2 : argent, 3 : or
-  if (room.fun === 'pinata') { const p = room.pinata, f = p ? 1 - Math.max(0, p.hp) / p.maxHp : 0; tier = room.pinataDown ? 3 : f >= 0.6 ? 2 : f >= 0.25 ? 1 : 0; }
-  else if (room.fun === 'defense') tier = PC_TIERS.filter(t => room.pc.hp >= t).length;
+  if (room.fun === 'pinata' && room.var !== 'capture') { const p = room.pinata, f = p ? 1 - Math.max(0, p.hp) / p.maxHp : 0; tier = room.pinataDown ? 3 : f >= 0.6 ? 2 : f >= 0.25 ? 1 : 0; }
+  else if (room.fun === 'defense' && room.var !== 'lasthit') tier = PC_TIERS.filter(t => room.pc.hp >= t).length;
   else tier = room.tiers.filter(t => room.score >= t).length;
-  const x = cx(P), y = cy(P) - 40, I = FUN_INFO[room.fun], names = ['', 'BRONZE', 'ARGENT', 'OR'], cols = ['#b2bec3', '#e0a060', '#dfe6e9', '#ffd93d'];
+  const x = cx(P), y = cy(P) - 40, I = FUN_INFO[funKey(room)], names = ['', 'BRONZE', 'ARGENT', 'OR'], cols = ['#b2bec3', '#e0a060', '#dfe6e9', '#ffd93d'];
   const n = [3, 6, 8, 10][tier] + 2 * Math.min(floorIdx, 2), got = [`${n} Narouuuz`];
   for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-20, 20), y, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });
   if (tier >= 2) {
@@ -1976,20 +1998,20 @@ function funEnd() {
     const b = pick(BOOSTS), sub = b.fx(); got.unshift(`${b.label} (${sub})`); got.push('une clé', 'une Bibiffle');
   }
   if (tier >= 3) { room.pickups.push({ kind: 'heart', x: x + 30, y, vx: 80, vy: -380, w: 14, h: 12, t: 0 }); const pr = riskPrize(x); got.push(pr.txt, 'un cœur'); }
-  const t1 = tier ? `${I.txt} : ${names[tier]} !` : room.pcDown ? `${I.txt} : PC CRAMÉ` : `${I.txt} : TEMPS ÉCOULÉ`, s1 = (room.fun === 'pinata' ? '' : room.fun === 'defense' ? `PC : ${room.pc.hp} PV sur 10 (🥉 ${PC_TIERS[0]} · 🥈 ${PC_TIERS[1]} · 🥇 ${PC_TIERS[2]})  ·  ` : `Score ${Math.round(room.score)} (🥉 ${room.tiers[0]} · 🥈 ${room.tiers[1]} · 🥇 ${room.tiers[2]})  ·  `) + got.join(', ');
+  const t1 = tier ? `${I.txt} : ${names[tier]} !` : room.pcDown ? `${I.txt} : PC CRAMÉ` : `${I.txt} : TEMPS ÉCOULÉ`, s1 = (room.fun === 'pinata' && room.var !== 'capture' ? '' : room.fun === 'defense' && room.var !== 'lasthit' ? `PC : ${room.pc.hp} PV sur 10 (🥉 ${PC_TIERS[0]} · 🥈 ${PC_TIERS[1]} · 🥇 ${PC_TIERS[2]})  ·  ` : `Score ${Math.round(room.score)} (🥉 ${room.tiers[0]} · 🥈 ${room.tiers[1]} · 🥇 ${room.tiers[2]})  ·  `) + got.join(', ');
   showBanner(t1, s1, cols[tier], readTime(t1, s1)); shake = tier >= 2 ? 8 : 3; if (tier >= 2) { rumble(300, 0.6); burst(x, y, cols[tier], 40, 340, 5); }
   if (tier === 3) { chat(pick(['GGGGG', 'le loot de fou', 'MÉDAILLE D\'OR']), 'VinsGecko'); chat(pick(['c\'est de toute beauté', 'incroyaaaaable', 'clean']), 'ChesterZedog'); }
   else chat(pick(tier ? ['pas mal', 'on prend', 'GG quand même', 'la prochaine c\'est l\'or'] : ['KEKW', 'aïe', 'il a lag ?', '!honteux']), pick(USERS));
 }
 function drawFunHUD() {
-  const t = Math.max(0, room.timeT), low = t <= 5, sc = low ? 1 + 0.12 * Math.abs(Math.sin(time * 8)) : 1, I = FUN_INFO[room.fun];
+  const t = Math.max(0, room.timeT), low = t <= 5, sc = low ? 1 + 0.12 * Math.abs(Math.sin(time * 8)) : 1, I = FUN_INFO[funKey(room)];
   ctx.save(); ctx.translate(W / 2, 178); ctx.scale(sc, sc);
   ctx.textAlign = 'center'; ctx.font = 'bold 34px "Trebuchet MS"'; ctx.lineWidth = 6; ctx.strokeStyle = '#000';
   const txt = I.txt.split(' ')[0] + ' ' + (room.graceT > 0 ? 'PRÊT ?' : Math.ceil(t) + ' s'); ctx.strokeText(txt, 0, 0); ctx.fillStyle = low ? '#ff4757' : '#f5f6fa'; ctx.fillText(txt, 0, 0);
   ctx.font = 'bold 13px "Trebuchet MS"'; ctx.lineWidth = 3;
   let sub;
-  if (room.fun === 'pinata') { const p = room.pinata, f = p ? Math.max(0, p.hp) / p.maxHp : 0; sub = `Piñata : ${Math.round((1 - f) * 100)} %  (🥉 25 · 🥈 60 · 🥇 abattue) · retard figé`; ctx.fillStyle = '#000'; ctx.fillRect(-90, 26, 180, 8); ctx.fillStyle = '#ff6bcb'; ctx.fillRect(-90, 26, 180 * f, 8); }
-  else if (room.fun === 'defense') { const pc = room.pc, med = pc.hp >= PC_TIERS[2] ? '🥇' : pc.hp >= PC_TIERS[1] ? '🥈' : pc.hp >= PC_TIERS[0] ? '🥉' : ''; sub = `PC : ${pc.hp} PV ${med}  (🥉 ${PC_TIERS[0]} · 🥈 ${PC_TIERS[1]} · 🥇 ${PC_TIERS[2]}) · ${Math.round(room.score)} trolls arrêtés`; }
+  if (room.fun === 'pinata' && room.var !== 'capture') { const p = room.pinata, f = p ? Math.max(0, p.hp) / p.maxHp : 0; sub = `${room.var === 'braquage' ? 'Fourgon' : 'Piñata'} : ${Math.round((1 - f) * 100)} %  (🥉 25 · 🥈 60 · 🥇 abattue) · retard figé`; ctx.fillStyle = '#000'; ctx.fillRect(-90, 26, 180, 8); ctx.fillStyle = '#ff6bcb'; ctx.fillRect(-90, 26, 180 * f, 8); }
+  else if (room.fun === 'defense' && room.var !== 'lasthit') { const pc = room.pc, med = pc.hp >= PC_TIERS[2] ? '🥇' : pc.hp >= PC_TIERS[1] ? '🥈' : pc.hp >= PC_TIERS[0] ? '🥉' : ''; sub = `PC : ${pc.hp} PV ${med}  (🥉 ${PC_TIERS[0]} · 🥈 ${PC_TIERS[1]} · 🥇 ${PC_TIERS[2]}) · ${Math.round(room.score)} trolls arrêtés`; }
   else { const tr = room.tiers, med = room.score >= tr[2] ? '🥇' : room.score >= tr[1] ? '🥈' : room.score >= tr[0] ? '🥉' : ''; sub = `Score ${Math.round(room.score)} ${med}  (🥉 ${tr[0]} · 🥈 ${tr[1]} · 🥇 ${tr[2]})${room.fun === 'rush' && room.combo >= 2 ? `  · combo ×${(1 + Math.min(room.combo - 1, 10) * 0.1).toFixed(1)}` : ''}`; }
   ctx.strokeText(sub, 0, 18); ctx.fillStyle = '#dfe6e9'; ctx.fillText(sub, 0, 18);
   ctx.restore();
@@ -1997,17 +2019,42 @@ function drawFunHUD() {
 }
 function drawFunHoles() { // Tape-troll : les trous
   if (room.type !== 'temps' || !room.holes) return;
-  for (const h of room.holes) { ctx.fillStyle = '#6d4c33'; ctx.beginPath(); ctx.ellipse(h.x, h.gy, 26, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#1e1410'; ctx.beginPath(); ctx.ellipse(h.x, h.gy, 19, 4.5, 0, 0, 7); ctx.fill(); }
+  for (const h of room.holes) {
+    if (room.var === 'feux') { mbRR(h.x - 24, h.gy - 6, 48, 30, 3, '#dfe6e9'); ctx.fillStyle = '#2d3436'; ctx.fillRect(h.x - 22, h.gy - 6, 44, 4); mbCirc(h.x - 10, h.gy + 10, 3, '#636e72'); mbCirc(h.x + 10, h.gy + 10, 3, '#636e72'); continue; } // cuisinière
+    if (room.var === 'recifs') { for (const [dx, c] of [[-20, '#ff7675'], [-8, '#fd79a8'], [8, '#ffeaa7'], [20, '#ff9ff3']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(h.x + dx, h.gy - 6, 5, 11, dx * 0.02, 0, 7); ctx.fill(); } } // corail
+    const sealed = h.sealT > time;
+    ctx.fillStyle = room.var === 'conduits' ? '#57606f' : '#6d4c33'; ctx.beginPath(); ctx.ellipse(h.x, h.gy, 26, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = sealed ? '#a4b0be' : '#1e1410'; ctx.beginPath(); ctx.ellipse(h.x, h.gy, 19, 4.5, 0, 0, 7); ctx.fill();
+    if (room.var === 'conduits') { ctx.strokeStyle = sealed ? '#2f3542' : '#747d8c'; ctx.lineWidth = 1.5; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(h.x + k * 7, h.gy - 4); ctx.lineTo(h.x + k * 7, h.gy + 4); ctx.stroke(); } } // grille du conduit
+  }
 }
 // ---------- 20/12/2026 (2) : la salle de jeu dépend du niveau (plus de tirage), et quatre salles de plus ----------
-const FUN_OF_LEVEL = { narubar: 'rush', ark: 'rush', abysses: 'taupe', station: 'taupe', stardoux: 'taupe', outer: 'cibles', tombeau: 'cibles', nightcite: 'cibles', geo: 'cibles',
-  gta: 'pinata', pal: 'pinata', arene: 'foot', horde: 'defense', lane: 'defense', armored: 'defense', supermarche: 'pluie', zims: 'pluie', glade: 'pluie', nms: 'pluie', sus: 'sus', stray: 'sus', clair: 'sus' };
+// Chaque niveau a SA salle (21/12/2026) : une variante d'une des 8 salles de base (règle en plus, décor et nom propres).
+// Les niveaux sans variante gardent pour l'instant une salle de base, en attendant leur mécanique à eux.
+const FUN_OF_LEVEL = { narubar: 'rush', ark: 'rush', abysses: 'recifs', station: 'conduits', stardoux: 'taupe', outer: 'boucle', tombeau: 'cibles', nightcite: 'piratage', geo: 'cibles',
+  gta: 'braquage', pal: 'capture', arene: 'foot', horde: 'nuit', lane: 'lasthit', armored: 'defense', supermarche: 'soldes', zims: 'feux', glade: 'pluie', nms: 'pluie', sus: 'sus', stray: 'sus', clair: 'sus' };
+const FUN_BASE = { recifs: 'taupe', conduits: 'taupe', feux: 'taupe', boucle: 'cibles', piratage: 'cibles', soldes: 'pluie', nuit: 'defense', lasthit: 'defense', braquage: 'pinata', capture: 'pinata' };
+const funKey = r => (r && (r.var || r.fun)) || 'cibles'; // la variante si elle existe, sinon la salle de base
 Object.assign(FUN_INFO, {
   foot: { txt: '⚽ CROQUETTE LEAGUE', icon: '◒', col: '#ff8c1a', sub: 'Pousse le ballon dans le but à coups de tirs, de dash ou d\'épaule. Les gardiens le renvoient : tire-leur dessus pour les sonner.' },
   defense: { txt: '🛡️ DÉFENDS LE PC', icon: '▣', col: '#74b9ff', sub: 'Des trolls en carton foncent sur le PC en carton de Naru (10 PV). Un coup chacun ; chaque troll qui le touche lui enlève 1 PV.' },
   pluie: { txt: '💸 PLUIE DE BITS', icon: '⁂', col: '#ffd93d', sub: 'Il pleut des Narouuuz : attrape-les, tu les gardes. Les pubs te figent (tire dessus pour les passer), et les trolls volent ce qui traîne.' },
   sus: { txt: '🕵️ QUI EST L\'IMPOSTEUR ?', icon: '?', col: '#ff4757', sub: 'Un des potichats est un troll déguisé : de temps en temps, ses yeux virent au rouge. Tire-le ! Un innocent touché : −1.' },
 });
+Object.assign(FUN_INFO, {
+  recifs: { txt: '🐠 LES RÉCIFS', icon: '◍', col: '#48dbfb', sub: 'Des poissons-trolls sortent des coraux : un coup chacun (dorés : 3). Les bulles d\'air rajoutent 1,5 s. Pas les potichats : −3 !' },
+  conduits: { txt: '🛸 LES CONDUITS', icon: '◍', col: '#ffb142', sub: 'Des aliens sortent des bouches d\'aération, deux fois plus vite : touché, le conduit se referme 2 s. Pas les potichats : −3 !' },
+  feux: { txt: '🔥 LE DÎNER BRÛLE', icon: '◍', col: '#ff7f50', sub: 'Les cuisinières s\'enflamment : éteins chaque feu au tir (+1). Un feu qui dure trop gagne la cuisinière voisine (−1).' },
+  boucle: { txt: '🌌 LA BOUCLE', icon: '◉', col: '#a29bfe', sub: 'Les cibles ne se montrent qu\'au début, puis une demi-seconde toutes les 3,5 s : tire de mémoire !' },
+  piratage: { txt: '💾 LE PIRATAGE', icon: '◉', col: '#00f0ff', sub: 'Les cibles sont numérotées : pirate-les dans l\'ordre. Une mauvaise cible coûte 0,5 s.' },
+  soldes: { txt: '🏷️ LES SOLDES', icon: '⁂', col: '#55efc4', sub: 'Il pleut des Narouuuz et des articles : attrape les promos (+2), évite le prix fort (−2). Les trolls volent ce qui traîne.' },
+  nuit: { txt: '🌙 TENIR LA NUIT', icon: '▣', col: '#ff7675', sub: 'La horde fonce sur le PC en carton (10 PV). Deux barricades retiennent les marcheurs tant qu\'elles tiennent ; les volants passent au-dessus.' },
+  lasthit: { txt: '⚔ LE LAST HIT', icon: '▣', col: '#74b9ff', sub: 'Les sbires foncent sur ta tourelle, qui tire aussi : seul ton coup FINAL compte (+1). Elle t\'en volera, ne la laisse pas faire.' },
+  braquage: { txt: '💰 LE BRAQUAGE', icon: '✦', col: '#fdcb6e', sub: 'Un fourgon blindé file avec la caisse, escorté par trois gardes : chaque coup fait voler des billets. Arrête-le avant la fin !' },
+  capture: { txt: '🔴 LA CAPTURE', icon: '✦', col: '#74b9ff', sub: 'Trois Pals fuient : affaiblis-les jusqu\'à ce qu\'ils brillent (CAPTURABLE), puis un coup de plus et la sphère les attrape.' },
+});
+FUN_TIERS.feux = [0.4, 0.8, 1.1]; FUN_TIERS.soldes = [0.7, 1.3, 2]; FUN_TIERS.lasthit = [0.35, 0.7, 1];
+EDEF.bulleAir = { hp: 1, w: 22, h: 22, coin: 0, harmless: true, target: true, title: 'Bulle d\'air' };
+EDEF.feuCuisine = { hp: 1, w: 30, h: 30, coin: 0, harmless: true, target: true, title: 'Feu' };
 const funFlat = f => f === 'rush' || f === 'taupe' || f === 'foot' || f === 'defense' || f === 'pluie' || f === 'sus'; // un seul écran, sol plat
 const funScaled = T => [Math.max(1, Math.round(T / 9)), Math.max(2, Math.round(2 * T / 9)), Math.max(3, Math.round(3 * T / 9))]; // buts / imposteurs : 1-2-3 pour 9 s
 FUN_TIERS.pluie = [0.5, 1, 1.5]; // Narouuuz attrapés par seconde (il en tombe 4,5 par seconde ; les pubs figent, les trolls volent)
@@ -2022,8 +2069,8 @@ function funSetup() { // appelé à l'entrée de la salle de jeu
     const F = LV(), pool = funPool(F, true);
     for (let i = 0; i < 1 + Math.min(floorIdx, 2) * 0.5 + 0.5; i++) { const k = pick(pool), e = spawnEnemy(room, k, room.goal.x0 - 70 - i * 70, floorY - EDEF[k].h); e.fun = 'keeper'; e.home = e.x; e.sayT = 99; }
   }
-  if (f === 'defense') room.pc = { x: RW / 2, y: floorY, w: 46, h: 40, hp: 10, max: 10, flash: 0 };
-  if (f === 'pluie') { room.pubs = []; room.rainT = 0; room.pubT = 1; const F = LV(); for (let i = 0; i < 2 + Math.min(floorIdx, 2); i++) { const k = pick(funPool(F, true)), e = spawnEnemy(room, k, randi(4, COLS - 5) * TILE, floorY - EDEF[k].h); e.fun = 'garde'; e.sayT = 99; } }
+  if (f === 'defense') { room.pc = { x: RW / 2, y: floorY, w: 46, h: 40, hp: 10, max: 10, flash: 0 }; if (room.var === 'nuit') room.barrs = [{ x: RW / 2 - 170, hp: 6, max: 6 }, { x: RW / 2 + 170, hp: 6, max: 6 }]; room.towerT = 0.7; }
+  if (f === 'pluie') { room.arts = []; room.artT = 0.5; room.pubs = []; room.rainT = 0; room.pubT = 1; const F = LV(); for (let i = 0; i < 2 + Math.min(floorIdx, 2); i++) { const k = pick(funPool(F, true)), e = spawnEnemy(room, k, randi(4, COLS - 5) * TILE, floorY - EDEF[k].h); e.fun = 'garde'; e.sayT = 99; } }
   if (f === 'sus') { room.round = 0; room.nextRound = 0; }
 }
 function funTick(dt) { // une image de la salle de jeu (après le délai de grâce)
@@ -2032,10 +2079,20 @@ function funTick(dt) { // une image de la salle de jeu (après le délai de grâ
   if (f === 'defense') {
     if (room.spawnT <= 0 && room.enemies.filter(e => !e.dead).length < 8 + 2 * Math.min(floorIdx, 2)) { room.spawnT = 0.5 - 0.06 * Math.min(floorIdx, 2); spawnDefTroll(F); }
     room.pc.flash -= dt;
+    if (room.var === 'lasthit' && (room.towerT -= dt) <= 0) { // la tourelle tire aussi… et vole des last hits
+      room.towerT = 0.75; const tg = room.enemies.filter(e => !e.dead && e.fun === 'def' && Math.abs(cx(e) - room.pc.x) < 230).sort((a, b) => Math.abs(cx(a) - room.pc.x) - Math.abs(cx(b) - room.pc.x))[0];
+      if (tg) { zaps.push({ x1: room.pc.x, y1: room.pc.y - room.pc.h, x2: cx(tg), y2: cy(tg), life: 0.15, col: '#74b9ff' }); tg.hits = (tg.hits ?? 2) - 1; tg.flash = 0.1; if (tg.hits <= 0) { tg.dead = true; floatText(cx(tg), tg.y - 12, 'volé par la tourelle', '#b2bec3', 11); burst(cx(tg), cy(tg), '#b2bec3', 8, 140, 2); } }
+    }
   }
   if (f === 'pluie') {
     room.rainT -= dt;
     while (room.rainT <= 0) { room.rainT += 1 / 4.5; room.pickups.push({ kind: 'coin', x: rand(2 * TILE, RW - 2 * TILE), y: 2 * TILE, vx: rand(-30, 30), vy: rand(0, 120), w: 10, h: 10, t: 0, rain: true, fade: 1.5 }); }
+    if (room.var === 'soldes') { // les soldes : des articles tombent avec les pièces (pas de pubs ici)
+      if ((room.artT -= dt) <= 0) { room.artT = 0.55; room.arts.push({ x: rand(2 * TILE, RW - 2 * TILE), y: 2 * TILE, vy: 60, promo: Math.random() < 0.6 }); }
+      for (const a of room.arts) { a.vy = Math.min(300, a.vy + 380 * dt); a.y += a.vy * dt; if (a.y > (ROWS - 1) * TILE - 10) a.dead = true;
+        if (!a.dead && Math.abs(a.x - cx(P)) < 14 + P.w / 2 && a.y > P.y - 10 && a.y < P.y + P.h + 10) { a.dead = true; room.score = Math.max(0, room.score + (a.promo ? 2 : -2)); floatText(a.x, a.y - 14, a.promo ? '−50 % ! +2' : 'PRIX FORT −2', a.promo ? '#55efc4' : '#ff4757', 13); } }
+      room.arts = room.arts.filter(a => !a.dead); room.pubT = 9;
+    }
     room.pubT -= dt; if (room.pubT <= 0) { room.pubT = rand(0.8, 1.4) - 0.1 * Math.min(floorIdx, 2); room.pubs.push({ x: rand(2 * TILE, RW - 2 * TILE), y: 2 * TILE, vy: 120 }); }
     for (const q of room.pubs) { q.vy = Math.min(320, q.vy + 400 * dt); q.y += q.vy * dt; if (q.y > (ROWS - 1) * TILE - 10) q.dead = true;
       if (!q.dead && Math.abs(q.x - cx(P)) < 22 + P.w / 2 && q.y > P.y - 12 && q.y < P.y + P.h + 12) { q.dead = true; P.freeze = Math.max(P.freeze || 0, 0.5); floatText(cx(P), P.y - 24, pick(['PUB (5 s)…', 'Votre vidéo commence après cette pub', 'RAID SHADOW…']), '#dfe6e9', 12); } }
@@ -2072,13 +2129,17 @@ function keeperTick(e, dt) { // gardien : il garde sa ligne devant le but et sui
 // --- Défends le PC
 function spawnDefTroll(F) {
   const k = pick(funPool(F)), d = EDEF[k], side = pick([-1, 1]), x = clamp(room.pc.x + side * rand(300, 440), 2 * TILE, RW - 3 * TILE);
-  const e = spawnEnemy(room, k, x, d.fly ? rand(3 * TILE, 9 * TILE) : (ROWS - 1) * TILE - d.h); e.fun = 'def'; e.sayT = 99; e.gold = false; burst(cx(e), cy(e), '#74b9ff', 8, 140, 3);
+  const e = spawnEnemy(room, k, x, d.fly ? rand(3 * TILE, 9 * TILE) : (ROWS - 1) * TILE - d.h); e.fun = 'def'; e.sayT = 99; e.gold = false; if (room.var === 'lasthit') e.hits = 2 + (floorIdx >= 1 ? 1 : 0); burst(cx(e), cy(e), '#74b9ff', 8, 140, 3);
 }
 function defTick(e, dt) {
   const F = LV(), pc = room.pc, sp = 80 + 15 * Math.min(floorIdx, 2), tx = pc.x - cx(e), ty = pc.y - pc.h / 2 - cy(e); e.anim = (e.anim || 0) + dt; e.flash -= dt;
   if (e.frozen > 0) { e.frozen -= dt; return; }
   if (EDEF[e.type].fly) { const L = Math.hypot(tx, ty) || 1; e.x += tx / L * sp * dt; e.y += ty / L * sp * dt; }
-  else { e.vx = Math.sign(tx) * sp; e.dir = Math.sign(tx); moveBody(e, dt, F.grav); if (e.onGround && e.hitWall) e.vy = -520; }
+  else {
+    const br = (room.barrs || []).find(b => b.hp > 0 && Math.sign(b.x - cx(e)) === Math.sign(tx) && Math.abs(b.x - cx(e)) < e.w / 2 + 10); // tenir la nuit : la barricade arrête les marcheurs
+    if (br) { e.vx = 0; moveBody(e, dt, F.grav); if ((e.chipT = (e.chipT ?? 0.6) - dt) <= 0) { e.chipT = 0.6; br.hp--; burst(br.x, (ROWS - 1) * TILE - 30, '#a0784a', 5, 120, 2); if (br.hp <= 0) { floatText(br.x, (ROWS - 1) * TILE - 70, 'BARRICADE CASSÉE', '#ff7675', 13); shake = 5; } } return; }
+    e.vx = Math.sign(tx) * sp; e.dir = Math.sign(tx); moveBody(e, dt, F.grav); if (e.onGround && e.hitWall) e.vy = -520;
+  }
   if (Math.abs(cx(e) - pc.x) < pc.w / 2 + e.w / 2 - 4 && cy(e) > pc.y - pc.h - e.h / 2 && cy(e) < pc.y + 4) { // il touche le PC
     e.dead = true; pc.hp = Math.max(0, pc.hp - 1); pc.flash = 0.3; shake = Math.max(shake, 4); burst(pc.x, pc.y - pc.h / 2, '#ff4757', 14, 200, 3);
     floatText(pc.x, pc.y - pc.h - 14, pick(['BUG !', '−1 PV', 'écran bleu…', 'ça lag !!']), '#ff4757', 13);
@@ -2111,6 +2172,10 @@ function drawFunStuff() { // ballon et but, PC, pubs
   if (pc) { const x0 = pc.x - pc.w / 2, y0 = pc.y - pc.h; ctx.fillStyle = pc.flash > 0 ? '#ff7675' : '#c8a165'; ctx.fillRect(x0, y0, pc.w, pc.h); ctx.strokeStyle = '#8d6e3c'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, pc.w, pc.h);
     ctx.fillStyle = pc.hp > 3 ? '#1e3799' : '#0652DD'; ctx.fillRect(x0 + 5, y0 + 5, pc.w - 10, pc.h - 16); ctx.fillStyle = '#f5f6fa'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(pc.hp > 0 ? 'LIVE' : ':(', pc.x, y0 + 18);
     ctx.fillStyle = '#000'; ctx.fillRect(x0, y0 - 9, pc.w, 5); ctx.fillStyle = pc.hp > 3 ? '#55efc4' : '#ff4757'; ctx.fillRect(x0, y0 - 9, pc.w * pc.hp / pc.max, 5); }
+  for (const b of room.barrs || []) { if (b.hp <= 0) { ctx.fillStyle = '#7a5a34'; ctx.fillRect(b.x - 14, (ROWS - 1) * TILE - 6, 28, 6); continue; } const by = (ROWS - 1) * TILE; // tenir la nuit : barricade
+    ctx.fillStyle = '#a0784a'; ctx.fillRect(b.x - 6, by - 50, 12, 50); ctx.save(); ctx.translate(b.x, by - 25); for (const a of [0.5, -0.5]) { ctx.save(); ctx.rotate(a); ctx.fillStyle = '#c8a165'; ctx.fillRect(-4, -28, 8, 56); ctx.restore(); } ctx.restore();
+    ctx.fillStyle = '#000'; ctx.fillRect(b.x - 18, by - 60, 36, 4); ctx.fillStyle = '#ffb142'; ctx.fillRect(b.x - 18, by - 60, 36 * b.hp / b.max, 4); }
+  for (const a of room.arts || []) { mbRR(a.x - 13, a.y - 10, 26, 20, 3, a.promo ? '#55efc4' : '#ff7675'); ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(a.promo ? '−50 %' : '+TVA', a.x, a.y + 3); } // les soldes
   for (const q of room.pubs || []) { ctx.fillStyle = '#f5f6fa'; ctx.fillRect(q.x - 18, q.y - 11, 36, 22); ctx.fillStyle = '#ff4757'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PUB', q.x, q.y + 1); ctx.fillStyle = '#2d3436'; ctx.font = '6px sans-serif'; ctx.fillText('passer ▸', q.x, q.y + 8); }
 }
 
@@ -2609,13 +2674,13 @@ function genRoom(type, F, c) {
     const e = spawnEnemy(r, k, W * 0.7 - d.w / 2, d.fly ? 120 : (ROWS - 1) * TILE - d.h);
     e.mini = true; e.boss = true; e.canStep = false; e.t = 0.6; e.elite = { key: 'mini', name: d.title, col: '#ff7f50', desc: d.sub }; // « boss » pour les effets (gel, mouton, BAN…), mais pas pour la fin d'étage ni le tarif du retard
   } else if (type === 'temps') { // SALLE DE JEU : Stand de tir (cibles), Raid de viewers, Tape-troll ou Troll piñata
-    r.fun = c.fun || 'cibles'; r.locked = true;
+    r.fun = c.fun || 'cibles'; r.var = c.var || null; r.locked = true;
     if (funFlat(r.fun)) { // un seul écran, sol plat et quelques plateformes : tout se voit
       if (r.fun !== 'foot') { plat(4, 14, 6); plat(COLS - 10, 14, 6); plat(12, 11, 8); } r.gh = Array(RC).fill(1);
       if (r.fun === 'taupe') r.holes = makeHoles(r);
     } else {
       buildTerrain(r, g, RC, doors, nearDoor, plat);
-      if (r.fun === 'cibles') r.targets = makeTargets(r, RC); // des cibles un peu partout, fixes ou sur des trajectoires visibles ; un tir = une cible
+      if (r.fun === 'cibles') { r.targets = makeTargets(r, RC); if (r.var === 'piratage') shuffle(r.enemies.filter(e => e.type === 'cible')).forEach((e, i) => { e.num = i + 1; }); } // des cibles un peu partout, fixes ou sur des trajectoires visibles ; un tir = une cible
       placeProps(r, F, nearDoor);
     }
   } else if (type === 'defi') { // arène : relief de combat, pas de trolls au départ ; les vagues commencent à l'entrée
@@ -4676,7 +4741,7 @@ function updateEnemy(e, dt) {
   if (e.fun === 'sus') { susTick(e, dt); return; } // Qui est l'imposteur ?
   if (e.fun === 'keeper') { keeperTick(e, dt); return; } // Croquette League
   if (e.fun === 'def') { defTick(e, dt); return; } // Défends le PC
-  if (e.fun === 'pinata') { pinataTick(e, dt); return; } // Troll piñata
+  if (e.fun === 'pinata' || e.fun === 'palcap') { pinataTick(e, dt); return; } // Troll piñata, braquage, capture
   if (e.markT > 0) e.markT -= dt;
   if (e.burnT > 0) { // brûlure : dégâts par paliers de 0,5 s
     e.burnT -= dt; e.burnAcc = (e.burnAcc || 0) + dt;
@@ -6073,6 +6138,16 @@ function drawEnemy(e) {
   ctx.save();
   if (e.mole) { ctx.beginPath(); ctx.rect(e.x - 40, 0, e.w + 80, e.mole.gy); ctx.clip(); } // Tape-troll : il sort du trou
   if (e.gold) { ctx.save(); ctx.globalAlpha = 0.45 + 0.2 * Math.sin(time * 10); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(x, y, Math.max(e.w, e.h) * 0.7, 0, 7); ctx.fill(); ctx.restore(); }
+  if (e.type === 'bulleAir') { const r = 11 + Math.sin(time * 6) * 1.5; ctx.strokeStyle = '#c7ecee'; ctx.lineWidth = 2; ctx.fillStyle = 'rgba(199,236,238,.25)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); mbCirc(x - 4, y - 4, 3, 'rgba(255,255,255,.8)'); ctx.fillStyle = '#c7ecee'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('O₂', x, y + 3); ctx.restore(); return; }
+  if (e.type === 'feuCuisine') { const g = e.mole ? clamp(e.mole.t / e.mole.life, 0, 1) : 0.5, H2 = 14 + 22 * g, by = e.y + e.h; // le feu grandit
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = ['#ff4757', '#ff9f43', '#ffd93d'][k]; const wv = Math.sin(time * 14 + k * 2) * 3; ctx.beginPath(); ctx.moveTo(x - 13 + k * 4, by); ctx.quadraticCurveTo(x - 10 + k * 3 + wv, by - H2 * (1 - k * 0.2), x + wv * 0.5, by - H2 * (1.15 - k * 0.25)); ctx.quadraticCurveTo(x + 10 - k * 3 + wv, by - H2 * (1 - k * 0.2), x + 13 - k * 4, by); ctx.fill(); }
+    if (g > 0.7 && Math.sin(time * 12) > 0) { ctx.fillStyle = '#ff4757'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', x, by - H2 - 8); } ctx.restore(); return; }
+  if (e.van) { ctx.translate(x, y); ctx.scale(e.dir < 0 ? -1 : 1, 1); const w2 = e.w / 2, h2 = e.h / 2; // le fourgon blindé
+    mbRR(-w2, -h2 + 4, e.w, e.h - 14, 5, '#b2bec3'); mbRR(w2 - 26, -h2 + 4, 26, e.h - 14, [4, 8, 2, 2], '#95a5a6'); ctx.fillStyle = '#9ad0f5'; ctx.fillRect(w2 - 20, -h2 + 9, 14, 11); ctx.fillStyle = '#2d3436'; ctx.fillRect(-w2 + 6, -h2 + 12, e.w - 40, 4);
+    ctx.save(); ctx.scale(e.dir < 0 ? -1 : 1, 1); ctx.fillStyle = '#27ae60'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('$ FONDS $', (e.dir < 0 ? 1 : -1) * 10, 4); ctx.restore();
+    for (const wx of [-w2 + 16, w2 - 16]) { mbCirc(wx, h2 - 8, 8, '#111'); mbCirc(wx, h2 - 8, 3, '#b2bec3'); }
+    if (Math.random() < 0.3) { ctx.fillStyle = '#6ab04c'; ctx.fillRect(-w2 - rand(4, 16), rand(-h2, h2 - 10), 8, 4); } ctx.restore(); return; }
+  if (e.fun === 'def' && e.hits > 0 && room.var === 'lasthit') { for (let k = 0; k < e.hits; k++) mbCirc(x - (e.hits - 1) * 4 + k * 8, e.y - 8, 2.5, e.hits === 1 ? '#ffd93d' : '#ff7675'); } // pastilles de vie : la dorée = le last hit
   if (e.type === 'potiTaupe') { drawCatHead(x, y, 13, e.col); if (e.imp && e.tellT < 0) { ctx.fillStyle = '#ff1e1e'; ctx.shadowColor = '#ff1e1e'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.arc(x - 4.5, y, 2.6, 0, 7); ctx.arc(x + 4.5, y, 2.6, 0, 7); ctx.fill(); } ctx.restore(); return; } // l'imposteur se trahit
   if (e.flash > 0) ctx.filter = 'brightness(3)';
   if (e.intangible) ctx.globalAlpha = 0.15; else if (EDEF[e.type].phase && inWall(e)) { ctx.globalAlpha = 0.75; ctx.shadowColor = '#fff'; ctx.shadowBlur = 12; } // à travers le décor : on le voit quand même venir
@@ -7606,7 +7681,7 @@ function drawMinimap() {
     const here = c === cell;
     ctx.fillStyle = here ? '#ff9f1c' : c.visited ? '#5d5d78' : '#221c33'; ctx.fillRect(px(c), py(c), cw, ch);
     ctx.strokeStyle = here ? '#fff' : c.visited ? '#aaa' : '#6a6a80'; ctx.lineWidth = 1; ctx.strokeRect(px(c) + 0.5, py(c) + 0.5, cw - 1, ch - 1);
-    const ic = c.type === 'temps' ? FUN_INFO[c.fun || 'cibles'].icon : MAP_ICON[c.type];
+    const ic = c.type === 'temps' ? FUN_INFO[funKey(c)].icon : MAP_ICON[c.type];
     if (ic) { ctx.fillStyle = here ? '#111' : roomDone(c) ? '#777788' : ROOM_SIGN[c.type].col; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(ic, px(c) + cw / 2, py(c) + 13); } // grisée une fois la clé prise / le défi réussi
     else if (c.visited && c.room && !c.room.cleared && !here) { ctx.fillStyle = '#ff7675'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚔', px(c) + cw / 2, py(c) + 12); }
     else if (!c.visited) { ctx.fillStyle = '#9a9ab0'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('?', px(c) + cw / 2, py(c) + 12); }
@@ -10357,7 +10432,7 @@ function targetPos(p, t) {
   }
 }
 function makeTargets(r, RC) {
-  const n = 8 + 3 * floorIdx, x0 = 7, span = RC - 14, moves = TARGET_MOVES[Math.min(2, floorIdx)], out = [];
+  const n = 8 + 3 * floorIdx, x0 = 7, span = RC - 14, moves = r.var === 'boucle' ? ['fixe'] : TARGET_MOVES[Math.min(2, floorIdx)], out = []; // la boucle : cibles fixes (on tire de mémoire)
   const free = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return tx > 0 && tx < RC - 1 && ty > 1 && ty < ROWS - 1 && !r.grid[ty][tx]; };
   for (let i = 0; i < n; i++) {
     let p = null;
@@ -10378,12 +10453,16 @@ function targetTick(e, dt) {
   e.pt += dt; e.anim += dt; const [x, y] = targetPos(e.path, e.pt); e.x = x - e.w / 2; e.y = y - e.h / 2;
 }
 function targetPop(e) {
+  if (room.var === 'piratage' && e.num && e.num !== room.nextNum) { if (time - (e.denyT || -9) > 0.4) { e.denyT = time; room.timeT -= 0.5; floatText(cx(e), e.y - 8, `ACCÈS REFUSÉ (${room.nextNum} d'abord) −0,5 s`, '#ff4757', 11); } return; } // le piratage : dans l'ordre
+  if (room.var === 'piratage') room.nextNum++;
   e.dead = true; burst(cx(e), cy(e), pick(['#ff4757', '#ffd93d', '#f5f6fa']), 16, 240, 4); rumble(60, 0.2);
   const left = room.enemies.filter(o => !o.dead).length;
   floatText(cx(e), e.y - 8, left ? pick(['POP', 'PAF', 'BIM', 'dans le mille', 'touché !']) : 'LA DERNIÈRE !', left ? '#ffd93d' : '#ff4757', left ? 13 : 16);
 }
 function drawCible(e) {
   ctx.save(); ctx.translate(cx(e), cy(e)); const R = e.w / 2;
+  if (room.var === 'boucle' && room.timeT !== undefined) { const tt = room.timeMax - room.timeT, vis = room.graceT > 0 || tt < 1.5 || tt % 3.5 > 3; ctx.globalAlpha = vis ? 1 : 0.05; } // la boucle : visibles au début, puis 0,5 s toutes les 3,5 s
+  if (room.var === 'piratage') { ctx.fillStyle = '#0a0f1a'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.strokeStyle = e.num === room.nextNum ? '#fcee0a' : '#00f0ff'; ctx.lineWidth = e.num === room.nextNum ? 4 : 2; ctx.beginPath(); ctx.arc(0, 0, R - 2, 0, 7); ctx.stroke(); ctx.fillStyle = e.num === room.nextNum ? '#fcee0a' : '#00f0ff'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.num, 0, 1); ctx.restore(); return; }
   for (const [k, c] of [[1, '#d63031'], [0.72, '#f5f6fa'], [0.45, '#d63031'], [0.2, '#f5f6fa']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, R * k, 0, 7); ctx.fill(); }
   ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
   ctx.restore();
