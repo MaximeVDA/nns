@@ -28,7 +28,7 @@ damagePlayer = function (n) { // compte les coups sans les appliquer
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
   hitsTaken += n * D().dmg; P.inv = P.invulnTime;
 };
-const RANGE = k => { const w = WEAPONS[k]; return w.melee ? 45 : w.whip ? 190 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
+const RANGE = k => { const w = WEAPONS[k]; return w.melee ? Math.min(140, (w.range || 64) * 0.7) : w.whip ? 190 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
 
 // Visée du robot : parfaite par défaut ; AIM.human = true pour viser comme un joueur (déc. 2026 : ~0,2 s de réaction, ~7° d'erreur).
 // Les durées cibles du jeu (troll 2-3 s, mini-boss ~11 s, boss ~33 s en Normal) se mesurent en visée humaine.
@@ -177,7 +177,7 @@ const CAL = { log: [], done: false, out: null };
 const tick = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); // pas de setTimeout : bridé quand l'onglet est caché
 // HORS_CAL : armes volontairement au-dessus de la médiane, que calibrate()/refineCal() ne touchent pas.
 // katana (16/12/2026) : prime de risque du corps à corps, réglée à la main (voir WEAPONS.katana dans game.js).
-const HORS_CAL = ['katana'];
+const HORS_CAL = []; // 20/12/2026 : le katana (onde tranchante, fin de dash protégée) n'est plus un pari de corps à corps : étalonné comme les autres
 const CAL_WEAPONS = () => Object.keys(WEAPONS).filter(k => !HORS_CAL.includes(k));
 async function calibrate({ weapons = CAL_WEAPONS(), iters = 3, perkWeapons = ['shuriken', 'chester', 'pcCarton', 'pokemon', 'claquette', 'comte'] } = {}) {
   CAL.done = false; CAL.log = [];
