@@ -251,7 +251,7 @@ const WEAPONS = {
   ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.3, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
   miniNaroue: { name: 'La Mini-Naroue', desc: 'La roue des donation goals, format poche : chaque tir emprunte une arme au hasard dans tout l\'arsenal (missile-chat, meule de Comté, téléphone, figurine…). Ou 200 pompes.', icon: '🎰', col: '#fdcb6e', dmg: 1.21, delay: 0.42, speed: 520, size: 6, count: 1, random: true },
   sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une tasse bouillante pour les trolls : lancée droit, elle ébouillante le troll touché (il brûle 2 s) et éclabousse ses voisins. Au sol, elle laisse une flaque brûlante. *sip*', icon: '🍵', col: '#6ab04c', dmg: 1.1, delay: 0.6, speed: 560, size: 7, count: 1, puddle: true, scald: 0.8, splash: 60 }, // 20/12/2026 : plus de lancer en cloche ni de dégâts seulement au sol (nul contre les volants)
-  gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. À 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 3.9, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
+  gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. Elle se pose sur le premier troll touché (ou là où tu vises), aspire tout autour, et à 100 %, l\'installation explose.', icon: '💿', col: '#a55eea', dmg: 3.9, delay: 1.1, speed: 150, size: 12, count: 1, vortex: true },
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.25, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Chaque coup envoie une onde tranchante qui traverse le groupe (coup net ×1,5 de près), et ton dash découpe tout sans te laisser à découvert.', icon: '🗡️', col: '#e8ecf5', dmg: 2.7, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 200, near: 75, nearK: 1.5, dashSlash: 9.8, dashInv: 0.3 }, // 20/12/2026 : onde tranchante à 200 px (×1,5 dans les 75 premiers px) et fin de dash protégée 0,3 s — « trop punitif, personne ne l'aime ». Étalonnage ÷2,2 : dashSlash 4,5 → 9,8 (et maîtrise 6,5 → 14) pour que le dash frappe aussi fort qu'avant. // 16/12/2026, prime de risque du corps à corps : lame ×1,5 (1,8 → 2,7), dash ×4,5 (au lieu de ×3, invulnérable : le jeu « traverse et tranche » est récompensé). Au banc (visée humaine, sans esquive), à l'étalonnage d'avant, le katana prenait ~25 % de coups de plus que l'arme médiane ; désormais il tue 20-35 % plus vite pour autant de coups. Ne pas le réétalonner vers la médiane.
   bazookat:  { name: 'Le BazooKat', desc: 'Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85 },
@@ -414,7 +414,7 @@ const WPN_CAL = {
   ballon: [0.903, 0.896, 0.841],
   miniNaroue: [0.899, 0.78, 0.783],
   sip: [1.168, 1.09, 0.948], // 20/12/2026 : jet droit qui ébouillante ; réétalonné au banc (visée humaine)
-  gta6: [1.511, 1.503, 0.79],
+  gta6: [0.791, 0.731, 0.431], // 20/12/2026 : s'arrête au curseur ou sur le premier troll et aspire plus fort une fois posé ; réétalonné au banc (visée humaine)
   patience: [0.929, 0.738, 0.74],
   katana: [0.313, 0.317, 0.305], // 20/12/2026 : onde tranchante à 200 px ; réétalonné au banc (visée humaine, le robot ne dashe pas : le dash est compté à part, voir dashSlash)
   bazookat: [1.363, 1.315, 1.173],
@@ -3521,7 +3521,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.pin) { const mine = bullets.filter(q => q.wp === wkey && q.life > 0); if (mine.length >= (wp.pinMax || 2)) { const o = mine[0]; if (o.fuse === undefined) { o.fuse = 0; o.stuck = null; } else o.fuse = Math.min(o.fuse, 0); } } // le 3e pin fait valider le plus ancien
   if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (flat) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
   if (wp.puddle) { b.puddle = true; b.life = wp.scald ? 0.9 : 2; b.pierce = false; } // thé : ~500 px en ligne droite
-  if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; }
+  if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; b.goal = P.aimPt && !spread ? clamp(dist(x, y, P.aimPt.x, P.aimPt.y), 40, 330) : 330; b.run = 0; } // 20/12/2026 : s'arrête au curseur ou sur le premier troll
   if (wp.missile) { b.missile = true; b.life = 2.6; b.pierce = false; b.homing = false; P.vx -= Math.cos(a) * 160; if (Math.random() < 0.3) floatText(x, y - 18, pick(['MIAOU', 'MIAOUUU', 'NYAAA']), '#ff9f43', 12); } // recul : c'est un bazooka
   if (wp.late) { b.late = 'go'; b.life = 4; b.pierce = false; b.dir = a; } // quart d'heure béarnais : file un peu, puis attend en l'air
   if (wp.roll) { b.roll = true; b.g = 1400; b.life = 3.2; b.pierce = true; b.dir = Math.sign(Math.cos(a)) || P.facing; b.vx = b.dir * wp.speed; b.vy = dy < -0.2 ? Math.sin(a) * 640 : 0; }
@@ -5096,8 +5096,12 @@ function update(dt) {
     if (b.bubble && (b.life <= 0 || solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE)))) { timeBubble(b.x - b.vx * dt, b.y - b.vy * dt, b.dmg); b.life = 0; continue; }
     if (b.vortex) { // GTA 6 : aspire les trolls, explose à 100 %
       if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.y -= b.vy * dt; b.vx = b.vy = 0; }
+      if (!b.parked) { // l'installation se pose : au point visé, ou dès qu'elle touche un troll (avant, elle passait à travers et explosait loin)
+        b.run += Math.hypot(b.vx, b.vy) * dt;
+        if (b.run >= b.goal || (!b.vx && !b.vy) || room.enemies.some(e => !e.dead && !e.intangible && dist(cx(e), cy(e), b.x, b.y) < b.r + Math.max(e.w, e.h) / 2)) { b.parked = true; b.vx = b.vy = 0; floatText(b.x, b.y - 26, pick(['installation…', '1 %…', 'téléchargement en cours']), '#a55eea', 11); }
+      }
       b.tick = (b.tick || 0) - dt; const sip = b.tick <= 0; if (sip) b.tick = 0.25; // le téléchargement « aspire » aussi la vie des trolls tout près
-      for (const e of room.enemies) if (!e.dead && !e.boss) { const d = dist(cx(e), cy(e), b.x, b.y); if (d < 190 * (WEAPONS.gta6.pull || 1) && d > 6) { const k = Math.min(1, 150 * dt / d); pushEnemy(e, (b.x - cx(e)) * k, (b.y - cy(e)) * k); } if (sip && d < 70) hurtEnemy(e, b.dmg * 0.12, 0, true, true); }
+      for (const e of room.enemies) if (!e.dead && !e.boss) { const d = dist(cx(e), cy(e), b.x, b.y); if (d < 190 * (WEAPONS.gta6.pull || 1) && d > 6) { const k = Math.min(1, (b.parked ? 280 : 150) * dt / d); pushEnemy(e, (b.x - cx(e)) * k, (b.y - cy(e)) * k); } if (sip && d < 70) hurtEnemy(e, b.dmg * 0.12, 0, true, true); }
       if (b.life <= 0) explode(b.x, b.y, 140 * (WEAPONS.gta6.blast || 1), b.dmg * (WEAPONS.gta6.boomK || 1), '#a55eea');
       continue;
     }
