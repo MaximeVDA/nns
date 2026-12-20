@@ -453,7 +453,7 @@ const PERK_VAL = { gonfle: 0.38, survolte: 0.39, critique: 0.375, perforant: 0.3
 // 20/12/2026 : à puissance égale au banc, on préférait quand même les armes rapides (un tir raté ou perdu sur un troll déjà
 // presque mort coûte plus cher quand on attend le suivant). Prime aux armes lentes : rien jusqu'à 0,4 s entre deux tirs,
 // puis jusqu'à +12 % de dégâts à 0,9 s et au-delà. Hors armes dont la cadence ne compte pas (rayons, orbite, charge, figurines).
-const SLOW_NO = new Set(['ringlight', 'multioutil', 'croquettes', 'patience', 'figurines', 'bazookat']); // BazooKat : missiles guidés à explosion, ils ne ratent pas (20/12/2026)
+const SLOW_NO = new Set(['ringlight', 'multioutil', 'croquettes', 'patience', 'figurines', 'bazookat', 'lanceCroq', 'gta6', 'telephone']); // guidés ou à explosion de zone : ils ne ratent pas et ne gâchent pas (20/12/2026)
 const slowK = k => SLOW_NO.has(k) ? 1 : 1 + 0.12 * clamp((WEAPONS[k].delay - 0.4) / 0.5, 0, 1);
 function wpPower(k = P.weapon, xp = P.wpXp, perks = P.wpPerks) {
   const lv = wpLevel(xp), c = (WPN_CAL[k] || [1, 1, 1])[mStage(lv)] * slowK(k);
