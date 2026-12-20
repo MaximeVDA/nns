@@ -267,9 +267,9 @@ const WEAPONS = {
   propulsion: { name: 'Le Canon de propulsion', desc: 'Les abysses de Subnauticaca : il attrape le premier troll touché et le relance sur les autres. Contre un mur, ça fait mal aussi. Les boss sont trop lourds : ils prennent juste le coup.', icon: '🌀', col: '#48dbfb', dmg: 1.4, delay: 0.55, speed: 600, size: 9, count: 1, fling: 560, flingK: 1 },
   bruiteur:   { name: 'Le Bruiteur', desc: 'Station Sébastopoubelle : il se colle (sol, mur ou troll) et bipe. Tous les trolls accourent pour voir, et leurs tirs visent le bruit. 1,8 s plus tard, il explose. Deux à la fois au plus. « Cours Forest ! »', icon: '📟', col: '#ffb142', dmg: 2.2, delay: 0.9, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, noise: true, fuse: 1.8, blast: 95, noiseMax: 2 },
   pictos:     { name: 'Le Pictos « Coup parfait »', desc: 'Lumière : l\'Expédition 33 (et demie). Chaque tir qui touche ajoute +12 % au suivant, jusqu\'à ×2,2. Un tir qui rate (mur, vide) remet le compteur à zéro. Pour ceux qui visent.', icon: '🎭', col: '#e8d5a8', dmg: 0.5, delay: 0.3, speed: 780, size: 5, count: 1, combo: 10, comboStep: 0.12 },
-  barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous qui se plante au sol. Elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
+  barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous qui se plante pile au sol sous ton curseur et cloue les trolls qui sont au pied. Elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
   plumbob:    { name: 'Le Plumbob', desc: 'Les Zims 4 : au 2e coup, le troll pique une crise (Plumbob rouge) : 3 s à taper ses voisins au lieu de toi. Et le drama est contagieux : un troll tapé par un troll en crise s\'énerve à son tour. Un boss ne se laisse pas faire : tous les 3 coups, sa crise, c\'est juste ×2 sur ce coup.', icon: '💎', col: '#2ecc71', dmg: 0.9, delay: 0.38, speed: 600, size: 6, count: 1, mood: 2, bossMood: 3, angryT: 3, rageK: 1.2, contagion: 1 },
-  pistolets:  { name: 'Les Deux Pistolets de Tomb Raideur', desc: 'Un pistolet devant, un derrière. Celui de derrière vise tout seul le troll le plus proche dans ton dos (et tire droit derrière s\'il n\'y en a pas). « incroyaaaaable. »', icon: '🤠', col: '#d9b779', dmg: 0.5, delay: 0.22, speed: 760, size: 4, count: 1, akimbo: true },
+  pistolets:  { name: 'Les Deux Pistolets de Tomb Raideur', desc: 'Deux pistolets, pan-pan : le second tire juste après le premier… sauf si un troll s\'approche dans ton dos, qu\'il vise alors tout seul. « incroyaaaaable. »', icon: '🤠', col: '#d9b779', dmg: 0.5, delay: 0.22, speed: 760, size: 4, count: 1, akimbo: true },
   tranq:      { name: 'L\'Arbalète tranquillisante', desc: 'ARK : chaque fléchette ajoute de la torpeur. À 4, le troll s\'endort 3 s, inoffensif, et prend ×2. Un boss ne dort pas (« C\'EST NUUUUL ») : à 12, il est sonné et prend ×1,5 pendant 3 s.', icon: '🏹', col: '#a29bfe', dmg: 0.95, delay: 0.42, speed: 820, size: 5, count: 1, torpor: 4, sleepT: 3 },
   // --- débloquées par l'objectif commun (une par niveau parodique) ---
   batte:      { name: 'Uzi rose de Vice Cité', desc: 'GTA 6, toujours reporté ; l\'Uzi, lui, est livré. Rafales rapides en drive-by, un peu dispersées. Chaque troll éliminé donne une étoile de recherche (+10 % de dégâts, 5 au plus)… perdues dès que tu prends un coup. À 5 étoiles, la police arrive : son hélico mitraille les trolls pendant 4 s.', icon: '🔫', col: '#ff6b9a', dmg: 0.34, delay: 0.11, speed: 820, size: 4, count: 1, jitter: 0.12, stars: true, heliT: 4 }, // 11/12/2026 : remplace la Batte (corps à corps trop punitif) ; clé « batte » gardée (déblocages, statistiques)
@@ -442,9 +442,9 @@ const WPN_CAL = {
   propulsion: [0.977, 1.065, 0.978],
   bruiteur: [1.28, 1.197, 1.076],
   pictos: [1.439, 1.448, 1.331],
-  barricade: [2.059, 1.567, 1.327],
+  barricade: [2.071, 1.587, 1.574], // 20/12/2026 : se plante sous le curseur et cloue les trolls au pied ; réétalonné au banc (visée humaine)
   plumbob: [0.809, 0.759, 0.658], // 15/12/2026 : crise au 2e coup + contagion (boss : tous les 3 coups), réétalonné
-  pistolets: [1.213, 1.101, 0.987],
+  pistolets: [0.802, 0.68, 0.624], // 20/12/2026 : le 2e pistolet tire devant (« pan-pan ») sauf troll tout près derrière ; réétalonné au banc (visée humaine)
   tranq: [1.355, 1.276, 1.239],
 };
 // gain moyen de chaque passif, mesuré au banc ; compensé dans les dégâts de base (voir RARITY)
@@ -3448,7 +3448,7 @@ function updatePlayer(dt) {
   P.bibiteCd = Math.max(0, (P.bibiteCd || 0) - dt);
   if (P.echoQ && P.echoQ.length) { // le Clip du chat : les tirs rejoués
     for (const q of P.echoQ) q.t -= dt;
-    while (P.echoQ.length && P.echoQ[0].t <= 0) { const q = P.echoQ.shift(); const b = makeShot(q.x, q.y, q.dx, q.dy, q.dmg, 0, q.wk); b.echo = true; bullets.push(b); burst(q.x, q.y, '#9146ff', 4, 80, 2); if (Math.random() < 0.03) floatText(q.x, q.y - 16, pick(['CLIPPÉ', 'replay', 'POGGERS']), '#9146ff', 11); }
+    while (P.echoQ.length && P.echoQ[0].t <= 0) { const q = P.echoQ.shift(); if (q.akimbo) { if (P.weapon === q.wk) bullets.push(makeShot(cx(P) + q.ox, P.y + q.oy, q.dx, q.dy, q.dmg, 0, q.wk)); continue; } const b = makeShot(q.x, q.y, q.dx, q.dy, q.dmg, 0, q.wk); b.echo = true; bullets.push(b); burst(q.x, q.y, '#9146ff', 4, 80, 2); if (Math.random() < 0.03) floatText(q.x, q.y - 16, pick(['CLIPPÉ', 'replay', 'POGGERS']), '#9146ff', 11); }
     P.echoQ.sort((a, b) => a.t - b.t);
   }
   if ((hit('KeyG') || bibiteReq) && P.bibites > 0 && P.bibiteCd <= 0) throwBibite();
@@ -3511,7 +3511,12 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.sticky) { b.sticky = true; b.life = 3; b.pierce = false; }
   if (wp.noise) { const mine = bullets.filter(q => q.wp === wkey && q.life > 0); if (mine.length >= (wp.noiseMax || 2)) { const o = mine[0]; if (o.fuse === undefined) { o.fuse = 0; o.stuck = null; } else o.fuse = Math.min(o.fuse, 0); } } // le 3e bruiteur fait exploser le plus ancien
   if (wp.combo && wkey === P.weapon) { b.dmg *= 1 + Math.min(P.combo || 0, wp.combo) * (wp.comboStep || 0.12); b.combo = true; if ((P.combo || 0) >= wp.combo) { b.r += 2; b.perfect = true; } } // Pictos : le compteur de coups réussis
-  if (wp.plank) { b.plank = true; b.life = 2.5; b.pierce = false; b.g = 900; b.vx = Math.cos(a) * wp.speed; b.vy = dy > 0.5 ? 200 : -(300 + 380 * Math.max(0, -Math.sin(a))); } // lancer en cloche, comme la manette
+  if (wp.plank) { // 20/12/2026 : se plante pile au sol sous le point visé (le curseur, sinon 170 px devant), 420 px au plus
+    b.plank = true; b.life = 2.5; b.pierce = false; b.g = 900;
+    const side = Math.abs(dx) > 0.2 ? Math.sign(dx) : P.facing, A = P.aimPt && !spread ? P.aimPt : { x: x + side * 170, y };
+    const tx = x + clamp(A.x - x, -420, 420), gy = groundBelow(tx, Math.max(A.y, y) - 10) ?? groundBelow(tx, 0) ?? y + 40;
+    const ty = gy - b.r, T = clamp(Math.hypot(tx - x, ty - y) / 650, 0.35, 0.75); b.vx = (tx - x) / T; b.vy = (ty - y - 0.5 * b.g * T * T) / T; // ty : le bas de la planche touche le sol pile en tx
+  }
   if (wp.pin) { const mine = bullets.filter(q => q.wp === wkey && q.life > 0); if (mine.length >= (wp.pinMax || 2)) { const o = mine[0]; if (o.fuse === undefined) { o.fuse = 0; o.stuck = null; } else o.fuse = Math.min(o.fuse, 0); } } // le 3e pin fait valider le plus ancien
   if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (flat) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
   if (wp.puddle) { b.puddle = true; b.life = 2; b.pierce = false; }
@@ -3525,7 +3530,7 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.bubble) { b.bubble = true; b.pierce = false; b.life = 1.4; }
   if (wp.rich) b.rich = true;
   if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; } // coup de katana : courte portée, traverse le groupe
-  if (b.g && dy > 0 && !b.bounce && !b.aimArc) b.vy *= 0.5;
+  if (b.g && dy > 0 && !b.bounce && !b.aimArc && !b.plank) b.vy *= 0.5;
   if (wkey === P.weapon && P.wpPerks && P.wpPerks.length && projPerkOk(wp)) { // passifs « projectile » de l'arme
     if (hasPerk('perforant')) b.pierce = true;
     if (hasPerk('chercheur')) b.homing = true;
@@ -3602,8 +3607,14 @@ function noiseBoom(b) { // le Bruiteur explose là où les trolls sont venus voi
   if (wp.burnHit) for (const e of room.enemies) if (!e.dead && dist(cx(e), cy(e), b.x, b.y) < wp.blast + 20) wpHit(e, b.dmg, { burnHit: wp.burnHit }, b.x, b.y);
   floatText(b.x, b.y - 24, pick(['BIP… BOUM', 'COURS FOREST', 'surprise !']), '#ffb142', 15);
 }
-function plantPlank(x, y, dmg) { // la Barricade : y = le haut du sol
+function plantPlank(x, y, dmg, skip = null) { // la Barricade : y = le haut du sol
   const wp = WEAPONS.barricade; if (y === null || y === undefined) return;
+  let nailed = 0; // 20/12/2026 : elle s'abat sur les trolls au pied de la barricade (sauf celui qu'elle vient de toucher en vol)
+  for (const e of room.enemies) {
+    if (e === skip || e.dead || e.intangible || EDEF[e.type].nest || EDEF[e.type].target) continue;
+    if (Math.abs(cx(e) - x) < 34 + e.w / 2 && e.y < y && e.y + e.h > y - 70) { hurtEnemy(e, dmg * (wp.slam || 1.4), 0, true, true); if (!e.boss && !e.dead) e.frozen = Math.max(e.frozen || 0, 0.4); nailed++; }
+  }
+  if (nailed) { floatText(x, y - 56, nailed > 1 ? 'CLOUÉS !' : 'CLOUÉ !', '#a0784a', 13); shake = Math.max(shake, 3); }
   while (planks.length >= (wp.plankMax || 2)) planks.shift();
   planks.push({ x, y, w: 14, h: 44, life: wp.plankLife || 8, max: wp.plankLife || 8, dmg: dmg * (wp.spike || 0.8) });
   burst(x, y - 10, '#a0784a', 10, 160, 3);
@@ -3615,7 +3626,7 @@ function levelWpHit(e, b) { // effets à l'impact des armes de niveau
     if (wp.mood) e.mood = (heavyFoe(e) ? wp.bossMood || 3 : wp.mood || 3) - 1;
     if (wp.torpor) e.torpor = (wp.torpor || 4) * (e.boss ? 3 : e.elite ? 2 : 1) - 1; }
   if (b.combo && !b.hitAny) comboHit();
-  if (wp.plank) plantPlank(b.x, groundBelow(b.x, e.y), b.dmg);
+  if (wp.plank) plantPlank(b.x, groundBelow(b.x, e.y), b.dmg, e);
   if (wp.fling && !e.dead) flingEnemy(e, b);
   if (wp.mood && !e.dead) moodHit(e, b.dmg);
   if (wp.torpor && !e.dead) torporHit(e);
@@ -3925,10 +3936,12 @@ function fireShots(x, y, dx, dy) {
     bullets.push(makeShot(x - dy / L * o, y + dx / L * o, dx, dy, playerDmg() * wp.dmg * RAR(P.rarity).dmg, spread, P.weapon));
   }
   if (wp.echo) { P.echoQ = P.echoQ || []; for (let k = 1; k <= (wp.echoN || 1); k++) P.echoQ.push({ t: wp.echo * k, x, y, dx, dy, dmg: playerDmg() * wp.dmg * RAR(P.rarity).dmg * (wp.echoK || 0.8), wk: P.weapon }); } // le Clip du chat : le replay
-  if (wp.akimbo) { // Tomb Raideur : le second pistolet tire dans le dos, sur le troll le plus proche s'il y en a un
-    const t = nearestFoe(dx, dy, -1), bx = 2 * cx(P) - x;
-    let ux = -dx / L, uy = -dy / L; if (t) { const tl = Math.hypot(cx(t) - bx, cy(t) - y) || 1; ux = (cx(t) - bx) / tl; uy = (cy(t) - y) / tl; }
-    bullets.push(makeShot(bx, y, ux, uy, base, 0, P.weapon));
+  if (wp.akimbo) { // Tomb Raideur : le second pistolet couvre tes arrières si un troll est tout près dans ton dos…
+    const t = nearestFoe(dx, dy, -1, wp.backR || 220), bx = 2 * cx(P) - x;
+    if (t) { const tl = Math.hypot(cx(t) - bx, cy(t) - y) || 1; bullets.push(makeShot(bx, y, (cx(t) - bx) / tl, (cy(t) - y) / tl, base, 0, P.weapon)); }
+    else { // … sinon il tire devant, juste après le premier : « pan-pan » (20/12/2026 : avant, il tirait dans le vide derrière)
+      P.echoQ = P.echoQ || []; P.echoQ.push({ t: 0.07, akimbo: true, ox: x - cx(P) - dy / L * 6, oy: y - P.y + dx / L * 6, dx, dy, dmg: base, wk: P.weapon });
+    }
   }
 }
 function whipLash(x, y, dx, dy, dmg) { // le Câble HDMI : coup de fouet instantané jusqu'au point visé, qui ramène les trolls touchés
