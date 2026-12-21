@@ -1709,26 +1709,39 @@ function updateSprings(dt) {
   }
 }
 // ---------- LA BIBIFFLE DE BIBITE : grenade rare et consommable (3 au plus) ----------
-// Lancée en cloche du côté où Naru regarde (trajectoire fixe, la visée ne compte pas). Elle rebondit, explose au contact
-// d'un troll ou au bout de 1,2 s : gros dégâts de zone, recul, et jamais de dégâts pour Naru.
+// 21/12/2026 : RIPOSTE AUTOMATIQUE (« on a tendance à les garder sur soi »). Dès que Naru prend un coup, une Bibiffle part toute seule,
+// à tête chercheuse, vers le meilleur endroit (un boss qu'on peut blesser, sinon le plus gros paquet de trolls). Elle traverse le décor
+// et explose au contact : gros dégâts de zone, recul, et jamais de dégâts pour Naru. Rien à toucher ? Elle reste en poche.
+// Le bouton la lance encore à la main, elle vise de la même façon.
 let bombs = [];
 function bibiteIntro() { // la première fois qu'on en ramasse une : à quoi ça sert
   if (P.bibiteSeen) return; P.bibiteSeen = true;
-  const t1 = 'La Bibiffle de Bibite !', s1 = `Personne ne sait ce que c'est. Mais ça explose. ${K('bomb')} pour la lancer (${bibMax()} au plus) : grosse explosion qui ne blesse jamais Naru.`;
-  showBanner(t1, s1, '#ff6bcb', readTime(t1, s1)); chat('ma bibiffle !!', 'Bibite');
+showBanner('🧸 La Bibiffle de Bibite !', `${bibMax()} au plus  ·  ${K('bomb')} : la lancer toi-même`, '#ff6bcb', 4.5);
+  banner.go = 'Elle part toute seule dès qu\'on te touche !'; banner.subCol = '#b2bec3'; chat('ma bibiffle !!', 'Bibite');
 }
-function throwBibite() {
+const BIB_R = 160; // rayon de l'explosion
+function bibiteTarget(x, y) { // à l'écran seulement ; ni invulnérable, ni cible de stand
+  const ok = room.enemies.filter(e => !e.dead && !e.intangible && !e.hidden && !(e.immune && !e.guardK) && !EDEF[e.type].target && !(EDEF[e.type].harmless && !e.boss) && cx(e) > camX - 40 && cx(e) < camX + W + 40);
+  let best = null, bs = -1e9;
+  for (const e of ok) {
+    let v = e.boss ? (e.immune ? 1.5 : 6) : 0; for (const o of ok) if (dist(cx(o), cy(o), cx(e), cy(e)) < BIB_R) v += o.elite ? 3 : EDEF[o.type].pack ? 0.4 : 1;
+    v -= dist(cx(e), cy(e), x, y) / 900; if (v > bs) { bs = v; best = e; }
+  }
+  return best;
+}
+function throwBibite(auto = false) {
+  const tg = bibiteTarget(cx(P), cy(P));
+  if (!tg) { if (!auto) floatText(cx(P), P.y - 24, 'personne à biffler', '#b2bec3', 12); return false; } // jamais gâchée dans le vide
   P.bibites--; P.bibiteCd = 0.35;
-  // trajectoire fixe : en cloche, du côté où Naru regarde (ni la souris, ni le stick, ni les flèches ne la changent)
-  const dx = P.facing || 1;
-  bombs.push({ x: cx(P) + dx * 12, y: P.y + 10, vx: dx * 330, vy: -520, r: 8, fuse: 1.2, bounces: 0, rot: 0 });
-  floatText(cx(P), P.y - 24, pick(['BIBIFFLE !', 'Tiens, une bibiffle', 'De la part de Bibite']), '#ff6bcb', 13);
+  bombs.push({ x: cx(P), y: P.y, vx: -(Math.sign(cx(tg) - cx(P)) || 1) * 90, vy: -360, r: 9, fuse: 3.5, age: 0, tg, rot: 0 });
+  floatText(cx(P), P.y - 40, auto ? pick(['BIBIFFLE VENGERESSE !', 'Bibite te venge !', 'RIPOSTE !']) : pick(['BIBIFFLE !', 'Tiens, une bibiffle', 'De la part de Bibite']), '#ff6bcb', auto ? 16 : 13);
   if (Math.random() < 0.4) chat(pick(['LA BIBIFFLE', 'qu\'est-ce que c\'est que ce truc', 'Bibite valide', 'ça va péter']));
+  return true;
 }
 function bibiteBoom(b) {
   // 11/12/2026 : suit la vie des trolls (mode ET étage : avant, elle ne tuait plus rien à l'étage 3) et rase tout troll ordinaire
   // dans un grand rayon. Contre un boss ou un mini-boss : 12 % de sa vie max au plus (trois Bibiffles ≈ un tiers du combat).
-  const R = 160, dmg = naruDmg() * 12 * D().ehp * trollHp();
+  const R = BIB_R, dmg = naruDmg() * 12 * D().ehp * trollHp();
   for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), b.x, b.y) < R + Math.max(e.w, e.h) / 2) {
     hurtEnemy(e, e.boss ? Math.min(dmg, e.maxHp * 0.12) : dmg, Math.sign(cx(e) - b.x) * 400, true);
     if (!e.dead && !e.boss) { pushEnemy(e, Math.sign(cx(e) - b.x) * 50, -20); e.vy = -280; }
@@ -1741,15 +1754,15 @@ function bibiteBoom(b) {
 }
 function updateBombs(dt) {
   for (const b of bombs) {
-    b.fuse -= dt; b.rot += dt * 10; b.vy += 1100 * dt;
-    const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt;
-    if (solid(Math.floor(nx / TILE), Math.floor(b.y / TILE))) { b.vx *= -0.5; } else b.x = nx;
-    const below = Math.floor((ny + b.r) / TILE), t = tileAt(Math.floor(b.x / TILE), below), S = room.gh ? floorAt(b.x) : Infinity;
-    if (b.vy > 0 && (solid(Math.floor(b.x / TILE), below) || (t === 2 && b.y + b.r <= below * TILE + 2) || ny + b.r > S)) {
-      b.y = Math.min(below * TILE, S) - b.r; b.vy = b.bounces++ < 2 ? -Math.abs(b.vy) * 0.45 : 0; b.vx *= 0.7;
-    } else if (b.vy < 0 && solid(Math.floor(b.x / TILE), Math.floor((ny - b.r) / TILE))) b.vy = 0;
-    else b.y = ny;
-    const touch = room.enemies.some(e => !e.dead && !e.intangible && b.x + b.r > e.x && b.x - b.r < e.x + e.w && b.y + b.r > e.y && b.y - b.r < e.y + e.h);
+    b.fuse -= dt; b.age += dt; b.rot += dt * 10;
+    if (!b.tg || b.tg.dead || b.tg.intangible) b.tg = bibiteTarget(b.x, b.y); // sa cible a disparu : une autre
+    if (b.age < 0.25) b.vy += 700 * dt; // elle saute de la poche…
+    else if (b.tg) { // … puis file sur sa cible, de plus en plus vite, à travers le décor
+      const a = Math.atan2(cy(b.tg) - b.y, cx(b.tg) - b.x), sp = Math.min(820, 340 + 900 * (b.age - 0.25)), k = Math.min(1, 9 * dt);
+      b.vx += (Math.cos(a) * sp - b.vx) * k; b.vy += (Math.sin(a) * sp - b.vy) * k;
+    } else { b.vx *= 0.94; b.vy = Math.sin(b.age * 8) * 40; } // plus personne : elle flotte en attendant
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    const touch = b.age > 0.25 && room.enemies.some(e => !e.dead && !e.intangible && !EDEF[e.type].target && b.x + b.r > e.x && b.x - b.r < e.x + e.w && b.y + b.r > e.y && b.y - b.r < e.y + e.h);
     if (b.fuse <= 0 || touch || b.y > H + 40) { if (b.y < H + 40) bibiteBoom(b); b.dead = true; }
     else if (Math.random() < 0.5) particles.push({ x: b.x, y: b.y - 13, vx: rand(-30, 30), vy: rand(-80, -30), life: 0.25, max: 0.25, col: pick(['#ffd93d', '#ff9f43']), size: 2.5 }); // la mèche
   }
@@ -3666,6 +3679,7 @@ function damagePlayer(n, src, tick = false) {
   if (cbOn('biz+calin')) { P.coins += 3; floatText(cx(P), P.y - 88, '+3 Narouuuz (mutuelle)', '#ffd93d', 12); } // Câlin + Business
   burst(cx(P), cy(P), '#ff4757', 14, 220);
   if (src) { P.vx = (cx(P) < src ? -1 : 1) * 260; P.vy = -300; }
+  if (P.hp > 0 && P.bibites > 0) throwBibite(true); // la Bibiffle riposte toute seule
   if (Math.random() < 0.6) chat(pick(CHAT_HIT));
   if (n > 0 && P.sheep) { // Valentin : BÈÈH
     const T = 2 * ctrlK(); let k = 0;
@@ -8294,7 +8308,7 @@ function drawTitle() {
     'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
-  L.push(`${K('bomb')} : lancer une Bibiffle de Bibite (grenade rare, ${bibMax()} au plus)`);
+  L.push(`${K('bomb')} : Bibiffle de Bibite (rare) : elle part toute seule quand on te touche`);
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
   L.forEach((l, i) => ctx.fillText(l, W / 2, 426 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
