@@ -202,7 +202,7 @@ const depthAdd = k => DEPTH[k][Math.min(floorIdx, DEPTH[k].length - 1)];
 // Au banc (médiane, quartiles) : étage 1 3 coups (2-6), étage 2 4 (3-6), étage 3 4 (2-7). Très bonne partie (épique Nv 3 à l'étage 1,
 // légendaire Nv 5 ensuite, 3 à 7 potichats) : 2 / 2 / 3 coups. ~5 % des trolls tombent en un coup (~17 % à l'étage 3 : petits trolls,
 // armes à zone ; ça ne bouge pas avec leur vie). Sans potichats ni passifs (qui fonce au boss) : ~5 coups à l'étage 3.
-const TROLL_HP = [0.64, 1.43, 3.5];
+const TROLL_HP = [0.48, 1.57, 4.4]; // 21/12/2026 : étage 1 ×0,75, étage 2 ×1,1, étage 3 ×1,25 (« les trolls du niveau 1 résistent mieux que ceux des niveaux 2 et 3 »)
 // VIE DES BOSS par étage (11/12/2026, 3e réglage) : réglée sur un très bon build (Figurines légendaires Nv 5 Critique + Exécuteur +
 // Repoussant, 7 potichats dont Titi) qui doit tenir 12-15 s au boss 3 en Facile (banc : 13 s ; 17 s en Normal). Un équipement correct
 // (épique, passifs et potichats au hasard) met alors ~40 s en Normal à chaque étage (banc : 40 / 38 / 42 s). La vie des boss et des
@@ -210,10 +210,10 @@ const TROLL_HP = [0.64, 1.43, 3.5];
 // scénario à chaque étage. Avant : ×4 à ×5 de moins, et le boss 3 tombait en 3 s avec ce build (10 potichats, passifs trop forts).
 // Les boss vulnérables par moments (Pooorc, Pharaon…) ont leur propre réglage (BOSS_CAL).
 // 11/12/2026 : boss 1 à moitié de vie (4,6 → 2,3) à l'essai : trop long et trop dur au niveau 1.
-const BOSS_HP = [2.3, 6.3, 6.6];
+const BOSS_HP = [1.65, 6.3, 17.2]; // 21/12/2026 : banc avec un équipement réaliste (étage 1 commune Nv 2 + 1 potichat ; 2 rare Nv 3 + 4 potichats + 0,5 Att. ; 3 épique Nv 5 + 6 potichats + 1 Att.) : 39 / 69 / 22 s → boss 1 ×0,72, boss 3 ×2,6 (après : 27 / 67 / 51 s)
 // MINI-BOSS : ~60 % d'un boss de l'étage, ~24 s en Normal avec l'équipement du milieu de l'étage.
 // 11/12/2026 : étage 1 divisé par 2 comme le boss 1 (4,76 → 2,38), pour garder ~60 % du boss.
-const MINI_HP = [2.38, 4.8, 9.13];
+const MINI_HP = [1.71, 4.8, 23.8]; // 21/12/2026 : comme les boss (×0,72 / ×1 / ×2,6)
 const hpK = (T) => { const f = T[Math.min(floorIdx, 2)]; return T[0] * (1 + (f / T[0] - 1) * D().depth); }; // Facile : monte plus doucement
 const trollHp = () => hpK(TROLL_HP);
 const depth = k => 1 + depthAdd(k) * D().depth; // le mode Facile monte plus doucement
@@ -394,6 +394,7 @@ const mStage = lv => (lv >= 5 ? 2 : lv >= 3 ? 1 : 0); // 0 : sans maîtrise, 1 :
 const WPN_CAL = {
   // 10/12/2026 : réétalonné en VISÉE HUMAINE (AIM.human au banc : ~0,2 s de réaction, ~7° d'erreur), 50 armes,
   // pour qu'aucune arme ne soit avantagée par une visée parfaite que personne n'a. Toutes à ±15 % du temps médian (salles + boss).
+  // 21/12/2026 (banc, 50 armes, Nv 1 et 5) : fleurFeu ×0,92, sablier ×0,95, comte / ringlight / multioutil ×1,06.
   // Puis contrôle « run complète » (salles + mini-boss + boss, 3 étages, Normal et Difficile) : retouches ringlight ×0,9, multioutil ×0,92, gta6 ×1,12, barricade ×1,05, propulsion ×0,95.
   shuriken: [0.876, 0.804, 0.566],
   chester: [0.875, 0.861, 0.773],
@@ -403,12 +404,12 @@ const WPN_CAL = {
   claquette: [0.801, 0.699, 0.73],
   banHammer: [0.505, 0.484, 0.465],
   pokemon: [0.997, 0.962, 0.711],
-  fleurFeu: [1.117, 0.91, 0.92],
+  fleurFeu: [1.028, 0.837, 0.846],
   calin: [1.364, 1.359, 1.285],
   figurines: [0.833, 0.872, 0.672],
   telephone: [1.12, 0.899, 0.876],
   cri: [0.762, 0.652, 0.634], // 20/12/2026 : ×0,7 — arme de contrôle (recul + tirs effacés), volontairement sous la médiane : elle était trop efficace
-  ringlight: [1.29, 1.175, 1.165],
+  ringlight: [1.367, 1.246, 1.235],
   croquettes: [0.855, 0.782, 0.701],
   ballon: [0.903, 0.896, 0.841],
   miniNaroue: [0.899, 0.78, 0.783],
@@ -418,12 +419,12 @@ const WPN_CAL = {
   katana: [0.313, 0.317, 0.305], // 20/12/2026 : onde tranchante à 200 px ; réétalonné au banc (visée humaine, le robot ne dashe pas : le dash est compté à part, voir dashSlash)
   bazookat: [1.363, 1.315, 1.173],
   bearnais: [1.004, 1.015, 0.885],
-  comte: [0.922, 0.893, 0.711],
+  comte: [0.977, 0.947, 0.754],
   painchoc: [1.101, 1.053, 1.063],
   manette: [0.812, 0.711, 0.682],
   terminal: [2.794, 1.906, 1.696],
   micro: [1.103, 1.119, 1.028],
-  sablier: [0.59, 0.54, 0.435], // 20/12/2026 : le temps se rattrape (×1,2 à la fin de la bulle, sur tous les trolls passés dedans) ; réétalonné au banc (visée humaine)
+  sablier: [0.56, 0.513, 0.413], // 20/12/2026 : le temps se rattrape (×1,2 à la fin de la bulle, sur tous les trolls passés dedans) ; réétalonné au banc (visée humaine)
   yaourt: [1.497, 1.513, 1.245],
   batte: [1, 0.86, 0.81], // Uzi rose (11/12/2026, banc en visée humaine) : 3 468 / 3 310 / 3 528 pour une médiane de ~3 420 (Pistolets, Shuriken, Plumbob…)
   patch: [1.004, 0.852, 0.723],
@@ -433,7 +434,7 @@ const WPN_CAL = {
   urgence: [1.012, 0.945, 0.806],
   palsphere: [0.789, 0.745, 0.713],
   drone: [1.295, 1.237, 0.914],
-  multioutil: [1.274, 1.282, 1.236],
+  multioutil: [1.35, 1.359, 1.31],
   honteux: [0.679, 0.681, 0.604],
   geopin: [0.498, 0.376, 0.348],
   cable: [0.944, 1.014, 0.907],
@@ -1222,7 +1223,7 @@ function runDetail() {
   if (!RS) return null;
   const fl = RS.fl.map(f => ({ lv: f.lv, t: Math.round((f.t1 ?? runTime) - f.t0), dmg: f.dmg, heal: f.heal, rooms: f.rooms, kills: (f.k1 ?? kills) - f.k0, retard: Math.floor((f.r1 ?? retard) - f.r0) }));
   const fam = {}; for (const f in FAMILIES) { const n = famN(f); if (n) fam[f] = n; }
-  return { dmg: RS.dmg, fl, bf: RS.bf.slice(0, 12), wp: RS.wp.slice(0, 16), buy: RS.buy.slice(0, 20), tal: RS.tal, heal: RS.heal, kills, coins: P.coins || 0, zato: P.zatoBuys || 0,
+  return { dmg: RS.dmg, fl, fun: (RS.fun || []).slice(0, 6), bf: RS.bf.slice(0, 12), wp: RS.wp.slice(0, 16), buy: RS.buy.slice(0, 20), tal: RS.tal, heal: RS.heal, kills, coins: P.coins || 0, zato: P.zatoBuys || 0,
     items: stats.items || 0, fam, wpPerks: (P.wpPerks || []).slice(0, 8), shield: P.shield || 0, hp: Math.max(0, P.hp) / 2 };
 }
 function runReport(outcome) {
@@ -1805,7 +1806,7 @@ function updateTimeRoom(dt) {
     const N = room.targetsN || 1, k = room.enemies.filter(o => !o.dead).length, f = (N - k) / N, left = Math.max(0, room.timeT), fast = !k && left >= room.timeMax * 0.3;
     for (const o of room.enemies) if (!o.dead) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 10, 160, 3); floatText(cx(o), o.y - 10, pick(['KEKW', 'raté', 'à côté']), '#dfe6e9', 11); }
     const tier = !k ? 3 : f >= 0.8 ? 2 : f >= 0.5 ? 1 : 0;
-    funReward(tier, { line: `${N - k}/${N} cibles (🥉 50 % · 🥈 80 % · 🥇 toutes)`, title: fast ? 'CARTON PLEIN' : '', heart: fast, coins: fast ? 6 : 0 });
+    funReward(tier, { score: N - k, line: `${N - k}/${N} cibles (🥉 50 % · 🥈 80 % · 🥇 toutes)`, title: fast ? 'CARTON PLEIN' : '', heart: fast, coins: fast ? 6 : 0 });
     if (!k) chat(pick(['AIMBOT', 'il a un aimbot ou quoi', 'headshot', 'tir de précision']), 'VinsGecko');
   }
 }
@@ -1981,6 +1982,7 @@ function funEnd() {
   funReward(tier);
 }
 function funReward(tier, extra = {}) { // médailles des salles de jeu (Stand de tir compris) : bronze, argent, or
+  if (RS) (RS.fun = RS.fun || []).push({ f: floorIdx + 1, lv: LV().key, k: funKey(room), tier, score: Math.round((extra.score !== undefined ? extra.score : room.fun === 'defense' && room.var !== 'lasthit' ? room.pc.hp : room.fun === 'pinata' && room.var !== 'capture' ? 100 * (1 - Math.max(0, room.pinata ? room.pinata.hp : 0) / (room.pinata ? room.pinata.maxHp : 1)) : room.score || 0) * 10) / 10, T: room.timeMax, wp: P.weapon }); // stats : régler les paliers sur de vraies parties
   const x = cx(P), y = cy(P) - 40, I = FUN_INFO[funKey(room)], names = ['', 'BRONZE', 'ARGENT', 'OR'], cols = ['#b2bec3', '#e0a060', '#dfe6e9', '#ffd93d'];
   const n = [3, 6, 8, 10][tier] + 2 * Math.min(floorIdx, 2) + (extra.coins || 0), got = [`${n} Narouuuz`];
   for (let i = 0; i < n; i++) room.pickups.push({ kind: 'coin', x: x + rand(-20, 20), y, vx: rand(-280, 280), vy: rand(-540, -260), w: 10, h: 10, t: 0 });

@@ -35,14 +35,14 @@
 <body>
 <main>
   <h1>Statistiques des parties</h1>
-  <p class="sub">Toutes les parties lancées : gagnées, perdues ou abandonnées (onglet fermé en pleine partie). Objectif : 75 % de victoires en Facile, 60 % en Normal, 40 % en Lolaptite énervée.</p>
+  <p class="sub">Toutes les parties lancées : gagnées, perdues ou abandonnées (onglet fermé en pleine partie). Objectif : 60 % de victoires en Facile, 50 % en Normal, 40 % en Lolaptite énervée.</p>
   <div class="bar" id="days"></div>
   <p class="mute" id="status">Chargement…</p>
   <div id="out"></div>
 </main>
 <script>
 const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://nns-scores.pages.dev';
-const DIFFS = [['facile', 'Facile', 0.75], ['normal', 'Normal', 0.60], ['difficile', 'Lolaptite énervée', 0.40]];
+const DIFFS = [['facile', 'Facile', 0.60], ['normal', 'Normal', 0.50], ['difficile', 'Lolaptite énervée', 0.40]];
 const CHARS = { naru: '🥷 Naru', julien: 'Julien', lola: 'Lola', vins: 'VinsGecko', lou: 'Lou', zato: '💳 Zato' };
 const KINDS = { boss: 'boss', mini: 'mini-boss', troll: 'troll', chute: 'chute', autre: 'autre' };
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -133,6 +133,15 @@ const mmss = t => t == null ? '—' : `${Math.floor(t / 60)} min ${String(Math.r
 const card = (inner, note) => `<div class="card scroll">${inner}${note ? `<p class="mute">${note}</p>` : ''}</div>`;
 const none = '<p class="mute">Pas encore de données (les parties jouées avec la nouvelle version du jeu apparaîtront ici).</p>';
 
+function funTable(s) { // salles de jeu (21/12/2026) : répartition des médailles, pour régler les paliers
+  const rows = merge(s.funRooms || [], 'k', ['n', 't0', 't1', 't2', 't3']);
+  if (!rows.length) return none;
+  const sc = wavg(s.funRooms || [], 'k', 'score', 'n'), T = wavg(s.funRooms || [], 'k', 'T', 'n');
+  rows.sort((a, b) => b.n - a.n);
+  return card(`<table><tr><th>Salle</th><th class="n">Jouées</th><th class="n">Sans médaille</th><th class="n">🥉</th><th class="n">🥈</th><th class="n">🥇</th><th class="n">Score moyen</th><th class="n">Chrono moyen</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r.k)}</td><td class="n">${r.n}</td>${['t0', 't1', 't2', 't3'].map(t => `<td class="n">${pct(r[t] / r.n)}</td>`).join('')}<td class="n">${fmt1(sc(r.k))}</td><td class="n">${fmt1(T(r.k))} s</td></tr>`).join('')}</table>`,
+    'Visé : à peu près un tiers de chaque médaille, et peu de « sans médaille ». Score : points (cibles, buts, imposteurs, PV du PC, % de la piñata selon la salle).');
+}
 function bossTable(s) {
   const rows = merge(s.bossFights, 'name', ['fights', 'won']);
   if (!rows.length) return none;
@@ -198,6 +207,7 @@ function drawDetail() {
   document.getElementById('dtabs').innerHTML = DIFF_TABS();
   document.querySelectorAll('#dtabs button').forEach(b => b.onclick = () => { diffSel = b.dataset.diff; drawDetail(); });
   document.getElementById('detail').innerHTML = `
+    <h2>Salles de jeu</h2>${funTable(s)}
     <h2>Boss et mini-boss</h2>${bossTable(s)}
     <h2>Ce qui fait perdre des cœurs</h2>${dmgTable(s)}
     <h2>Niveaux</h2>${levelTable(s)}

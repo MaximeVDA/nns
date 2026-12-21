@@ -124,7 +124,7 @@ async function stats(req, db, url) {
   const all = async (sql, ...b) => (await db.prepare(sql).bind(since, ...b).all()).results;
   const player = "COALESCE(who, pid, 'anonyme')";
   const opt = async (sql) => { try { return await all(sql); } catch (e) { return []; } }; // requêtes sur la colonne detail : vides si elle n'existe pas encore
-  const [byDiff, byFloor, killers, byChar, potis, byRescued, byWeapon, byTalent, dmgSrc, bossFights, levels, held, talents, buys, fams, byLevel] = await Promise.all([
+  const [byDiff, byFloor, killers, byChar, potis, byRescued, byWeapon, byTalent, dmgSrc, bossFights, levels, held, talents, buys, fams, byLevel, funRooms] = await Promise.all([
     all(`SELECT difficulty, COUNT(*) AS runs, SUM(outcome = 'win') AS wins, SUM(outcome = 'dead') AS deaths, SUM(outcome = 'quit') AS quits,
          COUNT(DISTINCT ${player}) AS players, ROUND(AVG(rescued), 1) AS rescued, ROUND(AVG(CASE WHEN outcome = 'win' THEN time END)) AS winTime
          FROM runs WHERE date >= ? GROUP BY difficulty`),
@@ -162,8 +162,12 @@ async function stats(req, db, url) {
          WHERE date >= ? AND detail IS NOT NULL AND outcome != 'quit' GROUP BY j.key, lvl`),
     // morts et abandons par niveau (colonne level)
     all(`SELECT difficulty, level AS lv, SUM(outcome = 'dead') AS deaths, SUM(outcome = 'quit') AS quits FROM runs WHERE date >= ? AND outcome != 'win' AND level IS NOT NULL GROUP BY difficulty, level`),
+    // salles de jeu (21/12/2026) : médailles et score moyen, pour régler les paliers sur de vraies parties
+    opt(`SELECT difficulty, json_extract(j.value, '$.k') AS k, COUNT(*) AS n, SUM(json_extract(j.value, '$.tier') = 0) AS t0, SUM(json_extract(j.value, '$.tier') = 1) AS t1,
+         SUM(json_extract(j.value, '$.tier') = 2) AS t2, SUM(json_extract(j.value, '$.tier') = 3) AS t3, ROUND(AVG(json_extract(j.value, '$.score')), 1) AS score, ROUND(AVG(json_extract(j.value, '$.T')), 1) AS T
+         FROM runs, json_each(runs.detail, '$.fun') AS j WHERE date >= ? AND detail IS NOT NULL GROUP BY difficulty, k ORDER BY n DESC`),
   ]);
-  return json(req, { days, since, byDiff, byFloor, killers, byChar, potis, byRescued, byWeapon, byTalent, dmgSrc, bossFights, levels, held, talents, buys, fams, byLevel });
+  return json(req, { days, since, byDiff, byFloor, killers, byChar, potis, byRescued, byWeapon, byTalent, dmgSrc, bossFights, levels, held, talents, buys, fams, byLevel, funRooms });
 }
 
 export default {
