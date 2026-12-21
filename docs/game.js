@@ -874,13 +874,14 @@ function julienTaunt(a, dt) {
 }
 
 // --- POTICHATS : chacun donne un passif qui change la façon de jouer. Les familles se combinent ---
+// go2 / go3 (familles) et go (combinaisons) : la même chose en UNE phrase, pour la carte affichée quand on la débloque
 const FAMILIES = { // 6 familles de 4 potichats (déc. 2026) : chaque bonus agit sur les mécaniques de ses membres
-  mob:   { name: 'Mobilité', icon: '💨', col: '#74b9ff', b2: 'charges de dash rechargées en 1 s au lieu de 1,3 s', b3: 'charges de dash rechargées en 0,7 s' },
-  chaos: { name: 'Chaos', icon: '🔥', col: '#ff7f50', b2: 'aura, flaques et éclats 25 % plus grands, trolls projetés 25 % plus loin', b3: 'aura, flaques et éclats 50 % plus grands, trolls projetés 50 % plus loin' },
-  team:  { name: 'Équipe', icon: '🐱', col: '#00b894', b2: 'tes alliés (potichats, figurines, Pal, compagnons) frappent 25 % plus fort', b3: 'tes alliés frappent 50 % plus fort' },
-  chat:  { name: 'Chat', icon: '📢', col: '#ff6b9a', b2: 'ban, moutons, danse et ralenti : 30 % plus fréquents ou plus longs', b3: 'ban, moutons, danse et ralenti : 60 % plus fréquents ou plus longs' },
-  calin: { name: 'Câlin', icon: '💗', col: '#ff9ff3', b2: 'au début de chaque étage, tes câlins remontent à 1', b3: 'au début de chaque étage, tes câlins remontent à 2' },
-  biz:   { name: 'Business', icon: '💰', col: '#ffd93d', b2: 'boutique de Zato à −20 %', b3: 'boutique de Zato à −35 %, et +5 Narouuuz par coffre' },
+  mob:   { name: 'Mobilité', icon: '💨', col: '#74b9ff', go2: 'Tes dashs se rechargent plus vite !', go3: 'Tes dashs se rechargent presque 2 fois plus vite !', b2: 'charges de dash rechargées en 1 s au lieu de 1,3 s', b3: 'charges de dash rechargées en 0,7 s' },
+  chaos: { name: 'Chaos', icon: '🔥', col: '#ff7f50', go2: 'Aura, flaques et éclats : 25 % plus grands !', go3: 'Aura, flaques et éclats : 50 % plus grands !', b2: 'aura, flaques et éclats 25 % plus grands, trolls projetés 25 % plus loin', b3: 'aura, flaques et éclats 50 % plus grands, trolls projetés 50 % plus loin' },
+  team:  { name: 'Équipe', icon: '🐱', col: '#00b894', go2: 'Tes alliés frappent 25 % plus fort !', go3: 'Tes alliés frappent 50 % plus fort !', b2: 'tes alliés (potichats, figurines, Pal, compagnons) frappent 25 % plus fort', b3: 'tes alliés frappent 50 % plus fort' },
+  chat:  { name: 'Chat', icon: '📢', col: '#ff6b9a', go2: 'Ban, moutons, danse et ralenti : 30 % plus efficaces !', go3: 'Ban, moutons, danse et ralenti : 60 % plus efficaces !', b2: 'ban, moutons, danse et ralenti : 30 % plus fréquents ou plus longs', b3: 'ban, moutons, danse et ralenti : 60 % plus fréquents ou plus longs' },
+  calin: { name: 'Câlin', icon: '💗', col: '#ff9ff3', go2: 'Tu commences chaque étage avec au moins 1 câlin !', go3: 'Tu commences chaque étage avec au moins 2 câlins !', b2: 'au début de chaque étage, tes câlins remontent à 1', b3: 'au début de chaque étage, tes câlins remontent à 2' },
+  biz:   { name: 'Business', icon: '💰', col: '#ffd93d', go2: 'Zato te fait 20 % de réduction !', go3: 'Zato te fait 35 % de réduction, et +5 Narouuuz par coffre !', b2: 'boutique de Zato à −20 %', b3: 'boutique de Zato à −35 %, et +5 Narouuuz par coffre' },
 };
 const famN = f => (P && P.perks ? P.perks.filter(pc => pc.fam === f).length : 0);
 const allyK = () => (famN('team') >= 3 ? 1.5 : famN('team') >= 2 ? 1.25 : 1); // famille Équipe : la bande frappe plus fort
@@ -888,21 +889,21 @@ let allySrc = false; // un coup porté par un allié hors tir (compagnon, écho 
 // COMBINAISONS (déc. 2026) : 1 potichat de chacune de deux familles différentes = un effet qui marie les deux thèmes.
 // Une seule fois par paire, quel que soit le nombre de potichats. Clé = les deux familles, triées.
 const COMBOS = {
-  'chaos+mob':   { name: 'Tornade', desc: 'ton dash blesse et repousse les trolls traversés' },
-  'mob+team':    { name: 'En escouade', desc: 'quand tu dashes, tes potichats foncent avec toi et bousculent les trolls' },
-  'chat+mob':    { name: 'Action de clip', desc: 'un troll éliminé en l\'air ou en dash fait hurler le chat : les trolls proches sont sonnés 1 s' },
-  'calin+mob':   { name: 'Repli', desc: 'touché : tous tes dashs sont rechargés, pour fuir' },
-  'biz+mob':     { name: 'Livraison express', desc: 'ton dash aspire les Narouuuz à l\'écran' },
-  'chaos+team':  { name: 'Feu nourri', desc: 'tes potichats tirent à tour de rôle : +20 % des dégâts de ton arme' },
-  'chaos+chat':  { name: 'Pluie d\'emotes', desc: 'toutes les 20 s, le chat spamme : des emotes tombent sur les trolls' },
-  'calin+chaos': { name: 'Amour vache', desc: 'touché : les trolls proches prennent des dégâts' },
-  'biz+chaos':   { name: 'Multi-kill', desc: '2 trolls éliminés en moins d\'une demi-seconde : +3 Narouuuz' },
-  'chat+team':   { name: 'Les modos', desc: 'toutes les 8 s, un de tes potichats sonne 1,5 s le troll le plus proche (un boss encaisse +30 %)' },
-  'calin+team':  { name: 'Câlin collectif', desc: 'chaque potichat sauvé te donne un câlin' },
-  'biz+team':    { name: 'Cagnotte d\'équipe', desc: 'tes potichats ramassent pour toi les Narouuuz près d\'eux' },
-  'calin+chat':  { name: 'Soutien du chat', desc: 'à 1 cœur, le chat t\'envoie un câlin (une fois par étage)' },
-  'biz+chat':    { name: 'Bits', desc: 'salle nettoyée sans être touché : le chat te donne 5 Narouuuz' },
-  'biz+calin':   { name: 'Mutuelle', desc: 'chaque coup pris te rembourse 3 Narouuuz' },
+  'chaos+mob':   { name: 'Tornade', go: 'Ton dash blesse et repousse les trolls !', desc: 'ton dash blesse et repousse les trolls traversés' },
+  'mob+team':    { name: 'En escouade', go: 'Tes potichats foncent avec toi quand tu dashes !', desc: 'quand tu dashes, tes potichats foncent avec toi et bousculent les trolls' },
+  'chat+mob':    { name: 'Action de clip', go: 'Un troll tué en l\'air ou en dash sonne ses voisins !', desc: 'un troll éliminé en l\'air ou en dash fait hurler le chat : les trolls proches sont sonnés 1 s' },
+  'calin+mob':   { name: 'Repli', go: 'Quand on te touche, tous tes dashs se rechargent !', desc: 'touché : tous tes dashs sont rechargés, pour fuir' },
+  'biz+mob':     { name: 'Livraison express', go: 'Ton dash aspire tous les Narouuuz à l\'écran !', desc: 'ton dash aspire les Narouuuz à l\'écran' },
+  'chaos+team':  { name: 'Feu nourri', go: 'Tes potichats tirent à tour de rôle !', desc: 'tes potichats tirent à tour de rôle : +20 % des dégâts de ton arme' },
+  'chaos+chat':  { name: 'Pluie d\'emotes', go: 'Toutes les 20 s, il pleut des emotes sur les trolls !', desc: 'toutes les 20 s, le chat spamme : des emotes tombent sur les trolls' },
+  'calin+chaos': { name: 'Amour vache', go: 'Quand on te touche, les trolls proches sont blessés !', desc: 'touché : les trolls proches prennent des dégâts' },
+  'biz+chaos':   { name: 'Multi-kill', go: '2 trolls éliminés d\'affilée : +3 Narouuuz !', desc: '2 trolls éliminés en moins d\'une demi-seconde : +3 Narouuuz' },
+  'chat+team':   { name: 'Les modos', go: 'Toutes les 8 s, un potichat sonne le troll le plus proche !', desc: 'toutes les 8 s, un de tes potichats sonne 1,5 s le troll le plus proche (un boss encaisse +30 %)' },
+  'calin+team':  { name: 'Câlin collectif', go: 'Chaque potichat sauvé te donne un câlin !', desc: 'chaque potichat sauvé te donne un câlin' },
+  'biz+team':    { name: 'Cagnotte d\'équipe', go: 'Tes potichats ramassent les Narouuuz pour toi !', desc: 'tes potichats ramassent pour toi les Narouuuz près d\'eux' },
+  'calin+chat':  { name: 'Soutien du chat', go: 'À 1 cœur, le chat t\'envoie un câlin (1 fois par étage) !', desc: 'à 1 cœur, le chat t\'envoie un câlin (une fois par étage)' },
+  'biz+chat':    { name: 'Bits', go: 'Salle nettoyée sans être touché : +5 Narouuuz !', desc: 'salle nettoyée sans être touché : le chat te donne 5 Narouuuz' },
+  'biz+calin':   { name: 'Mutuelle', go: 'Chaque coup pris te rapporte 3 Narouuuz !', desc: 'chaque coup pris te rembourse 3 Narouuuz' },
 };
 const comboIcons = k => k.split('+').map(f => FAMILIES[f].icon).join('');
 const activeCombos = (pk = P && P.perks || []) => Object.keys(COMBOS).filter(k => k.split('+').every(f => pk.some(pc => pc.fam === f)));
@@ -5824,7 +5825,7 @@ function update(dt) {
   for (const f of floats) { f.life -= dt; f.y -= 30 * dt; }
   floats = floats.filter(f => f.life > 0);
   if (lastWords) { lastWords.life -= dt; lastWords.y -= 9 * dt; if (lastWords.life <= 0 || lastWords.room !== room) lastWords = null; }
-  if (banner) { banner.life -= dt; if (banner.life <= 0) { banner = bannerNext; bannerNext = null; } }
+  if (banner) { banner.life -= dt; if (banner.life <= 0) { if (banner.next) banner = banner.next; else { banner = bannerNext; bannerNext = null; } } }
   shake = Math.max(0, shake - 40 * dt); fade = Math.max(0, fade - 3 * dt);
 
   // chat ambiant
@@ -5833,6 +5834,7 @@ function update(dt) {
   chatLog.forEach(c => c.life -= dt);
 }
 
+const SYN_CARD = { poti: 3.2, syn: 3.2, max: 2 }; // secondes de la carte du potichat puis de chaque synergie ; nombre de cartes de synergie
 function freeCage(c) {
   const pc = c.poti;
   if (c.grp) for (const o of room.cages) if (o !== c && o.grp === c.grp && o.hp > 0) { o.hp = 0; potiQueue.unshift(o.poti); burst(o.x + 15, o.y + 15, '#b2bec3', 10, 160); floatText(o.x + 15, o.y - 10, 'retour dans le paquet', '#b2bec3', 11); } // VinsGecko : les autres choix repartent
@@ -5845,15 +5847,20 @@ function freeCage(c) {
   const fam = FAMILIES[pc.fam], fresh = synergyLines().filter(l => !before.includes(l));
   const cbNew = activeCombos().filter(k => !cbBefore.includes(k)); // nouvelles combinaisons de familles
   if (cbOn('calin+team')) { P.shield += 2; floatText(cx(P), P.y - 70, '+1 câlin (Câlin collectif)', '#ff9ff3', 13); } // Équipe + Câlin
-  // une seule phrase, en grand (21/12/2026) ; en dessous, seulement ce qui vient de s'activer. Tout le détail est à la pause.
-  const fbN = pc.fam === CH().fam ? famN(pc.fam) : 0, news = [];
-  if (fresh.length) news.push(`famille ${fam.name} ×${famN(pc.fam)}`);
-  if (fbN && fbN <= 3) news.push(`⭐ bonus de ${CH().name} niveau ${fbN}`);
-  if (cbNew.length) news.push(cbNew.length > 1 ? `🤝 ${cbNew.length} combinaisons` : `🤝 ${COMBOS[cbNew[0]].name}`);
-  showBanner(`🐱 ${pc.name} rejoint l'équipe !`, `${fam.icon} ${fam.name}  ·  ${news.length ? 'Nouveau : ' + news.join(', ') + '  ·  ' : ''}${detailsHint()}`, fam.col, news.length ? 5 : 4.5);
-  banner.go = pc.go; banner.subCol = news.length ? '#ffd93d' : '#b2bec3';
+  // une seule phrase, en grand (21/12/2026) : d'abord ce qu'il apporte, puis une carte par synergie débloquée (2 au plus,
+  // les autres sont nommées en petit). Tout le détail est à la pause.
+  const fbN = pc.fam === CH().fam ? famN(pc.fam) : 0, nF = famN(pc.fam), syn = [];
+  if (fresh.length) syn.push({ name: `${fam.icon} Famille ${fam.name} ×${nF}`, go: nF >= 3 ? fam.go3 : fam.go2, col: fam.col });
+  for (const k of cbNew) syn.push({ name: `${comboIcons(k)} ${COMBOS[k].name}`, go: COMBOS[k].go, col: '#7fd8ff' });
+  const bonus = fbN && fbN <= 3 ? `⭐ bonus de ${CH().name} niveau ${fbN}` : '';
+  showBanner(`🐱 ${pc.name} rejoint l'équipe !`, `${fam.icon} ${fam.name}  ·  ${bonus ? bonus + '  ·  ' : ''}${detailsHint()}`, fam.col, syn.length ? SYN_CARD.poti : 4.5);
+  banner.go = pc.go; banner.subCol = bonus ? '#ffd93d' : '#b2bec3';
+  let last = banner; const shown = syn.slice(0, SYN_CARD.max), rest = syn.slice(SYN_CARD.max);
+  shown.forEach((y, i) => { // à la suite, sans attendre dans bannerNext (un petit bandeau ne peut pas les effacer)
+    const end = i === shown.length - 1 && rest.length ? `et aussi : ${rest.map(o => o.name).join(', ')}  ·  ` : '';
+    last = last.next = { title: `🤝 SYNERGIE — ${y.name}`, go: y.go, sub: end + detailsHint(), subCol: end ? '#ffd93d' : '#b2bec3', col: y.col, life: SYN_CARD.syn, minor: false, small: false };
+  });
   if (cbNew.length) {
-    cbNew.forEach((k, i) => floatText(cx(P), P.y - 90 - i * 18, `🤝 ${comboIcons(k)} ${COMBOS[k].name} !`, '#7fd8ff', 15, 2.5));
     chat(pick(['COMBO DE FAMILLES', 'oh la synergie', 'ça se combine !!', 'le build prend forme']));
   }
   chat(pick(['merci Naru <3', 'LIBRE !', 'câlin !!', 'je reste avec toi']), pc.name);
