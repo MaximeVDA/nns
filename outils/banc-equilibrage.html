@@ -28,7 +28,7 @@ damagePlayer = function (n) { // compte les coups sans les appliquer
   if (P.inv > 0 || P.dashT > 0 || state !== 'play') return;
   hitsTaken += n * D().dmg; P.inv = P.invulnTime;
 };
-const RANGE = k => { const w = WEAPONS[k]; return w.melee ? Math.min(140, (w.range || 64) * 0.7) : w.whip ? 190 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
+const RANGE = k => { const w = WEAPONS[k]; return w.shotgun ? 80 : w.melee ? Math.min(140, (w.range || 64) * 0.7) : w.whip ? 190 : w.cone ? 150 : w.beam ? 400 : w.roll || w.trap ? 120 : 260; };
 
 // Visée du robot : parfaite par défaut ; AIM.human = true pour viser comme un joueur (déc. 2026 : ~0,2 s de réaction, ~7° d'erreur).
 // Les durées cibles du jeu (troll 2-3 s, mini-boss ~11 s, boss ~33 s en Normal) se mesurent en visée humaine.
