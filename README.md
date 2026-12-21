@@ -94,7 +94,7 @@ Shuriken, Le ChesterSong (notes à tête chercheuse), Beignets de poulpe (évent
 
 - **Shuriken** : tous les 4 tirs, un shuriken géant qui traverse tout.
 - **PC en carton** : plus rapide, éclate en 5 composants (RAM, GPU…, 35 % des dégâts chacun) sur les trolls voisins.
-- **Mini-Naroue** : prête la même arme 5 s (icône sous le viseur), avec sa vraie cadence ; 1 tirage sur 10 est un JACKPOT (trois tirs à la fois), 1 sur 3 avec la maîtrise. La maîtrise « Donation goal » ne marchait pas : réparée.
+- **Mini-Naroue** : prête la même arme pour toute la salle (icône sous le viseur), avec sa vraie cadence ; nouveau tirage seulement en entrant dans une **nouvelle** salle (revenir sur ses pas ne relance pas). 1 tirage sur 10 est un JACKPOT (trois tirs à la fois, ×1,35 au total), 1 sur 3 avec la maîtrise. La maîtrise « Donation goal » ne marchait pas : réparée.
 - **Quart d'heure béarnais** (trop fort) : 6 tirs en attente au plus ; au 6e, la salve part toute seule, puis 0,85 s de pause.
 - **Fleur de feu** : à chaque rebond, saute sur le troll le plus proche ; brûle ; un troll tué éclate en trois petites fleurs (2 générations).
 - **Ballon** : +15 % de dégâts par rebond (×2 au plus) ; s'il revient sur Naru, reprise de volée vers le viseur (+20 %, 3 fois).
