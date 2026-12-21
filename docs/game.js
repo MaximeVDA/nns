@@ -61,9 +61,10 @@ const K = a => PAD_LABEL[inputMode][a];
 // souris : clic gauche maintenu = tir vers le curseur
 const mouse = { x: 0, y: 0, down: false };
 const toCanvas = e => { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height; };
-cv.addEventListener('pointermove', e => { toCanvas(e); });
+let aimSrc = null; // d'où vient la visée : souris, flèches ou stick (voir updateAim)
+cv.addEventListener('pointermove', e => { toCanvas(e); aimSrc = 'mouse'; });
 let bibiteReq = false; // clic droit : lancer une Bibiffle de Bibite
-cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; } if (e.button === 2 && state === 'play') { bibiteReq = true; inputMode = 'kb'; } });
+cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; aimSrc = 'mouse'; } if (e.button === 2 && state === 'play') { bibiteReq = true; inputMode = 'kb'; } });
 addEventListener('pointerup', e => { if (e.button === 0) mouse.down = false; });
 addEventListener('blur', () => { mouse.down = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -239,35 +240,35 @@ const WEAPONS = {
   pcCarton:  { name: 'PC en carton', desc: 'Lent, lourd, dévastateur.', icon: '📦', col: '#c8a165', dmg: 2.42, delay: 0.65, speed: 340, size: 12, count: 1 },
   fibre:     { name: 'Fibre optique', desc: 'Adieu le lag. Rayons rapides et perçants.', icon: '📡', col: '#00d2d3', dmg: 0.36, delay: 0.16, speed: 900, size: 4, count: 1, pierce: true },
   claquette: { name: 'Claquette boomerang', desc: 'Le confort avant tout. Elle revient toujours.', icon: '🩴', col: '#54a0ff', dmg: 1.94, delay: 0.5, speed: 560, size: 9, count: 1, pierce: true, boomerang: true },
-  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Tir en cloche, frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 2.47, delay: 0.48, speed: 480, size: 10, count: 1, gravity: 900, pierce: true, aimArc: true },
+  banHammer: { name: 'Marteau BAN', desc: 'Emprunté à Lolaptite. Lourd, lancé droit devant, traverse et frappe fort.', icon: '🔨', col: '#b2bec3', dmg: 2.47, delay: 0.48, speed: 640, size: 10, count: 1, straight: 420, gravity: 900, pierce: true },
   pokemon:   { name: 'Cartes Pokémon holo', desc: 'Deux cartes brillantes à la volée.', icon: '🃏', col: '#f9ca24', dmg: 0.38, delay: 0.2, speed: 620, size: 5, count: 2, spread: 0.1 },
-  fleurFeu:  { name: 'Fleur de feu (en pot)', desc: 'Naru l\'a admirée 45 minutes : elle a pris feu. Elle rebondit, elle brûle, et elle réclame quand même de l\'eau.', icon: '🔥', col: '#ff7b25', dmg: 1.45, delay: 0.45, speed: 430, size: 7, count: 1, gravity: 1300, bounce: true },
+  fleurFeu:  { name: 'Fleur de feu (en pot)', desc: 'Naru l\'a admirée 45 minutes : elle a pris feu. Elle rebondit, elle brûle, et elle réclame quand même de l\'eau.', icon: '🔥', col: '#ff7b25', dmg: 1.45, delay: 0.45, speed: 600, size: 7, count: 1, straight: 380, gravity: 1300, bounce: true },
   calin:     { name: 'Câlin collectif électrique', desc: 'Validé par les Câlineurs : 10 000 volts d\'affection. Un troll touché, et tous ses voisins y passent.', icon: '⚡', col: '#7fd8ff', dmg: 0.88, delay: 0.4, speed: 400, size: 8, count: 1, chain: true },
-  figurines: { name: 'La Collection de VinsGecko', desc: 'VinsGecko te prête sa précieuse collection de figurines (Monster Hunter, Bionicle, geckos…). Lance-les : elles tirent pour toi. Une rayure et il te bannit à vie.', icon: '🦎', col: '#00b894', dmg: 0.99, delay: 0.85, speed: 420, size: 8, count: 1, gravity: 1100, deploy: true },
-  telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il cogne, se colle au troll et explose. Deux sur le même troll : DOUBLE APPEL, ça saute tout de suite. Un troll tué par l\'explosion explose à son tour, et ça fait boule de neige.', icon: '📱', col: '#ff4757', dmg: 2.4, delay: 0.6, speed: 560, size: 8, count: 1, gravity: 900, aimArc: true, sticky: true, fuse: 0.9, blast: 95, bump: 0.35, chainK: 0.6, chainMax: 3 },
+  figurines: { name: 'La Collection de VinsGecko', desc: 'VinsGecko te prête sa précieuse collection de figurines (Monster Hunter, Bionicle, geckos…). Lance-les : elles tirent pour toi. Une rayure et il te bannit à vie.', icon: '🦎', col: '#00b894', dmg: 0.99, delay: 0.85, speed: 420, size: 8, count: 1, straight: 170, gravity: 1100, deploy: true },
+  telephone:  { name: 'Le Téléphone à 1 %', desc: 'Toujours à 1 %, jamais chargé. Il cogne, se colle au troll et explose. Deux sur le même troll : DOUBLE APPEL, ça saute tout de suite. Un troll tué par l\'explosion explose à son tour, et ça fait boule de neige.', icon: '📱', col: '#ff4757', dmg: 2.4, delay: 0.6, speed: 640, size: 8, count: 1, straight: 360, gravity: 900, sticky: true, fuse: 0.9, blast: 95, bump: 0.35, chainK: 0.6, chainMax: 3 },
   cri:        { name: 'Le Cri de Naru', desc: 'Tiré du clip « Imitation cri ». Peu de dégâts, mais les trolls reculent, et toutes les 2 s, le cri à pleine voix efface leurs tirs : ils s\'envolent avec leur dignité.', icon: '📣', col: '#ff9ff3', dmg: 1.55, delay: 0.6, speed: 0, size: 0, count: 1, cone: true, range: 220, eraseCd: 2 },
   ringlight:  { name: 'La Ring Light', desc: 'Éclairage studio 5 000 lumens. Maintiens la flèche : ça brûle de plus en plus, mais Naru avance moins vite, ébloui par son propre talent.', icon: '💡', col: '#fff3b0', dmg: 0.15, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 620 },
   croquettes: { name: 'Les Croquettes en orbite', desc: 'Officielles de la Croquette League. Elles tournent autour de toi et mordent au contact ; les flèches en lancent une, une autre la remplace.', icon: '🥣', col: '#c0843d', dmg: 1.21, delay: 0.3, speed: 540, size: 6, count: 1, orbit: 4, orbitDmg: 0.5 },
-  ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.3, delay: 0.75, speed: 470, size: 16, count: 1, gravity: 900, ricochet: true },
+  ballon:     { name: 'Le Ballon de la Croquette League', desc: 'Le ballon du 1v1 contre Julien. Il ricoche partout : murs, plafond, trolls. Calculated.', icon: '⚽', col: '#dfe6e9', dmg: 1.3, delay: 0.75, speed: 560, size: 16, count: 1, straight: 300, gravity: 900, ricochet: true },
   miniNaroue: { name: 'La Mini-Naroue', desc: 'La roue des donation goals, format poche : chaque tir emprunte une arme au hasard dans tout l\'arsenal (missile-chat, meule de Comté, téléphone, figurine…). Ou 200 pompes.', icon: '🎰', col: '#fdcb6e', dmg: 1.21, delay: 0.42, speed: 520, size: 6, count: 1, random: true },
   sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une tasse bouillante pour les trolls : lancée droit, elle ébouillante le troll touché (il brûle 2 s) et éclabousse ses voisins. Au sol, elle laisse une flaque brûlante. *sip*', icon: '🍵', col: '#6ab04c', dmg: 1.1, delay: 0.6, speed: 560, size: 7, count: 1, puddle: true, scald: 0.8, splash: 60 }, // 20/12/2026 : plus de lancer en cloche ni de dégâts seulement au sol (nul contre les volants)
-  gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. Elle se pose sur le premier troll touché (ou là où tu vises), avale les trolls ET leurs tirs, et explose à 100 %. Plus elle en avale, plus ça saute.', icon: '💿', col: '#a55eea', dmg: 3.9, delay: 1.1, speed: 420, size: 12, count: 1, vortex: true, install: 1.3 },
+  gta6:       { name: 'Le Téléchargement de GTA 6', desc: '200 Go qui aspirent tout : les trolls, ta bande passante, ton espoir. Elle se pose sur le premier troll touché, avale les trolls ET leurs tirs, et explose à 100 %. Plus elle en avale, plus ça saute.', icon: '💿', col: '#a55eea', dmg: 3.9, delay: 1.1, speed: 420, size: 12, count: 1, vortex: true, install: 1.3 },
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.25, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
   katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Il renvoie les tirs des trolls à l\'expéditeur, coupe deux fois plus fort de près, et un troll tué par ton dash te rend ton dash : enchaîne !', icon: '🗡️', col: '#e8ecf5', dmg: 2.7, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 200, near: 100, nearK: 2, dashSlash: 9.8, dashInv: 0.3, parry: 2 }, // 20/12/2026 : onde tranchante à 200 px (×1,5 dans les 75 premiers px) et fin de dash protégée 0,3 s — « trop punitif, personne ne l'aime ». Étalonnage ÷2,2 : dashSlash 4,5 → 9,8 (et maîtrise 6,5 → 14) pour que le dash frappe aussi fort qu'avant. // 16/12/2026, prime de risque du corps à corps : lame ×1,5 (1,8 → 2,7), dash ×4,5 (au lieu de ×3, invulnérable : le jeu « traverse et tranche » est récompensé). Au banc (visée humaine, sans esquive), à l'étalonnage d'avant, le katana prenait ~25 % de coups de plus que l'arme médiane ; désormais il tue 20-35 % plus vite pour autant de coups. Ne pas le réétalonner vers la médiane.
   bazookat:  { name: 'Le BazooKat', desc: 'Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85 },
   bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer et toute la salve part d\'un coup vers les trolls (au bout de 2,5 s, elle part de toute façon). Des tirs patients font des tirs plus forts, et la salve se répartit entre les trolls.', icon: '⏰', col: '#ff9f43', dmg: 0.78, delay: 0.26, speed: 520, size: 7, count: 1, late: true },
   comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule au sol, grimpe les marches, écrase tout sur son passage… et bondit sur les trolls volants qui la narguent.', icon: '🧀', col: '#ffd32a', dmg: 1.33, delay: 0.6, speed: 330, size: 11, count: 1, roll: true },
   painchoc:  { name: 'Le Pain au chocolat', desc: 'Ou la chocolatine. Le débat est interdit au Narubar (Nindô n°2), alors il se règle ici : au premier troll touché, le tir se coupe en deux, puis encore en deux.', icon: '🥐', col: '#d4a056', dmg: 1.2, delay: 0.45, speed: 560, size: 7, count: 1, split: 2 },
-  manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2.09, delay: 0.6, speed: 420, size: 8, count: 1, gravity: 1100, trap: true },
+  manette:   { name: 'La Manette déconnectée', desc: 'Elle se déconnecte toute seule. Les trolls aussi, maintenant : pose-la au sol (3 au maximum) et elle explose en colonne quand un troll passe dessus… ou au-dessus.', icon: '🎮', col: '#636e72', dmg: 2.09, delay: 0.6, speed: 420, size: 8, count: 1, straight: 130, gravity: 1100, trap: true },
   terminal:  { name: 'Le Terminal sans contact de Zato', desc: 'Loué par Zato, frais de dossier offerts (pas les autres). Chaque tir encaisse 1 Narouuuz et lance une grosse pièce perçante. Plus un sou ? Il tire « à crédit » : un petit ticket d\'ardoise qui pique moins fort. Zato note tout.', icon: '💳', col: '#ffd93d', dmg: 1.11, delay: 0.42, speed: 560, size: 9, count: 1, pay: true, broke: 0.35 },
   micro:     { name: 'Le Micro de karaoké', desc: 'Tiré du clip « Karaoké ». Les ondes traversent les murs et s\'élargissent en avançant : de plus en plus larges, de moins en moins justes.', icon: '🎤', col: '#ff9ff3', dmg: 1.54, delay: 0.65, speed: 300, size: 10, count: 1, grow: true },
   sablier:   { name: 'Le Sablier d\'Âtrebois', desc: 'À l\'impact, il ouvre une bulle de temps de 3 s : les trolls et leurs tirs y avancent au ralenti… puis le temps se rattrape, et tous ceux qui y sont passés prennent un gros coup d\'un seul coup. 22 minutes plus tard.', icon: '⏳', col: '#7fd8ff', dmg: 1.95, delay: 0.9, speed: 380, size: 9, count: 1, bubble: true },
   yaourt:    { name: 'Le Yaourt à 1000 $', desc: 'Bio, local, hors de prix. Chaque troll achevé avec rapporte 2 Narouuuz de plus : free money.', icon: '🥛', col: '#fdfdfd', dmg: 0.75, delay: 0.32, speed: 560, size: 7, count: 1, rich: true },
   // --- une par niveau de base qui n'en avait pas (10/12/2026) ---
   propulsion: { name: 'Le Canon de propulsion', desc: 'Les abysses de Subnauticaca : il attrape le premier troll touché et le relance sur les autres. Contre un mur, ça fait mal aussi. Les boss sont trop lourds : ils prennent juste le coup.', icon: '🌀', col: '#48dbfb', dmg: 1.4, delay: 0.55, speed: 600, size: 9, count: 1, fling: 560, flingK: 1 },
-  bruiteur:   { name: 'Le Bruiteur', desc: 'Station Sébastopoubelle : il se colle (sol, mur ou troll) et bipe. Tous les trolls accourent pour voir, et leurs tirs visent le bruit. 1,8 s plus tard, il explose. Deux à la fois au plus. « Cours Forest ! »', icon: '📟', col: '#ffb142', dmg: 2.2, delay: 0.9, speed: 470, size: 7, count: 1, gravity: 700, sticky: true, noise: true, fuse: 1.8, blast: 95, noiseMax: 2 },
+  bruiteur:   { name: 'Le Bruiteur', desc: 'Station Sébastopoubelle : il se colle (sol, mur ou troll) et bipe. Tous les trolls accourent pour voir, et leurs tirs visent le bruit. 1,8 s plus tard, il explose. Deux à la fois au plus. « Cours Forest ! »', icon: '📟', col: '#ffb142', dmg: 2.2, delay: 0.9, speed: 600, size: 7, count: 1, straight: 320, gravity: 700, sticky: true, noise: true, fuse: 1.8, blast: 95, noiseMax: 2 },
   pictos:     { name: 'Le Pictos « Coup parfait »', desc: 'Lumière : l\'Expédition 33 (et demie). Chaque tir qui touche ajoute +12 % au suivant, jusqu\'à ×2,2. Un tir qui rate (mur, vide) remet le compteur à zéro. Pour ceux qui visent.', icon: '🎭', col: '#e8d5a8', dmg: 0.5, delay: 0.3, speed: 780, size: 5, count: 1, combo: 10, comboStep: 0.12 },
-  barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous qui se plante pile sous ton curseur. Sur un troll, elle se plante dedans et le pique en continu (puis tombe au sol à sa mort) ; au sol, elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
+  barricade:  { name: 'La Barricade cloutée', desc: 'Jour 7 : une planche à clous lancée droit devant. Sur un troll, elle se plante dedans et le pique en continu (puis tombe au sol à sa mort) ; au sol, elle arrête les tirs des trolls, bloque ceux qui marchent et pique tout ce qui la touche. Deux à la fois, 8 s chacune. On tient la nuit.', icon: '🪵', col: '#a0784a', dmg: 0.9, delay: 0.8, speed: 430, size: 8, count: 1, gravity: 900, straight: 150, plank: true, plankMax: 2, plankLife: 8, spike: 0.8 },
   plumbob:    { name: 'Le Plumbob', desc: 'Les Zims 4 : au 2e coup, le troll pique une crise (Plumbob rouge) : 3 s à taper ses voisins au lieu de toi. Et le drama est contagieux : un troll tapé par un troll en crise s\'énerve à son tour. Un boss ne se laisse pas faire : tous les 3 coups, sa crise, c\'est juste ×2 sur ce coup.', icon: '💎', col: '#2ecc71', dmg: 0.9, delay: 0.38, speed: 600, size: 6, count: 1, mood: 2, bossMood: 3, angryT: 3, rageK: 1.2, contagion: 1 },
   pistolets:  { name: 'Les Deux Pistolets de Tomb Raideur', desc: 'Deux pistolets, pan-pan : le second tire juste après le premier… sauf si un troll s\'approche dans ton dos, qu\'il vise alors tout seul. « incroyaaaaable. »', icon: '🤠', col: '#d9b779', dmg: 0.5, delay: 0.22, speed: 760, size: 4, count: 1, akimbo: true },
   tranq:      { name: 'L\'Arbalète tranquillisante', desc: 'ARK : chaque fléchette ajoute de la torpeur. À 4, le troll s\'endort 3 s, inoffensif, et prend ×2. Un boss ne dort pas (« C\'EST NUUUUL ») : à 12, il est sonné et prend ×1,5 pendant 3 s.', icon: '🏹', col: '#a29bfe', dmg: 0.95, delay: 0.42, speed: 820, size: 5, count: 1, torpor: 4, sleepT: 3 },
@@ -278,13 +279,13 @@ const WEAPONS = {
   pinceau:    { name: 'Pinceau de Tiny Glade', desc: 'Pépouze. Un trait de peinture qui traverse les trolls et sème des fleurs tout le long de son passage… des fleurs qui brûlent. Parce que même les fleurs en ont marre des trolls.', icon: '🖌️', col: '#a3cb38', dmg: 0.39, delay: 0.2, speed: 600, size: 6, count: 1, pierce: true, paint: true, flowerGap: 56, flowerLife: 2.2, flowerK: 0.6 },
   lanceCroq:  { name: 'Lance-croquettes d\'épaule', desc: 'Armored Croquette VI : une salve de 4 mini-missiles croquettes à tête chercheuse. Balteux n\'a qu\'à bien se tenir.', icon: '🦾', col: '#c0843d', dmg: 0.65, delay: 0.75, speed: 380, size: 5, count: 4, spread: 0.32, homing: true },
   urgence:    { name: 'Bouton d\'urgence', desc: 'Tirs normaux… et tous les 10 tirs, RÉUNION D\'URGENCE : toute la salle prend un gros coup et les trolls restent figés 1 s, le temps de voter.', icon: '🚨', col: '#ff4757', dmg: 0.9, delay: 0.4, speed: 560, size: 7, count: 1, meeting: true },
-  palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancer en cloche, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.45, delay: 0.7, speed: 500, size: 10, count: 1, gravity: 900, capture: true },
+  palsphere:  { name: 'Pal-sphère', desc: 'Palmonde : lancée droit devant, gros impact. Un troll sous 30 % de vie touché est CAPTURÉ et se bat pour toi (1 à la fois). Le DRH n\'est pas au courant.', icon: '🔴', col: '#74b9ff', dmg: 3.45, delay: 0.7, speed: 640, size: 10, count: 1, straight: 420, gravity: 900, capture: true },
   drone:      { name: 'Drone B-12', desc: 'Stray : le petit drone flotte au-dessus de toi et tire des lasers perçants. Toi, tu fais le chat : tu esquives.', icon: '🛸', col: '#7fd8ff', dmg: 0.55, delay: 0.2, speed: 900, size: 4, count: 1, pierce: true, drone: true },
   multioutil: { name: 'Multi-outil', desc: 'No Naru\'s Sky : laser de minage continu. Pas d\'éblouissement, pas de ralentissement… et un troll miné rapporte 2 Narouuuz. Pour l\'hyperpropulseur.', icon: '🔫', col: '#55efc4', dmg: 0.25, delay: 0.1, speed: 0, size: 0, count: 1, beam: true, range: 360, mining: true },
-  geopin:     { name: 'Le Pin à 5 000 points', desc: 'GeoNaruGuessr : tu cliques, tu valides, tu pries. Le pin se plante (sol, mur ou troll), puis l\'impact tombe 0,6 s plus tard. Pile dessus : ×2 et 5 000 points. Au bord : ×0,5 et 4 999 km. Deux pins en attente au plus.', icon: '📍', col: '#ff4757', dmg: 2, delay: 0.6, speed: 520, size: 7, count: 1, gravity: 650, sticky: true, fuse: 0.6, blast: 80, pin: true, pinTop: 2, pinMax: 2 },
+  geopin:     { name: 'Le Pin à 5 000 points', desc: 'GeoNaruGuessr : tu cliques, tu valides, tu pries. Le pin se plante (sol, mur ou troll), puis l\'impact tombe 0,6 s plus tard. Pile dessus : ×2 et 5 000 points. Au bord : ×0,5 et 4 999 km. Deux pins en attente au plus.', icon: '📍', col: '#ff4757', dmg: 2, delay: 0.6, speed: 640, size: 7, count: 1, straight: 380, gravity: 650, sticky: true, fuse: 0.6, blast: 80, pin: true, pinTop: 2, pinMax: 2 },
   honteux:    { name: '!honteux', desc: 'La commande du chat. Le troll touché est MARQUÉ !honteux (4 s) : il prend +50 % de dégâts et tes tirs suivants foncent vers lui.', icon: '😳', col: '#ff9ff3', dmg: 1.2, delay: 0.42, speed: 560, size: 7, count: 1, mark: true },
   // déc. 2026 : les 49e et 50e armes, pensées pour partir exactement là où on vise
-  cable:      { name: 'Le Câble HDMI de 3 m', desc: 'Le câble de la carte d\'acquisition, en coup de fouet : il claque d\'un coup jusqu\'au point visé (3 m max), touche les deux premiers trolls sur la ligne et les ramène au pied du bureau.', icon: '➰', col: '#a29bfe', dmg: 1.5, delay: 0.46, speed: 600, size: 6, count: 1, whip: true, range: 240, whipN: 2, pull: 240 },
+  cable:      { name: 'Le Câble HDMI de 3 m', desc: 'Le câble de la carte d\'acquisition, en coup de fouet : il claque d\'un coup sur 3 m, touche les deux premiers trolls sur la ligne et les ramène au pied du bureau.', icon: '➰', col: '#a29bfe', dmg: 1.5, delay: 0.46, speed: 600, size: 6, count: 1, whip: true, range: 240, whipN: 2, pull: 240 },
   clip:       { name: 'Le Clip du chat', desc: '« Ça, c\'est clippé. » Chaque tir est rejoué 0,5 s plus tard, du même endroit et dans la même direction. Bouge après avoir tiré : le replay, lui, reste là.', icon: '🎬', col: '#9146ff', dmg: 0.62, delay: 0.32, speed: 560, size: 6, count: 1, echo: 0.5, echoK: 0.8 },
 
 };
@@ -432,7 +433,7 @@ const WPN_CAL = {
   pinceau: [1.175, 1.177, 1.061], // 15/12/2026 : fleurs semées le long du trait (≈ 1/4 des dégâts), réétalonné en visée humaine (cible 3 498)
   lanceCroq: [0.769, 0.74, 0.517],
   urgence: [1.012, 0.945, 0.806],
-  palsphere: [0.789, 0.745, 0.713],
+  palsphere: [0.647, 0.611, 0.585],
   drone: [1.295, 1.237, 0.914],
   multioutil: [1.35, 1.359, 1.048], // 21/12/2026 : cadence et brûlure réparées ; réétalonné au banc
   honteux: [0.679, 0.681, 0.604],
@@ -440,9 +441,9 @@ const WPN_CAL = {
   cable: [0.944, 1.014, 0.907],
   clip: [1.078, 0.996, 0.733],
   propulsion: [0.977, 1.065, 0.978],
-  bruiteur: [1.28, 1.197, 1.076],
+  bruiteur: [1.19, 1.113, 1.001],
   pictos: [1.439, 1.448, 1.331],
-  barricade: [1.32, 1.05, 0.94], // 20/12/2026 : se plante sous le curseur, cloue les trolls au pied et se plante DANS un troll (piqûres en continu) ; réétalonné au banc (visée humaine)
+  barricade: [1.03, 0.819, 0.733], // 20/12/2026 : se plante sous le curseur, cloue les trolls au pied et se plante DANS un troll (piqûres en continu) ; réétalonné au banc (visée humaine)
   plumbob: [0.809, 0.759, 0.658], // 15/12/2026 : crise au 2e coup + contagion (boss : tous les 3 coups), réétalonné
   pistolets: [0.802, 0.68, 0.624], // 20/12/2026 : le 2e pistolet tire devant (« pan-pan ») sauf troll tout près derrière ; réétalonné au banc (visée humaine)
   tranq: [1.355, 1.276, 1.239],
@@ -3805,12 +3806,17 @@ function updatePlayer(dt) {
   // tir (flèches, façon Isaac)
   // visée : stick droit (direction exacte), souris (vers le curseur), ou flèches (8 directions en combinant)
   let sx = 0, sy = 0;
-  P.aimPt = null; // point visé à la souris (la fleur de feu vise ce point exact)
-  if (padAim) { sx = padAim.x; sy = padAim.y; }
-  else if (mouse.down) { P.aimPt = { x: mouse.x + camX, y: mouse.y }; const ax = mouse.x + camX - cx(P), ay = mouse.y - (P.y + 14), m = Math.hypot(ax, ay) || 1; sx = ax / m; sy = ay / m; }
+  // seule la DIRECTION compte (21/12/2026) : le viseur est à distance fixe de Naru (AIM_R) et tous les projectiles partent droit dessus.
+  // P.aimPt (le point exact de la souris) ne sert plus qu'à désigner un potichat dans « Qui est l'imposteur ? ».
+  const mx0 = mouse.x + camX - cx(P), my0 = mouse.y - (P.y + 14), mL = Math.hypot(mx0, my0), susR = room.type === 'temps' && room.fun === 'sus';
+  P.aimPt = null; const md = mL > 4 ? { x: mx0 / mL, y: my0 / mL } : P.aimDir || { x: P.facing, y: 0 };
+  if (padAim) { sx = padAim.x; sy = padAim.y; aimSrc = 'pad'; P.aimDir = { x: sx, y: sy }; }
+  else if (mouse.down) { sx = md.x; sy = md.y; P.aimDir = md; if (susR) P.aimPt = { x: mouse.x + camX, y: mouse.y }; }
   else {
     sx = (down('ArrowRight') ? 1 : 0) - (down('ArrowLeft') ? 1 : 0); sy = (down('ArrowDown') ? 1 : 0) - (down('ArrowUp') ? 1 : 0);
     if (sx && sy) { sx *= Math.SQRT1_2; sy *= Math.SQRT1_2; }
+    if (sx || sy) { aimSrc = 'keys'; P.aimDir = { x: sx, y: sy }; }
+    else if (aimSrc === 'mouse') P.aimDir = md; else if (aimSrc !== 'pad') P.aimDir = { x: P.facing, y: 0 };
   }
   if (Math.abs(sx) < 1e-3) sx = 0; if (Math.abs(sy) < 1e-3) sy = 0;
   const wpc = WEAPONS[P.weapon];
@@ -3868,55 +3874,44 @@ function parry(x, y, a, dmg, wkey) { // la lame renvoie les tirs qui arrivent de
 }
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread + (wp.jitter ? rand(-wp.jitter, wp.jitter) : 0); // jitter : dispersion au hasard (Uzi)
-  const flat = Math.abs(dy) < 0.2; // quasi horizontal : les armes en cloche gardent leur lancer en arc
-  const b = { x, y, vx: Math.cos(a) * wp.speed + (Math.abs(dx) > 0.2 ? 0 : P.vx * 0.3), vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
-    rot: 0, hits: new Set(), wp: wkey, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, pierceN: zatoTier() >= 3 ? 1 : 0, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
+  const b = { x, y, vx: Math.cos(a) * wp.speed, vy: Math.sin(a) * wp.speed, dmg, r: wp.size * RAR(P.rarity).size, rar: P.rarity, life: wp.boomerang ? 2 : 0.5 + wp.speed / 1400,
+    rot: 0, hits: new Set(), wp: wkey, straight: wp.straight || 0, homing: !!wp.homing, pierce: !!wp.pierce || !!P.pierceAll, pierceN: zatoTier() >= 3 ? 1 : 0, boomerang: !!wp.boomerang, g: wp.gravity || 0, age: 0 };
   if (wp.crit && Math.random() < wp.crit) { b.dmg *= 2; b.crit = true; } // maîtrise : coup critique
   if (wp.wallBounce) b.wb = wp.wallBounce;
-  if (wp.boomerang) { const T = P.aimPt && !spread ? P.aimPt : null; b.turn = T ? clamp(dist(x, y, T.x, T.y) / wp.speed, 0.15, 0.9) : 0.38; } // claquette : va jusqu'au point visé, puis revient
+  if (wp.boomerang) { b.turn = 0.6; } // claquette : ~340 px tout droit, puis revient
   if (wp.glitch && Math.random() < (wp.glitchP || 0.2)) { // Patch 1.0 : le tir se téléporte sur un troll
     const t = pick(room.enemies.filter(e => !e.dead && !e.intangible));
     if (t) { b.x = cx(t) - Math.cos(a) * 20; b.y = cy(t) - Math.sin(a) * 20; b.dmg *= 2; b.r += 2; burst(b.x, b.y, '#fcee0a', 6, 120, 2); if (Math.random() < 0.2) floatText(b.x, b.y - 16, pick(['BUG', 'T-POSE', 'feature']), '#fcee0a', 11); }
   }
-  if (wp.drone) { // Drone B-12 : le tir part du drone et vise le même point que Naru (le curseur, sinon 300 px devant)
-    const T = P.aimPt && !spread ? P.aimPt : { x: x + Math.cos(a) * 300, y: y + Math.sin(a) * 300 };
+  if (wp.drone) { // Drone B-12 : le tir part du drone et rejoint la ligne de visée au premier troll qui s'y trouve (sinon 300 px devant)
+    let D0 = 300; for (const e of room.enemies) { if (e.dead || e.intangible) continue; const ex = cx(e) - x, ey = cy(e) - y, t = ex * Math.cos(a) + ey * Math.sin(a); if (t > 40 && t < D0 && Math.abs(ex * Math.sin(a) - ey * Math.cos(a)) < Math.max(e.w, e.h) / 2 + 6) D0 = t; }
+    const T = { x: x + Math.cos(a) * D0, y: y + Math.sin(a) * D0 };
     b.x = cx(P) - P.facing * 18; b.y = P.y - 26; const da = Math.atan2(T.y - b.y, T.x - b.x) + spread; b.vx = Math.cos(da) * wp.speed; b.vy = Math.sin(da) * wp.speed;
   }
   if (wp.mark) { const m = room.enemies.find(e => e.markT > 0 && !e.dead); if (m) { b.homing = true; b.target = m; } } // !honteux : vers le troll marqué
-  if (wp.bounce || wp.aimArc) { // fleur de feu, marteau, thé : lancer en cloche qui passe par le point visé (le curseur, sinon 200 px dans la direction du tir)
-    if (wp.bounce) b.bounce = true; else b.aimArc = true; b.life = 2.2;
-    const g = b.g, T = P.aimPt && !spread ? P.aimPt : { x: x + Math.cos(a) * 200, y: y + Math.sin(a) * 200 };
-    const X = T.x - x, up = y - T.y, ax = Math.abs(X), v = clamp(Math.sqrt(Math.max(0, g * (up + Math.hypot(X, up)))) * 1.05, 650, 1000); // juste assez de vitesse pour atteindre le point (même haut ou loin)
-    if (ax < 8) { b.vx = 0; b.vy = up > 0 ? -v : v; }
-    else { const disc = v ** 4 - g * (g * ax * ax + 2 * up * v * v), th = disc >= 0 ? Math.atan((v * v - Math.sqrt(disc)) / (g * ax)) : Math.PI / 4; b.vx = Math.sign(X) * v * Math.cos(th); b.vy = -v * Math.sin(th); }
-  }
-  else if (b.g && flat) { b.vy = -330; b.vx *= 0.75; }
+  // 21/12/2026 : plus aucun tir en cloche. Tout part droit vers le viseur ; les armes lourdes (gravity) ne retombent qu'après « straight » pixels.
+  if (wp.bounce) b.bounce = true;
+  if (wp.gravity) b.life = 2.2;
   if (wp.chain) b.chain = true;
   if (wp.deploy) { b.deploy = true; b.life = 2.5; b.pierce = false; b.vx *= rand(0.6, 1.35); } // lancers plus ou moins longs : les figurines s'étalent
   if (wp.sticky) { b.sticky = true; b.life = 3; b.pierce = false; }
   if (wp.noise) { const mine = bullets.filter(q => q.wp === wkey && q.life > 0); if (mine.length >= (wp.noiseMax || 2)) { const o = mine[0]; if (o.fuse === undefined) { o.fuse = 0; o.stuck = null; } else o.fuse = Math.min(o.fuse, 0); } } // le 3e bruiteur fait exploser le plus ancien
   if (wp.combo && wkey === P.weapon) { b.dmg *= 1 + Math.min(P.combo || 0, wp.combo) * (wp.comboStep || 0.12); b.combo = true; if ((P.combo || 0) >= wp.combo) { b.r += 2; b.perfect = true; } } // Pictos : le compteur de coups réussis
-  if (wp.plank) { // 20/12/2026 : se plante pile au sol sous le point visé (le curseur, sinon 170 px devant), 420 px au plus
-    b.plank = true; b.life = 2.5; b.pierce = false; b.g = 900;
-    const side = Math.abs(dx) > 0.2 ? Math.sign(dx) : P.facing, A = P.aimPt && !spread ? P.aimPt : { x: x + side * 170, y };
-    const tx = x + clamp(A.x - x, -420, 420), gy = groundBelow(tx, Math.max(A.y, y) - 10) ?? groundBelow(tx, 0) ?? y + 40;
-    const ty = gy - b.r, T = clamp(Math.hypot(tx - x, ty - y) / 650, 0.35, 0.75); b.vx = (tx - x) / T; b.vy = (ty - y - 0.5 * b.g * T * T) / T; // ty : le bas de la planche touche le sol pile en tx
-  }
+  if (wp.plank) { b.plank = true; b.life = 2.5; b.pierce = false; } // file droit, puis se plante au sol (ou dans le troll touché)
   if (wp.pin) { const mine = bullets.filter(q => q.wp === wkey && q.life > 0); if (mine.length >= (wp.pinMax || 2)) { const o = mine[0]; if (o.fuse === undefined) { o.fuse = 0; o.stuck = null; } else o.fuse = Math.min(o.fuse, 0); } } // le 3e pin fait valider le plus ancien
-  if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; b.vx = Math.cos(a) * wp.speed; if (flat) b.vy = -300; } // vrai ballon : pesanteur + rebonds sans perte
+  if (wp.ricochet) { b.ric = true; b.pierce = true; b.life = 4; } // vrai ballon : pesanteur + rebonds sans perte
   if (wp.puddle) { b.puddle = true; b.life = wp.scald ? 0.9 : 2; b.pierce = false; } // thé : ~500 px en ligne droite
-  if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; b.goal = P.aimPt && !spread ? clamp(dist(x, y, P.aimPt.x, P.aimPt.y), 40, 330) : 330; b.run = 0; } // 20/12/2026 : s'arrête au curseur ou sur le premier troll
+  if (wp.vortex) { b.vortex = true; b.life = 2.2; b.pierce = true; b.goal = 300; b.run = 0; } // s'installe sur le premier troll touché, sinon à 300 px
   if (wp.missile) { b.missile = true; b.life = 2.6; b.pierce = false; b.homing = false; P.vx -= Math.cos(a) * 160; if (Math.random() < 0.3) floatText(x, y - 18, pick(['MIAOU', 'MIAOUUU', 'NYAAA']), '#ff9f43', 12); } // recul : c'est un bazooka
   if (wp.late) { b.late = 'go'; b.life = 4; b.pierce = false; b.dir = a; } // quart d'heure béarnais : file un peu, puis attend en l'air
-  if (wp.roll) { b.roll = true; b.g = 1400; b.life = 3.2; b.pierce = true; b.dir = Math.sign(Math.cos(a)) || P.facing; b.vx = b.dir * wp.speed; b.vy = dy < -0.2 ? Math.sin(a) * 640 : 0; }
+  if (wp.roll) { b.roll = true; b.g = 1400; b.life = 3.2; b.pierce = true; b.dir = Math.abs(Math.cos(a)) > 0.05 ? Math.sign(Math.cos(a)) : P.facing; b.straight = 220; }
   if (wp.split) { b.split = wp.split; b.pierce = false; if (Math.random() < 0.25) floatText(x, y - 18, pick(['CHOCOLATINE !', 'PAIN AU CHOCOLAT !']), '#d4a056', 12); }
-  if (wp.trap) { b.trap = true; b.life = 2.5; b.pierce = false; b.vx = Math.cos(a) * wp.speed; b.vy = dy > 0.5 ? 200 : -(360 + 420 * Math.max(0, -Math.sin(a))); } // lancer en cloche : plus on vise haut, plus elle va loin
+  if (wp.trap) { b.trap = true; b.life = 2.5; b.pierce = false; }
   if (wp.grow) { b.grow = true; b.life = 1.6; b.pierce = true; b.dmg0 = dmg; }
   if (wp.bubble) { b.bubble = true; b.pierce = false; b.life = 1.4; }
   if (wp.rich) b.rich = true;
   if (wp.parry && !makeShot.par) parry(x, y, a, dmg, wkey); // katana : renvoie les tirs
   if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; if (wp.near) { b.x0 = x; b.y0 = y; } } // katana : onde tranchante qui traverse le groupe
-  if (b.g && dy > 0 && !b.bounce && !b.aimArc && !b.plank) b.vy *= 0.5;
   if (wkey === P.weapon && P.wpPerks && P.wpPerks.length && projPerkOk(wp)) { // passifs « projectile » de l'arme
     if (hasPerk('perforant')) b.pierce = true;
     if (hasPerk('chercheur')) b.homing = true;
@@ -3933,7 +3928,7 @@ function hitPropBeam(x, y, dmg) { // un objet du décor encaisse un « tir » du
 function fireBeam(dx, dy, base) {
   const ring = P.weapon === 'ringlight'; // le Multi-outil ne chauffe pas : dégâts constants
   P.beamT = 0.15; P.heat = ring ? Math.min(2, (P.heat || 0) + P.fireDelay) : 0;
-  const x0 = dx ? cx(P) + dx * 12 : cx(P), y0 = dy ? cy(P) + dy * 12 : P.y + 14, range = WEAPONS[P.weapon].range || 300;
+  const x0 = dx ? cx(P) + dx * 12 : cx(P), y0 = P.y + 14 + dy * 12, range = WEAPONS[P.weapon].range || 300;
   let len = 0; while (len < range && !solid(Math.floor((x0 + dx * len) / TILE), Math.floor((y0 + dy * len) / TILE))) len += 8;
   const x1 = x0 + dx * len, y1 = y0 + dy * len, dmg = base * (1 + P.heat * 0.35);
   P.beam = { x0, y0, x1, y1, w: 6 + P.heat * 4, col: ring ? null : WEAPONS[P.weapon].col };
@@ -4380,9 +4375,9 @@ function fireShots(x, y, dx, dy) {
     }
   }
 }
-function whipLash(x, y, dx, dy, dmg) { // le Câble HDMI : coup de fouet instantané jusqu'au point visé, qui ramène les trolls touchés
+function whipLash(x, y, dx, dy, dmg) { // le Câble HDMI : coup de fouet instantané, toute la longueur du câble,, qui ramène les trolls touchés
   const wp = WEAPONS.cable, L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-  let len = wp.range; if (P.aimPt) len = clamp(dist(x, y, P.aimPt.x, P.aimPt.y) + 24, 70, wp.range);
+  let len = wp.range;
   for (let s = 10; s < len; s += 6) if (solid(Math.floor((x + dx * s) / TILE), Math.floor((y + dy * s) / TILE))) { len = s; break; }
   const hl = [];
   for (const e of room.enemies) {
@@ -5497,7 +5492,7 @@ function update(dt) {
       }
       continue;
     }
-    if (b.g) b.vy += b.g * dt;
+    if (b.straight > 0) b.straight -= Math.hypot(b.vx, b.vy) * dt; else if (b.g) b.vy += b.g * dt; // droit vers le viseur, puis la pesanteur
     if (b.boomerang && b.age > (b.turn || 0.38)) {
       const a = Math.atan2(cy(P) - b.y, cx(P) - b.x); b.vx = Math.cos(a) * 600; b.vy = Math.sin(a) * 600;
       if (dist(b.x, b.y, cx(P), cy(P)) < 22) b.life = 0;
@@ -5524,8 +5519,8 @@ function update(dt) {
     if (b.missile && (b.life <= 0 || solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE)))) { catBoom(b); continue; }
     if (b.roll) { // meule : roule, grimpe les marches, saute sur les volants
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
-      if (b.vy >= 0 && (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2))) { b.y = ty * TILE - b.r; b.vy = 0; b.ground = true; b.vx = b.dir * WEAPONS.comte.speed; } else b.ground = false;
-      if (solid(Math.floor((b.x + b.dir * b.r) / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; if (b.ground) b.vy = -430; else { b.dir = -b.dir; b.vx = -b.vx; } }
+      if (b.vy >= 0 && (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2))) { b.y = ty * TILE - b.r; b.vy = 0; b.straight = 0; b.ground = true; b.vx = b.dir * WEAPONS.comte.speed; } else b.ground = false;
+      if (solid(Math.floor((b.x + b.dir * b.r) / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.straight = 0; if (b.ground) b.vy = -430; else { b.dir = -b.dir; b.vx = -b.vx; } }
       b.leapCd = (b.leapCd || 0) - dt;
       if (b.ground && b.leapCd <= 0) { const fly = room.enemies.find(e => !e.dead && EDEF[e.type].fly && Math.abs(cx(e) - b.x) < 150 && cy(e) < b.y && b.y - cy(e) < 320); if (fly) { b.vy = -Math.min(1050, Math.sqrt(2 * 1400 * (b.y - cy(fly) + 16))); b.leapCd = 0.8; b.vx = clamp((cx(fly) - b.x) * 2.5, -360, 360); } }
       b.spin = (b.spin || 0) + b.vx * dt / 11;
@@ -5534,14 +5529,14 @@ function update(dt) {
     if (b.trap) { // la manette se pose au sol
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
       if (b.vy > 0 && (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2))) { b.life = 0; traps.push({ x: b.x, y: ty * TILE, dmg: b.dmg, arm: 0.4, life: 14 }); continue; }
-      if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.vx = 0; }
+      if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.vx = 0; b.straight = 0; if (b.vy < 0) b.vy = 0; }
       if (b.life <= 0) { trapBoom({ x: b.x, y: b.y + 10, dmg: b.dmg }); continue; }
       if (room.enemies.some(e => !e.dead && Math.abs(cx(e) - b.x) < 30 + e.w / 2 && cy(e) < b.y && cy(e) > b.y - 270)) { trapBoom({ x: b.x, y: b.y + 10, dmg: b.dmg }); b.life = 0; continue; } // détonation en vol sous un troll
     }
     if (b.plank) { // la Barricade se plante au sol
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
       if (b.vy > 0 && (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2))) { b.life = 0; plantPlank(b.x, ty * TILE, b.dmg); continue; }
-      if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.vx = 0; }
+      if (solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.x -= b.vx * dt; b.vx = 0; b.straight = 0; if (b.vy < 0) b.vy = 0; }
       if (b.life <= 0) { plantPlank(b.x, groundBelow(b.x, b.y), b.dmg); continue; }
     }
     if (b.bubble && (b.life <= 0 || solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE)))) { timeBubble(b.x - b.vx * dt, b.y - b.vy * dt, b.dmg); b.life = 0; continue; }
@@ -5562,8 +5557,8 @@ function update(dt) {
       continue;
     }
     if (b.ric) { // ballon : ricoche sur murs, sol et plafond
-      if (solid(Math.floor((b.x + Math.sign(b.vx) * b.r) / TILE), Math.floor(b.y / TILE))) { b.vx = -b.vx; b.x += b.vx * dt * 2; }
-      if (solid(Math.floor(b.x / TILE), Math.floor((b.y + Math.sign(b.vy) * b.r) / TILE))) { b.vy = -b.vy; b.y += b.vy * dt * 2; }
+      if (solid(Math.floor((b.x + Math.sign(b.vx) * b.r) / TILE), Math.floor(b.y / TILE))) { b.vx = -b.vx; b.x += b.vx * dt * 2; b.straight = 0; }
+      if (solid(Math.floor(b.x / TILE), Math.floor((b.y + Math.sign(b.vy) * b.r) / TILE))) { b.straight = 0; b.vy = -b.vy; b.y += b.vy * dt * 2; }
       b.clr = (b.clr || 0) + dt; if (b.clr > 0.35) { b.clr = 0; b.hits.clear(); }
     }
     if (b.sticky && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { // téléphone : se colle au décor
@@ -5580,7 +5575,7 @@ function update(dt) {
     if (b.deploy && b.life > 0 && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { b.life = 0; dropFig(b.x - Math.sign(b.vx) * 14, b.y); }
     if (b.bounce && b.vy > 0) { // rebond sur le sol et les plateformes
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
-      if (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2)) { b.y = ty * TILE - b.r; b.vy = -560; burst(b.x, b.y + b.r, '#ff9f43', 3, 80, 3); }
+      if (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2)) { b.y = ty * TILE - b.r; b.vy = -560; b.straight = 0; burst(b.x, b.y + b.r, '#ff9f43', 3, 80, 3); }
     }
     if (b.wb > 0 && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { // maîtrise : ricochet sur les murs
       b.wb--; const ox = b.x - b.vx * dt, oy = b.y - b.vy * dt;
@@ -5615,7 +5610,7 @@ function update(dt) {
         if (b.puddle) scaldHit(b, e);
         if (WEAPONS[b.wp] && WEAPONS[b.wp].mark && !e.dead) { if (!(e.markT > 0)) floatText(cx(e), e.y - 18, '!honteux', '#ff9ff3', 13); e.markT = WEAPONS[b.wp].markDur || 4; }
         if (WEAPONS[b.wp] && WEAPONS[b.wp].capture && !b.ally) palImpact(b, e, wasAlive);
-        if (b.ric) b.vy = -300; // petit rebond sur le troll, et il continue
+        if (b.ric) { b.vy = -300; b.straight = 0; } // petit rebond sur le troll, et il continue
         if (!b.pierce) { if (b.pierceN > 0) { b.pierceN--; b.dmg *= 1.5; } else b.life = 0; } // Zato (palier 100) : traverse un troll (+50 % sur le suivant)
       }
     }
@@ -7827,8 +7822,21 @@ function drawBanner() {
   ctx.globalAlpha = 1;
 }
 
+// LE VISEUR (21/12/2026) : toujours affiché, à distance fixe de Naru, dans la direction de la souris (ou du stick, ou des flèches)
+const AIM_R = 110;
+function drawAim() {
+  const d = P.aimDir; if (!d || state !== 'play' || P.hp <= 0) return;
+  const x = cx(P) + d.x * AIM_R, y = P.y + 14 + d.y * AIM_R, col = P.unarmed ? '#dfe6e9' : WEAPONS[P.weapon].col, k = clamp((P.fireCd || 0) / Math.max(P.fireDelay || 0.3, 0.15), 0, 1), R = 9 + 3 * k;
+  ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round';
+  for (const [w, c] of [[5, 'rgba(0,0,0,.75)'], [2.4, '#fff']]) {
+    ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+    ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, u = Math.cos(a), v = Math.sin(a); ctx.moveTo(u * (R + 1), v * (R + 1)); ctx.lineTo(u * (R + 6), v * (R + 6)); } ctx.stroke();
+  }
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, 7); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 2.4, 0, 7); ctx.fill();
+  ctx.restore();
+}
 function render() {
-  cv.style.cursor = state === 'play' ? 'crosshair' : 'default';
+  cv.style.cursor = state !== 'play' ? 'default' : room && room.type === 'temps' && room.fun === 'sus' && !room.timeDone ? 'crosshair' : 'none'; // en jeu, le viseur remplace la flèche de la souris (sauf « Qui est l'imposteur ? » : on désigne à la souris)
   ctx.save();
   if (shake > 0 && state === 'play') ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5); // seulement en jeu (pas sur les menus)
   if (state === 'title') { drawTitle(); drawBoardTip(); ctx.restore(); return; }
@@ -7880,6 +7888,7 @@ function render() {
   if (lastWords && lastWords.room === room) { ctx.globalAlpha = clamp(lastWords.life / 0.4, 0, 1); drawBubble(lastWords.x, lastWords.y, lastWords.text, lastWords.bg); ctx.globalAlpha = 1; } // derniers mots d'un monstre
   for (const f of floats) { ctx.globalAlpha = clamp(f.life, 0, 1); ctx.font = `bold ${f.size}px "Trebuchet MS"`; ctx.textAlign = 'center'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y); }
   ctx.globalAlpha = 1;
+  drawAim();
   ctx.restore();
   drawHUD();
   drawTimeHUD();
@@ -10531,7 +10540,7 @@ const TARGET_PER = 0.85; // s par cible pour un humain (se placer, viser en 8 di
 // 11/12/2026 : 2,6 s + 8 laissait le temps de vider la salle presque deux fois ; resserré à 1,7 s + 5, puis 1,3 s + 3 (≈ 13 s pour 8 cibles en Normal, 29 au départ)
 // 20/12/2026 : encore beaucoup trop généreux → 0,85 s + 2 (8 / 11 / 14 cibles : 9 / 11 / 14 s ; le robot en met ~5 / 7 / 8)
 // armes lentes sur cibles en l'air (tir en cloche, pièges au sol…) : plus de temps, mesuré au banc (temps du robot / médiane, plafonné à ×2)
-const TIR_K = { bruiteur: 2, barricade: 2, pcCarton: 2, claquette: 1.75, banHammer: 2, telephone: 2, geopin: 2, sablier: 2, manette: 2, palsphere: 2, gta6: 1.5, patience: 1.5, lanceCroq: 1.45, terminal: 1.35 };
+const TIR_K = { bruiteur: 2, barricade: 2.5, pcCarton: 2, patience: 2, sablier: 1.8, lanceCroq: 1.45, terminal: 1.4, geopin: 1.35, gta6: 1.35, claquette: 1.3, fleurFeu: 1.25, cable: 1.25, banHammer: 1.15 }; // 21/12/2026 : remesuré au banc, plus aucun tir en cloche
 const tirTime = n => Math.round((n * TARGET_PER + 2) * (TIR_K[P.weapon] || 1));
 function targetPos(p, t) {
   const a = p.ph + t * p.w;
