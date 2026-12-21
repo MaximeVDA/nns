@@ -917,31 +917,32 @@ function synergyLines(pk = P && P.perks || []) { // familles actives, pour la pa
   for (const [k, f] of Object.entries(FAMILIES)) { const n = pk.filter(pc => pc.fam === k).length; if (n >= 2 && f.b2) out.push(`${f.icon} ${f.name} ×${n} : ${n >= 3 && f.b3 ? f.b3 : f.b2}`); }
   return out;
 }
+// go : ce qu'il apporte, en UNE phrase (moins de 62 caractères), affichée en grand quand on le libère ; desc : le détail, à la pause
 const POTICHATS = [ // chacun change une mécanique (jamais le retard) ; fam = famille (2 ou 3 de la même famille = bonus), voir FAMILIES
-  { name: 'Julien', col: '#e17055', fam: 'mob', perk: '1v1 Rocket League', desc: 'Ton dash devient un boost : il traverse les trolls et les DÉMOLIT (gros dégâts).', apply: p => { p.demoDash = true; } },
-  { name: 'Lolaptite', col: '#fd79a8', fam: 'chat', perk: 'BAN hammer', desc: '1 troll touché sur 10 est BANNI sur-le-champ. Les boss et les mini-boss prennent un gros coup à la place.', apply: p => { p.ban = true; } },
-  { name: 'VinsGecko', col: '#00b894', fam: 'team', perk: 'Collectionneur', desc: '1 troll éliminé sur 5 laisse une figurine de sa collection, qui se bat pour toi (3 au plus).', apply: p => { p.figDrop = true; } },
-  { name: 'Valentin', col: '#6c5ce7', fam: 'chat', perk: 'BÈÈH', desc: 'Quand tu prends un coup, tous les trolls à l\'écran deviennent des moutons pendant 2 s : inoffensifs, et ils prennent +50 % de dégâts.', apply: p => { p.sheep = true; } },
-  { name: 'LyricSkipper', col: '#fdcb6e', fam: 'chat', perk: 'Quart d\'heure béarnais', desc: 'En entrant dans une salle de combat, le temps ralentit 3 s pour les trolls.', apply: p => { p.entrySlow = true; } }, // déc. 2026 : plus aucun potichat ne touche au retard
-  { name: 'ChesterZedog', col: '#a29bfe', fam: 'chat', perk: 'Concert', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s.', apply: p => { p.chesterSong = true; p.concert = true; } },
-  { name: 'Acres_Sharingan', col: '#e67e22', fam: 'calin', perk: 'Menu du chef', desc: 'Chaque salle nettoyée sert un plat : gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé aux crevettes (un câlin).', apply: p => { p.chef = true; } },
-  { name: 'cocoline99', col: '#81ecec', fam: 'biz', perk: 'Skymoi ?', desc: 'La Naroue ne tombe plus jamais sur un malus (elle triche), et chaque coffre donne deux récompenses.', apply: p => { p.noMalus = true; p.doubleChest = true; } },
-  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix qui porte', desc: 'Voix retrouvée, et la bande la suit : à chaque coup que tu portes, un de tes potichats en remet une couche (30 % de tes dégâts, 3 fois par seconde au plus). Avec toutes les armes.', apply: p => { p.titi = true; } },
-  { name: 'Honoré', col: '#b2bec3', fam: 'mob', perk: 'Grimpeur à la Alain Robert', desc: '+1 saut en l\'air (il s\'ajoute aux autres), et tu t\'accroches aux murs : saute contre un mur pour rebondir dessus. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps++; p.wallJump = true; } },
-  { name: 'Klorokin', col: '#55efc4', fam: 'team', perk: 'Pépouze', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, ta bande prend le relais : tes potichats tirent sur les trolls tant que tu restes immobile (+50 % des dégâts de ton arme, à se partager).', apply: p => { p.turret = true; } },
-  { name: 'Tonewa2020', col: '#74b9ff', fam: 'biz', perk: 'Points de chaîne', desc: '+1 Narouuuz par troll, et tous les 40 Narouuuz ramassés, un câlin (cœur bonus).', apply: p => { p.coinBonus++; p.coinShield = true; } },
-  { name: 'Foxyes', col: '#fab1a0', fam: 'chaos', perk: 'Il fait -8000', desc: '25 % de chances que tes tirs gèlent 1 s. Un troll gelé qu\'on élimine éclate en glace et gèle ses voisins.', apply: p => { p.freezeShots = true; p.shatter = true; } },
-  { name: 'Dubeys', col: '#636e72', fam: 'mob', perk: 'Pétition officielle', desc: 'Une pétition a été signée : +1 dash, et chaque troll éliminé recharge tes dashs.', apply: p => { p.maxDashes++; p.dashes++; p.killDash = true; } },
-  { name: 'Saucisson Normand', col: '#d63031', fam: 'calin', perk: 'Je viens de débarquer', desc: 'Dites-lui bonjour ! +1 cœur max tout de suite, puis ½ cœur soigné à chaque nouvel étage.', apply: p => { p.maxHp += 2; p.hp += 2; p.floorHeart = true; } },
-  { name: 'Chocapic07', col: '#8b5a2b', fam: 'chaos', perk: 'Petit-déj de champion', desc: 'Un bol de céréales et ça cogne : le coup qui achève un troll l\'envoie valser comme un boulet, et il blesse tous les trolls qu\'il traverse. Sur un boss, 1 coup sur 5 est un SLAM (double dégâts).', apply: p => { p.brute = true; } },
-  { name: 'CrazyGroot', col: '#a3cb38', fam: 'mob', perk: 'CrazyGoat', desc: 'Il gambade comme une chèvre de montagne : +40 de vitesse, et tu rebondis sur la tête des trolls (ça les blesse et te relance en l\'air).', apply: p => { p.speed += 40; p.stomp = true; } },
-  { name: 'tchernobyl_7', col: '#c4e538', fam: 'chaos', perk: 'Réacteur n°7', desc: 'Le compteur Geiger fait « tic tic tic » : chaque troll éliminé laisse une flaque radioactive qui brûle les autres trolls pendant 3 s.', apply: p => { p.nuke = true; } },
-  { name: 'ctarwen', col: '#dff9fb', fam: 'calin', perk: 'Immortalité prêtée', desc: 'Arwen a renoncé à l\'immortalité, mais elle te la prête : une fois par étage, au lieu de tomber à 0, tu reviens à 2 cœurs.', apply: p => { p.revive = true; } },
-  { name: 'Tango', col: '#e84393', fam: 'team', perk: 'Pas de deux', desc: 'Il faut être deux pour danser le tango : un dash sur deux laisse un double de toi qui danse 2 s. Les trolls le visent à ta place.', apply: p => { p.tango = true; } },
-  { name: 'Manonolita', col: '#fd9644', fam: 'biz', perk: 'Collecte BFO', desc: 'Chaque troll éliminé met 1 € dans la cagnotte pour les petits nanimaux. À 30 € : un cœur soigné (ou +0,5 Attaque si tu es au max).', apply: p => { p.collecte = 0; } },
-  { name: 'EdwigeRiyuk', col: '#ff7f50', fam: 'chaos', perk: 'L\'aura de Naru', desc: 'Elle a clippé « L\'aura de Naru » : les trolls tout près de toi brûlent dans ton aura, même sans tirer.', apply: p => { p.aura = true; } },
-  { name: 'Jake (FPTeam)', col: '#ffb8b8', fam: 'calin', perk: 'La main tendue', desc: 'Il fait d\'abord sentir sa main : le premier coup que tu prends dans chaque salle de combat devient une caresse, sans dégâts.', apply: p => { p.jake = true; } },
-  { name: 'Giu', col: '#c8a165', fam: 'biz', perk: 'Stand de speculoos', desc: 'Comme à chaque marché de Noël, Giu tient le stand : chez Zato tout est 10 % moins cher, et chaque boutique t\'offre un speculoos (+1 cœur soigné).', apply: p => { p.speculoos = true; } },
+  { name: 'Julien', col: '#e17055', fam: 'mob', perk: '1v1 Rocket League', go: 'Ton dash démolit les trolls qu\'il traverse !', desc: 'Ton dash devient un boost : il traverse les trolls et les DÉMOLIT (gros dégâts).', apply: p => { p.demoDash = true; } },
+  { name: 'Lolaptite', col: '#fd79a8', fam: 'chat', perk: 'BAN hammer', go: '1 troll touché sur 10 est éliminé d\'un coup !', desc: '1 troll touché sur 10 est BANNI sur-le-champ. Les boss et les mini-boss prennent un gros coup à la place.', apply: p => { p.ban = true; } },
+  { name: 'VinsGecko', col: '#00b894', fam: 'team', perk: 'Collectionneur', go: '1 troll éliminé sur 5 laisse une figurine qui t\'aide !', desc: '1 troll éliminé sur 5 laisse une figurine de sa collection, qui se bat pour toi (3 au plus).', apply: p => { p.figDrop = true; } },
+  { name: 'Valentin', col: '#6c5ce7', fam: 'chat', perk: 'BÈÈH', go: 'Quand on te touche, les trolls deviennent des moutons !', desc: 'Quand tu prends un coup, tous les trolls à l\'écran deviennent des moutons pendant 2 s : inoffensifs, et ils prennent +50 % de dégâts.', apply: p => { p.sheep = true; } },
+  { name: 'LyricSkipper', col: '#fdcb6e', fam: 'chat', perk: 'Quart d\'heure béarnais', go: 'Les trolls sont ralentis 3 s au début de chaque combat !', desc: 'En entrant dans une salle de combat, le temps ralentit 3 s pour les trolls.', apply: p => { p.entrySlow = true; } }, // déc. 2026 : plus aucun potichat ne touche au retard
+  { name: 'ChesterZedog', col: '#a29bfe', fam: 'chat', perk: 'Concert', go: 'Toutes les 20 s, les trolls dansent sur place pendant 3 s !', desc: 'Toutes les 20 s, le ChesterSong retentit : les trolls à l\'écran dansent, immobiles, pendant 3 s.', apply: p => { p.chesterSong = true; p.concert = true; } },
+  { name: 'Acres_Sharingan', col: '#e67e22', fam: 'calin', perk: 'Menu du chef', go: 'Chaque salle nettoyée te sert un plat bonus !', desc: 'Chaque salle nettoyée sert un plat : gaspacho (½ cœur), beignets de poulpe (+25 % de dégâts dans la salle suivante) ou cannelé aux crevettes (un câlin).', apply: p => { p.chef = true; } },
+  { name: 'cocoline99', col: '#81ecec', fam: 'biz', perk: 'Skymoi ?', go: 'Plus de malus à la Naroue, et double butin des coffres !', desc: 'La Naroue ne tombe plus jamais sur un malus (elle triche), et chaque coffre donne deux récompenses.', apply: p => { p.noMalus = true; p.doubleChest = true; } },
+  { name: 'Titi_Tc59', col: '#ffeaa7', fam: 'team', perk: 'Voix qui porte', go: 'Quand tu frappes, un potichat frappe avec toi !', desc: 'Voix retrouvée, et la bande la suit : à chaque coup que tu portes, un de tes potichats en remet une couche (30 % de tes dégâts, 3 fois par seconde au plus). Avec toutes les armes.', apply: p => { p.titi = true; } },
+  { name: 'Honoré', col: '#b2bec3', fam: 'mob', perk: 'Grimpeur à la Alain Robert', go: 'Un saut de plus en l\'air, et tu rebondis sur les murs !', desc: '+1 saut en l\'air (il s\'ajoute aux autres), et tu t\'accroches aux murs : saute contre un mur pour rebondir dessus. Le Burj Khalifa n\'a qu\'à bien se tenir.', apply: p => { p.maxJumps++; p.wallJump = true; } },
+  { name: 'Klorokin', col: '#55efc4', fam: 'team', perk: 'Pépouze', go: 'Reste immobile : tes potichats tirent pour toi !', desc: 'Klorokin joue pépouze, comme Naru (Nindô n°6) : après 1 s sans bouger au sol, ta bande prend le relais : tes potichats tirent sur les trolls tant que tu restes immobile (+50 % des dégâts de ton arme, à se partager).', apply: p => { p.turret = true; } },
+  { name: 'Tonewa2020', col: '#74b9ff', fam: 'biz', perk: 'Points de chaîne', go: '+1 Narouuuz par troll, et un câlin tous les 40 ramassés !', desc: '+1 Narouuuz par troll, et tous les 40 Narouuuz ramassés, un câlin (cœur bonus).', apply: p => { p.coinBonus++; p.coinShield = true; } },
+  { name: 'Foxyes', col: '#fab1a0', fam: 'chaos', perk: 'Il fait -8000', go: 'Tes tirs peuvent geler les trolls (1 chance sur 4) !', desc: '25 % de chances que tes tirs gèlent 1 s. Un troll gelé qu\'on élimine éclate en glace et gèle ses voisins.', apply: p => { p.freezeShots = true; p.shatter = true; } },
+  { name: 'Dubeys', col: '#636e72', fam: 'mob', perk: 'Pétition officielle', go: '+1 dash, et éliminer un troll recharge tes dashs !', desc: 'Une pétition a été signée : +1 dash, et chaque troll éliminé recharge tes dashs.', apply: p => { p.maxDashes++; p.dashes++; p.killDash = true; } },
+  { name: 'Saucisson Normand', col: '#d63031', fam: 'calin', perk: 'Je viens de débarquer', go: '+1 cœur max, et ½ cœur soigné à chaque étage !', desc: 'Dites-lui bonjour ! +1 cœur max tout de suite, puis ½ cœur soigné à chaque nouvel étage.', apply: p => { p.maxHp += 2; p.hp += 2; p.floorHeart = true; } },
+  { name: 'Chocapic07', col: '#8b5a2b', fam: 'chaos', perk: 'Petit-déj de champion', go: 'Les trolls achevés s\'envolent et blessent les autres !', desc: 'Un bol de céréales et ça cogne : le coup qui achève un troll l\'envoie valser comme un boulet, et il blesse tous les trolls qu\'il traverse. Sur un boss, 1 coup sur 5 est un SLAM (double dégâts).', apply: p => { p.brute = true; } },
+  { name: 'CrazyGroot', col: '#a3cb38', fam: 'mob', perk: 'CrazyGoat', go: 'Tu cours plus vite et tu rebondis sur les trolls !', desc: 'Il gambade comme une chèvre de montagne : +40 de vitesse, et tu rebondis sur la tête des trolls (ça les blesse et te relance en l\'air).', apply: p => { p.speed += 40; p.stomp = true; } },
+  { name: 'tchernobyl_7', col: '#c4e538', fam: 'chaos', perk: 'Réacteur n°7', go: 'Les trolls éliminés laissent une flaque qui brûle les autres !', desc: 'Le compteur Geiger fait « tic tic tic » : chaque troll éliminé laisse une flaque radioactive qui brûle les autres trolls pendant 3 s.', apply: p => { p.nuke = true; } },
+  { name: 'ctarwen', col: '#dff9fb', fam: 'calin', perk: 'Immortalité prêtée', go: 'Une fois par étage, tu reviens à la vie avec 2 cœurs !', desc: 'Arwen a renoncé à l\'immortalité, mais elle te la prête : une fois par étage, au lieu de tomber à 0, tu reviens à 2 cœurs.', apply: p => { p.revive = true; } },
+  { name: 'Tango', col: '#e84393', fam: 'team', perk: 'Pas de deux', go: 'Un dash sur deux laisse un double qui attire les trolls !', desc: 'Il faut être deux pour danser le tango : un dash sur deux laisse un double de toi qui danse 2 s. Les trolls le visent à ta place.', apply: p => { p.tango = true; } },
+  { name: 'Manonolita', col: '#fd9644', fam: 'biz', perk: 'Collecte BFO', go: 'Tous les 30 trolls éliminés, un cœur soigné !', desc: 'Chaque troll éliminé met 1 € dans la cagnotte pour les petits nanimaux. À 30 € : un cœur soigné (ou +0,5 Attaque si tu es au max).', apply: p => { p.collecte = 0; } },
+  { name: 'EdwigeRiyuk', col: '#ff7f50', fam: 'chaos', perk: 'L\'aura de Naru', go: 'Les trolls tout près de toi brûlent !', desc: 'Elle a clippé « L\'aura de Naru » : les trolls tout près de toi brûlent dans ton aura, même sans tirer.', apply: p => { p.aura = true; } },
+  { name: 'Jake (FPTeam)', col: '#ffb8b8', fam: 'calin', perk: 'La main tendue', go: 'Le premier coup reçu dans chaque combat ne fait pas mal !', desc: 'Il fait d\'abord sentir sa main : le premier coup que tu prends dans chaque salle de combat devient une caresse, sans dégâts.', apply: p => { p.jake = true; } },
+  { name: 'Giu', col: '#c8a165', fam: 'biz', perk: 'Stand de speculoos', go: 'Zato est 10 % moins cher et t\'offre 1 cœur par boutique !', desc: 'Comme à chaque marché de Noël, Giu tient le stand : chez Zato tout est 10 % moins cher, et chaque boutique t\'offre un speculoos (+1 cœur soigné).', apply: p => { p.speculoos = true; } },
 ];
 
 
@@ -1809,15 +1810,19 @@ function updateTimeRoom(dt) {
     if (!k) chat(pick(['AIMBOT', 'il a un aimbot ou quoi', 'headshot', 'tir de précision']), 'VinsGecko');
   }
 }
-function drawFunGo() { // entrée d'une salle de jeu : son nom et la consigne en une phrase, jusqu'au départ
-  const I = FUN_INFO[funKey(room)], a = clamp(room.graceT / 0.3, 0, 1), y = 214;
+function drawGoCard(y, title, go, sub, col, a, subCol = '#b2bec3') { // carte « une seule phrase en grand » : salles de jeu et potichats libérés
   ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
-  ctx.font = 'bold 24px "Trebuchet MS"'; const w = Math.max(420, ctx.measureText(I.go).width + 56);
-  ctx.fillStyle = 'rgba(10,6,20,.88)'; ctx.strokeStyle = I.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 104, 14); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.fillText(I.go, W / 2, y + 63);
-  ctx.font = 'bold 17px "Trebuchet MS"'; ctx.fillStyle = I.col; ctx.fillText(I.txt, W / 2, y + 28);
-  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#b2bec3'; ctx.fillText(`${room.timeMax} s de chrono · retard figé · aucun danger`, W / 2, y + 88);
+  ctx.font = '13px "Trebuchet MS"'; const w3 = ctx.measureText(sub).width;
+  ctx.font = 'bold 24px "Trebuchet MS"'; const w = Math.max(420, ctx.measureText(go).width + 56, w3 + 40);
+  ctx.fillStyle = 'rgba(10,6,20,.88)'; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 104, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillText(go, W / 2, y + 63);
+  ctx.font = 'bold 17px "Trebuchet MS"'; ctx.fillStyle = col; ctx.fillText(title, W / 2, y + 28);
+  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = subCol; ctx.fillText(sub, W / 2, y + 88);
   ctx.restore();
+}
+function drawFunGo() { // entrée d'une salle de jeu : son nom et la consigne en une phrase, jusqu'au départ
+  const I = FUN_INFO[funKey(room)];
+  drawGoCard(214, I.txt, I.go, `${room.timeMax} s de chrono · retard figé · aucun danger`, I.col, clamp(room.graceT / 0.3, 0, 1));
 }
 function drawTimeHUD() {
   if (room.type !== 'temps' || room.timeT === undefined || room.timeDone) return;
@@ -5840,12 +5845,14 @@ function freeCage(c) {
   const fam = FAMILIES[pc.fam], fresh = synergyLines().filter(l => !before.includes(l));
   const cbNew = activeCombos().filter(k => !cbBefore.includes(k)); // nouvelles combinaisons de familles
   if (cbOn('calin+team')) { P.shield += 2; floatText(cx(P), P.y - 70, '+1 câlin (Câlin collectif)', '#ff9ff3', 13); } // Équipe + Câlin
-  const fbN = pc.fam === CH().fam ? famN(pc.fam) : 0, fbTxt = fbN && fbN <= 3 ? `  ·  ⭐ ${CH().name}, « ${CH().fb.name} » niveau ${fbN} : ${CH().fb.lv[fbN - 1]}` : ''; // bonus de famille du perso joué
-  const t1 = pc.name + ' rejoint l\'équipe !', s1 = `${fam.icon} ${fam.name}  ·  « ${pc.perk} » : ${pc.desc}` + (fresh.length ? '  ·  NOUVEAU : ' + fresh.join('  ·  ') : '') + fbTxt;
-  showBanner(t1, s1, pc.col, readTime(t1, s1));
-  if (cbNew.length) { // annonce à part, juste après : une combinaison, c'est un vrai moment
-    const t2 = cbNew.length > 1 ? `🤝 ${cbNew.length} NOUVELLES COMBINAISONS` : `🤝 NOUVELLE COMBINAISON : ${COMBOS[cbNew[0]].name}`, s2 = cbNew.map(comboLine).join('  ·  ') + '  ·  (détail : pause)';
-    bannerNext = { title: t2, sub: s2, col: '#7fd8ff', life: readTime(t2, s2), minor: false, small: false };
+  // une seule phrase, en grand (21/12/2026) ; en dessous, seulement ce qui vient de s'activer. Tout le détail est à la pause.
+  const fbN = pc.fam === CH().fam ? famN(pc.fam) : 0, news = [];
+  if (fresh.length) news.push(`famille ${fam.name} ×${famN(pc.fam)}`);
+  if (fbN && fbN <= 3) news.push(`⭐ bonus de ${CH().name} niveau ${fbN}`);
+  if (cbNew.length) news.push(cbNew.length > 1 ? `🤝 ${cbNew.length} combinaisons` : `🤝 ${COMBOS[cbNew[0]].name}`);
+  showBanner(`🐱 ${pc.name} rejoint l'équipe !`, `${fam.icon} ${fam.name}  ·  ${news.length ? 'Nouveau : ' + news.join(', ') + '  ·  ' : ''}${detailsHint()}`, fam.col, news.length ? 5 : 4.5);
+  banner.go = pc.go; banner.subCol = news.length ? '#ffd93d' : '#b2bec3';
+  if (cbNew.length) {
     cbNew.forEach((k, i) => floatText(cx(P), P.y - 90 - i * 18, `🤝 ${comboIcons(k)} ${COMBOS[k].name} !`, '#7fd8ff', 15, 2.5));
     chat(pick(['COMBO DE FAMILLES', 'oh la synergie', 'ça se combine !!', 'le build prend forme']));
   }
@@ -7738,6 +7745,7 @@ function wrapText(t, maxW) {
 function drawBanner() {
   if (!banner) return;
   const a = clamp(banner.life, 0, 1);
+  if (banner.go) { if (state !== 'pause') drawGoCard(150, banner.title, banner.go, banner.sub, banner.col, clamp(banner.life / 0.3, 0, 1), banner.subCol); return; } // potichat libéré
   ctx.globalAlpha = a;
   if (banner.small) { // compact, en haut : on voit ce qu'on a ramassé sans masquer le jeu
     ctx.textAlign = 'center'; ctx.font = 'bold 19px "Trebuchet MS"';
