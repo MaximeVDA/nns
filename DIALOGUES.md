@@ -1165,3 +1165,440 @@ _Quand une situation s'applique, 35 % de chances qu'il en choisisse une._
 - **J-R03** _Valentin_ : il a pas tort KEKW
 - **J-R04** _Tonewa2020_ : calme-toi fiston
 - **J-R05** _Lolaptite_ : on se calme les garçons
+
+## Derniers mots des monstres
+
+_En mourant, un monstre fait toujours son bruit. De temps en temps (12 % des trolls, 4 s au moins entre deux ; toujours pour un boss ou un mini-boss), une bulle avec une de ces blagues. Table : `docs/morts.js`._
+
+### Le Narubar et trolls communs
+
+- **M-001** _(spoileur)_ Spoiler : je meurs ici.
+- **M-002** _(spoileur)_ La suite… au prochain épisode…
+- **M-003** _(spoileur)_ Tu l'avais vue venir, celle-là ?
+- **M-004** _(rusheur)_ Mort any%. Record battu.
+- **M-005** _(rusheur)_ J'ai skip ma propre vie.
+- **M-006** _(rusheur)_ GG, temps final : 4 secondes.
+- **M-007** _(chocolatine)_ Dis-le… une fois… « chocolatine »…
+- **M-008** _(chocolatine)_ Je finis en miettes.
+- **M-009** _(chocolatine)_ Bon. Pain au chocolat. T'es content ?
+- **M-010** _(bisounou)_ Nounou… plus…
+- **M-011** _(bisounou)_ Même pas un bisou d'adieu ?
+- **M-012** _(cdi)_ Mourez… en silence…
+- **M-013** _(cdi)_ Tu me copieras cent fois « Aïe ».
+- **M-014** _(cdi)_ Et mon livre ? Rendu en retard, évidemment.
+- **M-015** _(perruche)_ Au revoir petite perruche !
+- **M-016** _(perruche)_ J'y laisse des plumes.
+- **M-017** _(meduse)_ Je suis médusée.
+- **M-018** _(meduse)_ Batterie : 1 %… comme ton tel…
+- **M-019** _(spammeur)_ !mort
+- **M-020** _(spammeur)_ !rip !rip !rip
+- **M-021** _(spammeur)_ Mode lent activé. Définitivement.
+- **M-022** _(wasave)_ What a kill!
+- **M-023** _(wasave)_ Calculated… mal calculé.
+- **M-024** _(wasave)_ Okay. Okay. Okay.
+- **M-025** _(juju)_ C'était pas un vrai 1v1, fiston.
+- **M-026** _(juju)_ J'avais du ping.
+- **M-027** _(banni)_ Banni deux fois. C'est un record.
+- **M-028** _(banni)_ Je fais appel !
+- **M-029** _(banni)_ Je reviens avec un autre compte.
+- **M-030** _(nid)_ 500 followers perdus d'un coup.
+- **M-031** _(nid)_ Les bots, vengez-moi ! Bip.
+
+### Subnauticaca
+
+- **M-032** _(crabe)_ Pincé…
+- **M-033** _(crabe)_ Je meurs de côté.
+- **M-034** _(crabe)_ Bye la carapace !
+- **M-035** _(anguille)_ Je te file… entre les doigts…
+- **M-036** _(anguille)_ Le courant ne passe plus.
+- **M-037** _(mine)_ Je t'avais dit de ne pas toucher.
+- **M-038** _(mine)_ Bip. Bi… ah.
+
+### L'Arène
+
+- **M-039** _(ballonfou)_ Je suis complètement à plat.
+- **M-040** _(ballonfou)_ Hors-jeu !
+- **M-041** _(supporter)_ On a perdu, mais on a bien chanté.
+- **M-042** _(supporter)_ Remboursez le billet !
+- **M-043** _(aspirateur)_ Je n'aspirais qu'à la paix.
+- **M-044** _(aspirateur)_ Sac plein. Cœur vide.
+- **M-045** _(aspirateur)_ Biscuit a gagné.
+
+### La Ferme de Pooorc
+
+- **M-046** _(poule)_ Qui était là en premier ? Pas moi, visiblement.
+- **M-047** _(poule)_ Cot… cot… code erreur.
+- **M-048** _(poule)_ Je finis en nuggets, c'est ça ?
+- **M-049** _(mouche)_ Fine mouche, mais pas assez.
+- **M-050** _(mouche)_ bzz… bz… b.
+- **M-051** _(cochonnet)_ Ça va être ma tête de lard…
+- **M-052** _(cochonnet)_ Je le dirai à Papa Pooorc !
+- **M-053** _(epouvantail)_ Je suis sur la paille.
+- **M-054** _(epouvantail)_ Même les corbeaux riaient déjà.
+- **M-055** _(caddie)_ Il y avait 1 € dans la fente…
+- **M-056** _(caddie)_ Rangez-moi avec les autres.
+- **M-057** _(meule)_ J'en ai fait tout un fromage.
+- **M-058** _(meule)_ Je fonds pour toi.
+- **M-059** _(meule)_ Comté… mes heures…
+- **M-060** _(arnaque)_ Ma garantie couvrait pas ça.
+- **M-061** _(arnaque)_ Mort non remboursable.\*
+- **M-062** _(arnaque)_ Vends vie, très peu servie.
+
+### Station Sébastopoubelle
+
+- **M-063** _(joe)_ Vous semblez satisfait.
+- **M-064** _(joe)_ Il est interdit de me tuer.
+- **M-065** _(joe)_ Merci de patienter pendant mon décès.
+- **M-066** _(calinvisage)_ C'était juste un câlin…
+- **M-067** _(calinvisage)_ Personne n'aime les câlins faciaux.
+- **M-068** _(paniqueur)_ JE L'AVAIS DIIIT !
+- **M-069** _(paniqueur)_ Ah tiens. En fait, ça va.
+- **M-070** _(paniqueur)_ J'ai paniqué pour rien ? Ah non.
+- **M-071** _(queue)_ Je n'ai ni queue ni tête.
+- **M-072** _(queue)_ On fait la queue pour mourir ici.
+- **M-073** _(camera)_ Fin de l'enregistrement.
+- **M-074** _(camera)_ J'ai tout filmé. C'est flou.
+
+### Âtrebois
+
+- **M-075** _(baudroie)_ Je ne t'ai pas vu venir. Normal.
+- **M-076** _(baudroie)_ Qui a éteint la lumière ? Ah, moi.
+- **M-077** _(navette)_ Pilote : Naru. Tout s'explique.
+- **M-078** _(navette)_ Je gérais, pourtant !
+- **M-079** _(rotisseur)_ Je suis cuit.
+- **M-080** _(rotisseur)_ Servez-vous, c'est encore chaud.
+- **M-081** _(matiere)_ Tu m'as regardée ou pas ?
+- **M-082** _(matiere)_ Je suis morte ET vivante. Surtout morte.
+- **M-083** _(lune)_ Bon. Elle veut bien.
+- **M-084** _(lune)_ Un petit pas pour toi…
+- **M-085** _(lune)_ Je suis décrochée.
+
+### Supermarché de Zato
+
+- **M-086** _(yaourt)_ Date limite : aujourd'hui.
+- **M-087** _(yaourt)_ 1000 $ par terre…
+- **M-088** _(yaourt)_ Tu pouvais me lécher l'opercule, au moins.
+- **M-089** _(voleur)_ J'ai volé… ma dernière heure.
+- **M-090** _(voleur)_ Même ça, c'était gratuit.
+- **M-091** _(caisse)_ Total : une vie. Avec ou sans sac ?
+- **M-092** _(caisse)_ Fermeture de la caisse 3.
+- **M-093** _(caisse)_ Vous avez la carte de fidélité ?
+
+### L'Expédition 33
+
+- **M-094** _(nevron)_ C'était MON tour !
+- **M-095** _(nevron)_ Je passe mon tour. Pour toujours.
+- **M-096** _(mime)_ \*mime une pierre tombale\*
+- **M-097** _(mime)_ …
+- **M-098** _(mime)_ \*mime un ascenseur. Vers le bas.\*
+- **M-099** _(pinceau)_ Ma dernière touche…
+- **M-100** _(pinceau)_ Je ne peux plus la voir en peinture.
+- **M-101** _(banane)_ J'ai glissé.
+- **M-102** _(banane)_ Quelle peau de vache.
+- **M-103** _(banane)_ \*chomp\*… \*ch\*…
+- **M-104** _(rire)_ Mort de rire. Littéralement.
+- **M-105** _(rire)_ HAHA… ha… aïe.
+
+### Jour 7
+
+- **M-106** _(zombie)_ Encore ?!
+- **M-107** _(zombie)_ Je m'y habitue, à force.
+- **M-108** _(zombie)_ Cerveau introuvable. Ni chez toi, ni chez moi.
+- **M-109** _(chienz)_ Pas bouger. Facile.
+- **M-110** _(chienz)_ Qui va enterrer mon os ?
+- **M-111** _(vautour)_ Je vais devoir me manger moi-même.
+- **M-112** _(vautour)_ J'attendais que ce soit TOI.
+- **M-113** _(wiwi)_ Wi… wi… oui.
+- **M-114** _(wiwi)_ Wiwi est parti.
+- **M-115** _(wiwi)_ WIWIW— (connexion perdue)
+- **M-116** _(flicz)_ Circulez, y a plus rien à voir.
+- **M-117** _(flicz)_ Je prends ma retraite. Encore.
+
+### Vallée de Stardoux
+
+- **M-118** _(slime)_ On se dédouble pour en finir plus vite.
+- **M-119** _(slime)_ Je me sens divisé.
+- **M-120** _(slimette)_ blob… (triste)
+- **M-121** _(slimette)_ J'étais si petit…
+
+### Les Zims 4
+
+- **M-122** _(sim)_ Qui a enlevé l'échelle de la piscine ?
+- **M-123** _(sim)_ Dag dag… pour de vrai.
+- **M-124** _(sim)_ Sauvegarde ! SAUVEGARDE !
+- **M-125** _(incendie)_ Tu m'as refroidi.
+- **M-126** _(incendie)_ Tout feu, tout… pschitt.
+- **M-127** _(facture)_ Payée ! Pour ce mois-ci.
+- **M-128** _(facture)_ Tu recevras une relance.
+- **M-129** _(fantomesim)_ Déjà mort. Tu perds ton temps.
+- **M-130** _(fantomesim)_ Bouh… hou hou… je pleure.
+
+### Tombeau de Tomb Raideur
+
+- **M-131** _(momie)_ Je perds le fil…
+- **M-132** _(momie)_ Emballé, c'est pesé.
+- **M-133** _(momie)_ Enfin, ma sieste.
+- **M-134** _(chauvesouris)_ J'ai la tête à l'envers.
+- **M-135** _(chauvesouris)_ Kiii… c'est fini.
+- **M-136** _(rocher)_ Pierre qui roule… s'arrête.
+- **M-137** _(rocher)_ Je suis tombé sur un os.
+- **M-138** _(flechettes)_ Raté la cible.
+- **M-139** _(flechettes)_ Fin du piège. Garantie 3000 ans.
+- **M-140** _(scarabee)_ crr… crac.
+- **M-141** _(scarabee)_ J'étais sacré, moi !
+
+### ARK
+
+- **M-142** _(dodo)_ Espèce éteinte. Bravo.
+- **M-143** _(dodo)_ Au dodo.
+- **M-144** _(dodo)_ C'EST NUUUL de mourir.
+- **M-145** _(raptor)_ J'étais le petit malin…
+- **M-146** _(raptor)_ Clever girl… pas assez.
+- **M-147** _(ptero)_ Atterrissage réussi à 0 %.
+- **M-148** _(ptero)_ Le P est muet. Moi aussi.
+- **M-149** _(dilo)_ Ma collerette me donnait bien 3 ans de moins.
+- **M-150** _(dilo)_ Pfft… pfff… pf.
+- **M-151** _(compy)_ Kik… kaput.
+- **M-152** _(compy)_ Dis aux 47 autres que je les aime.
+
+### La Lane du milieu
+
+- **M-153** _(sbire)_ Au moins, tu m'as last hit ?
+- **M-154** _(sbire)_ +20 or. C'est tout ce que je vaux.
+- **M-155** _(sbireMage)_ Plus de mana. Plus de moi.
+- **M-156** _(sbireMage)_ J'étais presque niveau 2.
+- **M-157** _(tourelle)_ Tour détruite. Merci le jungler.
+- **M-158** _(tourelle)_ Je vois de moins haut, d'un coup.
+- **M-159** _(jungleCamp)_ Je réapparais dans 2 minutes.
+- **M-160** _(jungleCamp)_ Tu as volé le camp de quelqu'un…
+- **M-161** _(ganker)_ Jungle diff.
+- **M-162** _(ganker)_ Surprise… pour moi.
+
+### GTA 6 : encore reporté
+
+- **M-163** _(flic)_ Je laisse mes collègues gérer.
+- **M-164** _(flic)_ Et la paperasse, qui va la faire ?
+- **M-165** _(taxi)_ Ça fera quand même 80 $.
+- **M-166** _(taxi)_ Le compteur tourne encore.
+- **M-167** _(gangster)_ Ah shit. Here we go again.
+- **M-168** _(gangster)_ Ma mort est reportée à 2027.
+- **M-169** _(mouette)_ La frite… en valait… la peine…
+- **M-170** _(mouette)_ MIENNE ! Ah. Non.
+
+### Tiny Glade
+
+- **M-171** _(mouton)_ Je suis tondu.
+- **M-172** _(mouton)_ Compte-moi, et dors bien.
+- **M-173** _(mouton)_ Bêêêtement mort.
+- **M-174** _(moutonNoir)_ Et la famille ne viendra même pas.
+- **M-175** _(moutonNoir)_ Bêê… tise.
+- **M-176** _(abeille)_ Adieu, miel.
+- **M-177** _(abeille)_ Mon seul dard… gâché.
+- **M-178** _(tuile)_ Ça, c'est la tuile.
+- **M-179** _(tuile)_ Clac. Pour de bon.
+- **M-180** _(nuage)_ Il va faire beau, du coup.
+- **M-181** _(nuage)_ Je m'évapore. Pépouze.
+
+### Le Vaisseau Sus
+
+- **M-182** _(crewmate)_ Je n'étais pas l'imposteur.
+- **M-183** _(crewmate)_ Bravo. Il me restait UNE tâche.
+- **M-184** _(crewBleu)_ Bleu était innocent.
+- **M-185** _(crewBleu)_ Votez Naru. Je dis ça…
+- **M-186** _(ventouse)_ J'ai pris un vent.
+- **M-187** _(ventouse)_ Clonk… couic.
+- **M-188** _(fantomeSus)_ Et mes tâches de fantôme, alors ?
+- **M-189** _(fantomeSus)_ Tuer un fantôme, c'est sus.
+- **M-190** _(taches)_ Envoi annulé à 99 %.
+- **M-191** _(taches)_ Tâche terminée. Par la force.
+
+### Palmonde
+
+- **M-192** _(lamballe)_ Enfin un congé !
+- **M-193** _(lamballe)_ Je suis déjà en écharpe.
+- **M-194** _(pengu)_ J'ai jeté un froid.
+- **M-195** _(pengu)_ Glisse… une dernière fois…
+- **M-196** _(chikipi)_ L'œuf est offert.
+- **M-197** _(chikipi)_ Chi… ki… pi.
+- **M-198** _(renardFeu)_ Qui va chauffer l'usine ?
+- **M-199** _(renardFeu)_ Ma flamme s'éteint. Le contrat aussi.
+- **M-200** _(ouvrier)_ Accident du travail ! Vous êtes témoins !
+- **M-201** _(ouvrier)_ Mes heures sup… payez-les à ma mère.
+
+### Night Cité
+
+- **M-202** _(tpose)_ \*T-pose, mais couché\*
+- **M-203** _(tpose)_ Ce sera corrigé au prochain patch.
+- **M-204** _(glitch)_ Mort.exe a cessé de fonctionner.
+- **M-205** _(glitch)_ 404 : vie introuvable.
+- **M-206** _(gonk)_ Mes implants étaient en leasing, choom.
+- **M-207** _(gonk)_ Preem… mort preem.
+- **M-208** _(dronecop)_ Amende envoyée par courrier.
+- **M-209** _(dronecop)_ Bip… b… contravention…
+- **M-210** _(pnjMur)_ Je ne verrai plus jamais ce mur.
+- **M-211** _(pnjMur)_ Au revoir au revoir au revoir
+
+### Stray
+
+- **M-212** _(zurk)_ zurk… zut.
+- **M-213** _(zurk)_ Nous sommes légion. Moins un.
+- **M-214** _(zurkGros)_ J'ai mangé trop de Zurks.
+- **M-215** _(zurkGros)_ ZUUU… rk.
+- **M-216** _(sentinelle)_ Le chat a gagné. Comme toujours.
+- **M-217** _(sentinelle)_ Mise à jour : j'aime les chats.
+- **M-218** _(robotSdf)_ Je peux caresser le chat… avant ?
+- **M-219** _(robotSdf)_ Bip boop… bouh.
+- **M-220** _(neon)_ Fermé.
+- **M-221** _(neon)_ Une enseigne qui brillait trop.
+
+### Croquettes blindées
+
+- **M-222** _(mecha)_ Garantie pièces, pas main-d'œuvre.
+- **M-223** _(mecha)_ Désassemblage terminé.
+- **M-224** _(missileAc)_ Raté ma sortie.
+- **M-225** _(missileAc)_ FIOU… flop.
+- **M-226** _(tankAc)_ J'avais dit : pas par derrière !
+- **M-227** _(tankAc)_ Je tanke, je tanke… je tanke plus.
+- **M-228** _(scout)_ Contact… perdu.
+- **M-229** _(scout)_ Plus vite mort que mon ombre.
+- **M-230** _(canon)_ Boum. Mais dans le mauvais sens.
+- **M-231** _(canon)_ J'étais canon, pourtant.
+
+### La planète procédurale
+
+- **M-232** _(sentiNms)_ Bon… sers-toi.
+- **M-233** _(sentiNms)_ Infraction notée. Par personne.
+- **M-234** _(bestiole)_ Espèce découverte. Et disparue.
+- **M-235** _(bestiole)_ Tu m'as même pas donné de nom…
+- **M-236** _(crabeNms)_ Mort générée aléatoirement.
+- **M-237** _(crabeNms)_ Il reste 18 quintillions de cousins.
+- **M-238** _(planteNms)_ Je me suis plantée.
+- **M-239** _(planteNms)_ Naru, toi qui aimais les plantes…
+- **M-240** _(flotteur)_ La gravité, c'est donc ça.
+- **M-241** _(flotteur)_ Je me dégonfle.
+
+### GeoNaruGuessr
+
+- **M-242** _(pietonFlou)_ Au moins, on ne m'a pas reconnu.
+- **M-243** _(pietonFlou)_ Floutez aussi ma mort.
+- **M-244** _(borne)_ J'ai dépassé les bornes.
+- **M-245** _(borne)_ Dernier indice : aïe.
+- **M-246** _(pinGeo)_ Je meurs à 4 999 km de chez moi.
+- **M-247** _(pinGeo)_ 0 point.
+- **M-248** _(kangourou)_ Un dernier petit bond.
+- **M-249** _(kangourou)_ C'était dans la poche… pas la mienne.
+- **M-250** _(panneauGeo)_ Sens interdit : vers moi.
+- **M-251** _(panneauGeo)_ Je tombe dans le panneau.
+- **M-252** _(boussole)_ J'ai perdu le nord.
+- **M-253** _(boussole)_ Le paradis, c'est par où ?
+
+### Invoqués par les boss
+
+- **M-254** _(tourGuet)_ Je n'ai rien vu venir. Un comble.
+- **M-255** _(leurreSus)_ Tu vois, c'était pas moi.
+- **M-256** _(leurreSus)_ Leurre de vérité.
+- **M-257** _(creatureJum)_ Et moi, et moi ?
+- **M-258** _(creatureJum)_ On partage aussi la mort.
+- **M-259** _(urne)_ À voté. Une dernière fois.
+- **M-260** _(nashor)_ Et c'est encore l'autre équipe qui a le buff.
+- **M-261** _(nashor)_ Smite volé. Classique.
+- **M-262** _(rejeton)_ Mini-mort.
+- **M-263** _(rejeton)_ Je le dirai à Maman Bug !
+
+### Mini-boss
+
+- **M-264** _(LE ROI DU SPOIL)_ Je voulais te dire la fin du jeu : c'est…
+- **M-265** _(LE ROI DU SPOIL)_ Le roi est mort. Spoiler : pas de saison 2.
+- **M-266** _(LE STALKER COLLECTIONNEUR)_ Ma ferraille… garde-la bien…
+- **M-267** _(LE STALKER COLLECTIONNEUR)_ Je lègue ma collection au musée.
+- **M-268** _(LE BOT ALL-STAR)_ What a death! What a death!
+- **M-269** _(LE BOT ALL-STAR)_ Moi aussi j'avais un PC en carton.
+- **M-270** _(LE JOE SUPERVISEUR)_ Ma mort a été notée. Dans votre dossier.
+- **M-271** _(LE JOE SUPERVISEUR)_ Je suis en pause. Longue pause.
+- **M-272** _(LA BAUDROIE MÈRE)_ Tu dashes encore ?! Même LÀ ?!
+- **M-273** _(LA BAUDROIE MÈRE)_ Mes petits te retrouveront. Au bruit.
+- **M-274** _(LA CAISSE AUTOMATIQUE)_ Défaite inattendue dans la zone d'ensachage.
+- **M-275** _(LA CAISSE AUTOMATIQUE)_ Un vendeur va arriver. (Non.)
+- **M-276** _(LE MIME)_ « … » (il mime un générique de fin)
+- **M-277** _(LE MIME)_ \*salue, tombe, attend les applaudissements\*
+- **M-278** _(LA HURLEUSE)_ aaaah… pardon. J'ai plus de voix.
+- **M-279** _(LA HURLEUSE)_ Même morte, ton build me fait peur.
+- **M-280** _(LE CORBEAU DES CULTURES)_ Mon panais… ton panais… notre panais.
+- **M-281** _(LE CORBEAU DES CULTURES)_ Ça sent le sapin. Et le panais.
+- **M-282** _(LE SIM CUISTOT)_ Le dîner est prêt. C'est moi.
+- **M-283** _(LE SIM CUISTOT)_ Zut zut ! (il fallait lire la recette)
+- **M-284** _(LE ROCHER QUI ROULE)_ Je m'effrite, comme en 1996.
+- **M-285** _(LE ROCHER QUI ROULE)_ Tu m'as eu. J'ai plus trop la forme.
+- **M-286** _(LE DODO ALPHA)_ Niveau 150. Mort niveau 1.
+- **M-287** _(LE DODO ALPHA)_ Alpha ? Plutôt bêta.
+- **M-288** _(LE HÉRAUT DE LA FAILLE)_ Le jungler arrive dans 5 secondes. Il a dit.
+- **M-289** _(LE HÉRAUT DE LA FAILLE)_ Et personne ne prendra mon œil…
+- **M-290** _(L'INFLUENCEUR FLORIDA MAN)_ Likez… abonnez-vous… à mon enterrement…
+- **M-291** _(L'INFLUENCEUR FLORIDA MAN)_ Ça va faire des vues, ça.
+- **M-292** _(LE NUAGE GROGNON)_ Bon, d'accord. Pépouze.
+- **M-293** _(LE NUAGE GROGNON)_ Éclaircies prévues. Tant pis pour moi.
+- **M-294** _(LE CREWMATE ROSE)_ Rose n'était PAS l'imposteur. Bravo.
+- **M-295** _(LE CREWMATE ROSE)_ J'avais dit que c'était Naru !
+- **M-296** _(LE PAL EN GRÈVE)_ La grève continue. Allongé.
+- **M-297** _(LE PAL EN GRÈVE)_ Je vote la reconduction !
+- **M-298** _(LA VOITURE QUI SPAWNE DANS LE CIEL)_ Physique réactivée au pire moment.
+- **M-299** _(LA VOITURE QUI SPAWNE DANS LE CIEL)_ Je respawne dans le sol, du coup.
+- **M-300** _(LA SENTINELLE ANTI-CHATS)_ Zone désormais… réservée aux chats. Miaou.
+- **M-301** _(LA SENTINELLE ANTI-CHATS)_ Animal non autorisé… mignon, quand même.
+- **M-302** _(LE JUGGERNAUT CROQUETTE)_ Le blindage arrière était en option.
+- **M-303** _(LE JUGGERNAUT CROQUETTE)_ Croquettes à terre ! Appelez Biscuit !
+- **M-304** _(LE VER GÉANT DES SABLES)_ Tu m'as tiré les vers du nez.
+- **M-305** _(LE VER GÉANT DES SABLES)_ La planète se souviendra de moi. Laquelle ?
+- **M-306** _(LA VOITURE À CAMÉRA)_ Mise à jour de ma mort : 2034.
+- **M-307** _(LA VOITURE À CAMÉRA)_ Souriez, vous m'avez eu.
+
+### Boss
+
+- **M-308** _(LOLAPTITE ÉNERVÉE)_ Ok. Je suis calme. JE SUIS CALME.
+- **M-309** _(LOLAPTITE ÉNERVÉE)_ T'es débanni. Pour l'instant.
+- **M-310** _(LE LÉVIATHAN DE SUBNAUTICACA)_ Je serai corrigé en version 1.0.
+- **M-311** _(LE LÉVIATHAN DE SUBNAUTICACA)_ Glou.
+- **M-312** _(JULIEN — 1v1 ROCKET LEAGUE)_ On refait ? J'avais pas mis mes lunettes.
+- **M-313** _(JULIEN — 1v1 ROCKET LEAGUE)_ 1-0. Mais moralement, 0-1, fiston.
+- **M-314** _(MONSIEUR POOORC)_ MONSIEUR Pooorc… vous salue.
+- **M-315** _(MONSIEUR POOORC)_ Dans le cochon, tout est… vexé.
+- **M-316** _(LA BÊTE DE SÉBASTOPOUBELLE)_ Dans l'espace, personne ne t'entend râler.
+- **M-317** _(LA BÊTE DE SÉBASTOPOUBELLE)_ J'aurais dû rester dans les conduits.
+- **M-318** _(LE SOLEIL — SUPERNOVA DANS 22 MIN)_ Rendez-vous dans 22 minutes.
+- **M-319** _(LE SOLEIL — SUPERNOVA DANS 22 MIN)_ Bonne nuit.
+- **M-320** _(LA PEINTRESSE)_ Je peins… le mot fin.
+- **M-321** _(LA PEINTRESSE)_ Ton retard, lui, je ne peux pas l'effacer.
+- **M-322** _(LE ZOMBIE DÉMOLISSEUR)_ Ok. Là, je dégage vraiment.
+- **M-323** _(LE ZOMBIE DÉMOLISSEUR)_ J'ai été démoli. Ironique.
+- **M-324** _(LA FAUCHEUSE DES ZIMS)_ Je suis fauchée.
+- **M-325** _(LA FAUCHEUSE DES ZIMS)_ Attends… qui vient ME chercher, moi ?
+- **M-326** _(LE PHARAON MAUDIT)_ incroyaaaaable.
+- **M-327** _(LE PHARAON MAUDIT)_ Je retourne au lit. 3000 ans, cette fois.
+- **M-328** _(LE REX ALPHA)_ C'EST NUUUUUUL.
+- **M-329** _(LE REX ALPHA)_ La météorite, c'était mieux.
+- **M-330** _(LE PTÉRO DE LA TRIBU)_ KRAAA… (c'est nul aussi)
+- **M-331** _(LE PTÉRO DE LA TRIBU)_ Rex… mange tes baies…
+- **M-332** _(ZATO, LE MARCHAND)_ Mes funérailles : 40 Narouuuz l'entrée.
+- **M-333** _(ZATO, LE MARCHAND)_ Ni repris, ni échangé…
+- **M-334** _(KHAIMÉRA, LE JUNGLER QUI NE GANK JAMAIS)_ J'arrive ! …Ah non.
+- **M-335** _(KHAIMÉRA, LE JUNGLER QUI NE GANK JAMAIS)_ C'est la faute de la mid.
+- **M-336** _(JAYSON)_ Tuto terminé ? Non ? Ah.
+- **M-337** _(JAYSON)_ WASTED. Enfin, presque la même police.
+- **M-338** _(LUCÍA)_ On l'aura fait ensemble. Presque.
+- **M-339** _(LUCÍA)_ Le jeu sort avant ma guérison, tu paries ?
+- **M-340** _(LA MAIN DU BÂTISSEUR)_ Pépouze… je pose juste… ma tombe.
+- **M-341** _(LA MAIN DU BÂTISSEUR)_ Le permis de construire est annulé.
+- **M-342** _(L'IMPOSTEUR)_ Il reste 0 imposteur. À vérifier.
+- **M-343** _(L'IMPOSTEUR)_ J'étais VRAIMENT à l'électricité.
+- **M-344** _(LE DRH DES PALS)_ Je démissionne !
+- **M-345** _(LE DRH DES PALS)_ Votre candidature a été retenue. Contre moi.
+- **M-346** _(ADAM SMASHEUR)_ Bug connu. Pas prioritaire.
+- **M-347** _(ADAM SMASHEUR)_ \*tombe à travers le sol\*
+- **M-348** _(L'ESSAIM)_ zurk zurk… zurk… z.
+- **M-349** _(L'ESSAIM)_ On n'était pas assez nombreux ?!
+- **M-350** _(BALTEUX — LE CONTRÔLE DE COMPÉTENCE)_ Contrôle de compétence : réussi. Pfff.
+- **M-351** _(BALTEUX — LE CONTRÔLE DE COMPÉTENCE)_ Tu avais lu un guide. Avoue.
+- **M-352** _(LA CRÉATURE PROCÉDURALE)_ 18 quintillions de bugs… corrigés.
+- **M-353** _(LA CRÉATURE PROCÉDURALE)_ Régénère-moi avec plus de pattes.
+- **M-354** _(LE GLOBE-TROLLEUR)_ Ma défaite ? Facile : Belgique.
+- **M-355** _(LE GLOBE-TROLLEUR)_ Je suis au bout de mon tour du monde.

@@ -1279,7 +1279,7 @@ function drawVolumeWidget(x, y) {
   ctx.fillStyle = 'rgba(10,6,20,.75)'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill();
   ctx.textAlign = 'left'; ctx.font = '18px "Trebuchet MS"'; ctx.fillStyle = '#fff';
   ctx.fillText(m || v === 0 ? '🔇' : '🎵', x + 10, y + 27);
-  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('Musique', x + 38, y + 17);
+  ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#ffd93d'; ctx.fillText('Son', x + 38, y + 17);
   ctx.font = '10px "Trebuchet MS"'; ctx.fillStyle = '#999'; ctx.fillText('↑ ↓ · M muet', x + 38, y + 31);
   const bx = x + 110;
   for (let i = 0; i < 10; i++) { const bh = 8 + i * 1.6; ctx.fillStyle = !m && i < v ? '#ff9f1c' : '#444'; ctx.fillRect(bx + i * 13, y + 30 - bh, 10, bh); }
@@ -1912,7 +1912,7 @@ function moleTick(e, dt) {
   const up = clamp(Math.min(m.t, m.life - m.t) / 0.18, 0, 1);
   e.x = m.x - e.w / 2; e.y = m.gy - e.h * up; e.vx = e.vy = 0;
   if (e.fun === 'feu') { e.x = m.x - e.w / 2; e.y = m.gy - e.h; } // le feu ne replonge pas : il grandit
-  if (m.t >= m.life) { e.dead = true; m.hole.busy = false; // replongé
+  if (m.t >= m.life) { e.dead = e.gone = true; m.hole.busy = false; // replongé
     if (e.fun === 'feu') { room.score = Math.max(0, room.score - 1); floatText(m.x, m.gy - 40, 'ÇA CRAME ! −1', '#ff4757', 13); burst(m.x, m.gy - 15, '#ff7f50', 16, 200, 3);
       const nb = (room.holes || []).filter(o => !o.busy && o !== m.hole).sort((a, b) => Math.abs(a.x - m.x) - Math.abs(b.x - m.x))[0]; // il gagne la cuisinière voisine
       if (nb) { const f2 = spawnEnemy(room, 'feuCuisine', nb.x - 15, nb.gy); nb.busy = true; f2.fun = 'feu'; f2.sayT = 99; f2.mole = { x: nb.x, gy: nb.gy, t: 0, life: m.life, hole: nb }; } } }
@@ -1941,7 +1941,7 @@ function funHit(e, dmg) {
   if (e.fun === 'keeper') { if (!(e.frozen > 0)) { e.frozen = 1.2; floatText(cx(e), e.y - 14, 'sonné', '#74b9ff', 12); } e.flash = 0.1; return; } // gardien : sonné, jamais éliminé
   if (e.fun === 'sus') { // qui est l'imposteur ?
     if (e.imp) { room.score += 1; floatText(cx(e), e.y - 16, 'IMPOSTEUR ÉJECTÉ !', '#ff4757', 15); burst(cx(e), cy(e), '#ff4757', 30, 280, 4); shake = 6;
-      for (const o of room.enemies) if (o.fun === 'sus' && !o.dead) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 6, 120, 2); } room.nextRound = 0.6;
+      for (const o of room.enemies) if (o.fun === 'sus' && !o.dead) { o.dead = o.gone = true; burst(cx(o), cy(o), '#dfe6e9', 6, 120, 2); } room.nextRound = 0.6;
       chat(pick(['SUS', 'je l\'avais vu', 'il était rouge !!', 'ejected.']), pick(USERS)); }
     else { e.dead = true; room.score = Math.max(0, room.score - 1); floatText(cx(e), e.y - 14, 'innocent… −1', '#ff9ff3', 13); burst(cx(e), cy(e), '#ff9ff3', 10, 160, 3); chat(pick(['il était innocent !!', '!honteux', 'pauvre minou']), pick(USERS)); }
     return;
@@ -1973,7 +1973,7 @@ function funScoreKill(e) {
 }
 function funEnd() {
   room.timeDone = true; room.locked = false;
-  for (const o of room.enemies) if (!o.dead) { o.dead = true; burst(cx(o), cy(o), '#dfe6e9', 8, 140, 3); }
+  for (const o of room.enemies) if (!o.dead) { o.dead = o.gone = true; burst(cx(o), cy(o), '#dfe6e9', 8, 140, 3); }
   for (const h of room.holes || []) h.busy = false;
   if (room.pubs) room.pubs = []; if (room.arts) room.arts = [];
   let tier; // 0 : rien, 1 : bronze, 2 : argent, 3 : or
@@ -4505,6 +4505,26 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
 }
 let bulletHit = null; // le tir en cours de collision (pour le bouclier : on ne bloque que les tirs, pas les explosions)
 
+// ---------- mort d'un monstre : son bruit, et parfois une blague (21/12/2026) ----------
+// Table des sons et des blagues : morts.js. Appelé pour tout monstre retiré de la salle, quelle que soit la cause
+// (tir, potichat, chute, explosion, duo…), sauf s'il s'est juste éclipsé (gone).
+const MORT_BLAGUE = { troll: 0.12, elite: 0.4, jeu: 0.05, pause: 4 }; // chances d'une blague (jeu : salles de jeu) ; pause : secondes mini entre deux
+let lastWords = null, lastWordsT = -99; // une seule bulle à la fois
+let mortSeed = Date.now() | 0;
+const mortRnd = () => { mortSeed = mortSeed + 0x6D2B79F5 | 0; let t = Math.imul(mortSeed ^ mortSeed >>> 15, 1 | mortSeed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; // tirage à part : ne touche ni au butin ni aux graines du banc d'essai
+function monsterDeath(e, quiet = false) { // quiet : le bruit sans la blague
+  const d = EDEF[e.type]; if (!d || d.target) return;
+  const [kind, pitch, ...jokes] = MORTS[e.type] || ['cri', 1], big = e.mini || d.mini ? 1 : e.boss ? 2 : 0, x = cx(e), out = x < camX || x > camX + W;
+  if (time < lastWordsT) lastWordsT = -99; // nouvelle partie
+  let line = null;
+  if (!quiet && jokes.length && !swapBoss(e.type) && !out) {
+    const ch = big ? 1 : time - lastWordsT < MORT_BLAGUE.pause ? 0 : e.fun ? MORT_BLAGUE.jeu : e.elite ? MORT_BLAGUE.elite : MORT_BLAGUE.troll;
+    if (mortRnd() < ch) line = jokes[Math.floor(mortRnd() * jokes.length)];
+  }
+  if (line) { lastWordsT = time; lastWords = { room, x, y: clamp(e.y - 8, 70, H - 70), text: line, life: (big ? 2.4 : 1.6) + line.length / 28, bg: big ? '#ffd1d1' : '#fff3c4' }; }
+  Music.death(kind, pitch * (e.elite ? 0.85 : 1), { big, pan: (x - camX) / W * 2 - 1, far: out, joke: !!line });
+}
+
 const KEY_DROP = 0.05; // chance qu'un troll lâche une clé
 // 11/12/2026 : la Bibiffle est un DERNIER RECOURS, plus rare qu'une clé. Avant : ~12 à 15 par partie (1 % des trolls, trésor 35 %,
 // coffre 20 % ×2, mini-boss, Stand de tir, raid). Maintenant : 0,25 % des trolls, trésor 15 %, coffre 10 % ×1, plus de mini-boss
@@ -4517,7 +4537,7 @@ function killEnemy(e) {
   if (EDEF[e.type].target) { if (!e.dead) targetPop(e); return; }
   if (e.type === 'joe' && !e.revived) { // « il veut pas arrêter de mourir »
     e.revived = true; e.hp = e.maxHp * 0.6; e.st = 'down'; e.t = 1.4; e.vx = 0;
-    e.say = 'Je suis toujours là pour vous aider.'; e.sayLife = 1.8; burst(cx(e), cy(e), '#dfe6e9', 10, 160);
+    e.say = 'Je suis toujours là pour vous aider.'; e.sayLife = 1.8; burst(cx(e), cy(e), '#dfe6e9', 10, 160); monsterDeath(e, true);
     if (Math.random() < 0.5) chat(pick(['il veut pas arrêter de mourir', 'IL SE RELÈVE', 'mais meurs !!']));
     return;
   }
@@ -5555,6 +5575,8 @@ function update(dt) {
     const el = room.enemies.find(o => o.elite);
     if (el && el.dead) { if (el.y > H - 2 * TILE || inWall(el)) { el.x = P.x; el.y = P.y + P.h - el.h; } eliteDown(el); }
   }
+  for (const e of room.enemies) if (e.dead && !e.gone && e.boss) monsterDeath(e); // le boss d'abord : ses sbires tombent avec lui
+  for (const e of room.enemies) if (e.dead && !e.gone && !e.boss) monsterDeath(e);
   room.enemies = room.enemies.filter(e => !e.dead);
   updateBall(dt);
 
@@ -5787,6 +5809,7 @@ function update(dt) {
   for (const z of zaps) z.life -= dt; zaps = zaps.filter(z => z.life > 0);
   for (const f of floats) { f.life -= dt; f.y -= 30 * dt; }
   floats = floats.filter(f => f.life > 0);
+  if (lastWords) { lastWords.life -= dt; lastWords.y -= 9 * dt; if (lastWords.life <= 0 || lastWords.room !== room) lastWords = null; }
   if (banner) { banner.life -= dt; if (banner.life <= 0) { banner = bannerNext; bannerNext = null; } }
   shake = Math.max(0, shake - 40 * dt); fade = Math.max(0, fade - 3 * dt);
 
@@ -7777,6 +7800,7 @@ function render() {
   }
   for (const p of particles) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
   ctx.globalAlpha = 1;
+  if (lastWords && lastWords.room === room) { ctx.globalAlpha = clamp(lastWords.life / 0.4, 0, 1); drawBubble(lastWords.x, lastWords.y, lastWords.text, lastWords.bg); ctx.globalAlpha = 1; } // derniers mots d'un monstre
   for (const f of floats) { ctx.globalAlpha = clamp(f.life, 0, 1); ctx.font = `bold ${f.size}px "Trebuchet MS"`; ctx.textAlign = 'center'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(f.text, f.x, f.y); ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y); }
   ctx.globalAlpha = 1;
   ctx.restore();

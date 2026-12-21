@@ -628,6 +628,86 @@ const Music = (() => {
     o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.12);
   }
 
+  // ----- morts des monstres (21/12/2026) -----
+  // Une recette par famille de son ; p = hauteur propre au monstre (table MORTS de morts.js).
+  // o(onde, Hz début, Hz fin, départ, durée, volume, options) : un son qui glisse ; vib/hz : tremblement, bp/lp : filtre
+  // n(filtre, Hz début, Hz fin, départ, durée, volume, Q) : un souffle
+  const DEATHS = {
+    cri: (o, n, p) => { o('sawtooth', 430 * p, 520 * p, 0, 0.09, 0.3, { bp: 950 * p, q: 1.5 }); o('sawtooth', 520 * p, 170 * p, 0.08, 0.42, 0.42, { bp: 850 * p, q: 1.5, vib: 0.05, hz: 11 }); },
+    zombie: (o, n, p) => { o('sawtooth', 125 * p, 58 * p, 0, 0.6, 0.38, { lp: 800, vib: 0.12, hz: 17 }); n('bandpass', 500 * p, 200 * p, 0, 0.5, 0.2, 2); },
+    monstre: (o, n, p) => { o('sawtooth', 210 * p, 62 * p, 0, 0.6, 0.32, { lp: 1100, vib: 0.08, hz: 23 }); o('square', 140 * p, 45 * p, 0.03, 0.55, 0.14, { lp: 700 }); n('lowpass', 900, 200, 0, 0.45, 0.25); },
+    dino: (o, n, p) => { o('sawtooth', 260 * p, 420 * p, 0, 0.12, 0.26, { bp: 1100 * p, q: 1 }); o('sawtooth', 420 * p, 110 * p, 0.11, 0.45, 0.4, { bp: 900 * p, q: 1, vib: 0.1, hz: 28 }); n('bandpass', 1600 * p, 500 * p, 0.05, 0.4, 0.22, 1.5); },
+    poule: (o, n, p) => { for (let i = 0; i < 3; i++) o('square', 620 * p, 480 * p, i * 0.09, 0.06, 0.16, { bp: 1300 * p, q: 2 }); o('square', 560 * p, 1050 * p, 0.28, 0.14, 0.3, { bp: 1500 * p, q: 2 }); o('square', 1050 * p, 420 * p, 0.41, 0.2, 0.26, { bp: 1400 * p, q: 2 }); },
+    oiseau: (o, n, p) => { o('triangle', 1500 * p, 2300 * p, 0, 0.07, 0.2); o('triangle', 2300 * p, 1300 * p, 0.09, 0.1, 0.2); o('triangle', 1900 * p, 500 * p, 0.2, 0.34, 0.2, { vib: 0.06, hz: 20 }); },
+    corbeau: (o, n, p) => { for (const [a, d] of [[0, 0.16], [0.2, 0.32]]) { o('sawtooth', 520 * p, 330 * p, a, d, 0.36, { bp: 1200 * p, q: 1.5, vib: 0.12, hz: 38 }); n('bandpass', 1500 * p, 900 * p, a, d, 0.14, 2); } },
+    chien: (o, n, p) => { o('triangle', 700 * p, 1250 * p, 0, 0.06, 0.26); o('triangle', 1250 * p, 480 * p, 0.05, 0.15, 0.3); o('triangle', 950 * p, 330 * p, 0.25, 0.3, 0.24, { vib: 0.05, hz: 14 }); },
+    cochon: (o, n, p) => { o('sawtooth', 170 * p, 120 * p, 0, 0.1, 0.32, { lp: 1300, vib: 0.2, hz: 40 }); o('sawtooth', 600 * p, 1150 * p, 0.12, 0.12, 0.28, { bp: 1500 * p, q: 1.5 }); o('sawtooth', 1150 * p, 380 * p, 0.23, 0.3, 0.32, { bp: 1200 * p, q: 1.5, vib: 0.07, hz: 24 }); },
+    mouton: (o, n, p) => o('sawtooth', 410 * p, 270 * p, 0, 0.6, 0.42, { bp: 1100 * p, q: 1.4, vib: 0.09, hz: 13 }),
+    mouche: (o, n, p) => { o('sawtooth', 260 * p, 330 * p, 0, 0.12, 0.2, { bp: 900, q: 0.8 }); o('sawtooth', 330 * p, 80 * p, 0.12, 0.26, 0.24, { bp: 800, q: 0.8, vib: 0.05, hz: 30 }); n('lowpass', 900, 300, 0.38, 0.05, 0.35); },
+    souris: (o, n, p) => { o('square', 1500 * p, 2100 * p, 0, 0.06, 0.09); o('square', 2100 * p, 800 * p, 0.06, 0.2, 0.1, { vib: 0.08, hz: 32 }); },
+    bestiole: (o, n, p) => { for (let i = 0; i < 4; i++) o('triangle', (900 - i * 130) * p, (1200 - i * 200) * p, i * 0.075, 0.06, 0.26); o('sawtooth', 420 * p, 120 * p, 0.3, 0.24, 0.26, { lp: 1500, vib: 0.15, hz: 26 }); },
+    carapace: (o, n, p) => { for (const a of [0, 0.07, 0.14]) { n('bandpass', 2400 * p, 1700 * p, a, 0.03, 0.5, 5); o('triangle', 900 * p, 500 * p, a, 0.03, 0.2); } n('bandpass', 1300 * p, 350 * p, 0.24, 0.18, 0.55, 1.5); },
+    blob: (o, n, p) => { o('sine', 180 * p, 520 * p, 0, 0.09, 0.4); o('sine', 520 * p, 85 * p, 0.09, 0.26, 0.45, { vib: 0.12, hz: 15 }); n('lowpass', 1400 * p, 250, 0.1, 0.2, 0.3); },
+    bulle: (o, n, p) => { for (let i = 0; i < 5; i++) o('sine', (650 - i * 80) * p, (1500 - i * 190) * p, i * 0.085, 0.07, 0.26); },
+    couic: (o, n, p) => { o('triangle', 700 * p, 1700 * p, 0, 0.08, 0.28); o('triangle', 1700 * p, 520 * p, 0.08, 0.17, 0.3); },
+    robot: (o, n, p) => { [660, 520, 390, 260].forEach((f, i) => o('square', f * p, f * p * 0.97, i * 0.085, 0.07, 0.12)); o('square', 220 * p, 45 * p, 0.35, 0.35, 0.16, { lp: 1200 }); },
+    bip: (o, n, p) => { o('square', 1000 * p, 1000 * p, 0, 0.05, 0.1); o('square', 1000 * p, 1000 * p, 0.1, 0.05, 0.1); o('sine', 880 * p, 870 * p, 0.21, 0.42, 0.18); },
+    glitch: (o, n, p) => { for (let i = 0; i < 9; i++) o('square', (200 + Math.random() * 1400) * p, (150 + Math.random() * 900) * p, i * 0.045, 0.03, 0.12); o('square', 110 * p, 105 * p, 0.42, 0.16, 0.16, { lp: 1500 }); },
+    zap: (o, n, p) => { o('sawtooth', 1700 * p, 130 * p, 0, 0.3, 0.2, { vib: 0.35, hz: 55 }); n('highpass', 3500, 1800, 0, 0.26, 0.16); },
+    moteur: (o, n, p) => { o('sawtooth', 130 * p, 190 * p, 0, 0.14, 0.32, { lp: 900 }); o('sawtooth', 190 * p, 32 * p, 0.13, 0.42, 0.36, { lp: 800, vib: 0.18, hz: 19 }); n('lowpass', 900, 250, 0.45, 0.14, 0.5); },
+    klaxon: (o, n, p) => { for (const f of [392, 494]) { o('square', f * p, f * p, 0, 0.1, 0.11, { lp: 2200 }); o('square', f * p, f * p * 0.55, 0.15, 0.42, 0.13, { lp: 2000 }); } n('lowpass', 1500, 300, 0.45, 0.16, 0.35); },
+    ferraille: (o, n, p) => { [523, 789, 1217, 1874].forEach((f, i) => o('triangle', f * p, f * p * 0.98, i % 2 * 0.02, 0.45 - i * 0.07, 0.13)); n('bandpass', 3000 * p, 1500 * p, 0, 0.08, 0.5, 1); n('bandpass', 2000 * p, 900 * p, 0.17, 0.1, 0.35, 1); },
+    pierre: (o, n, p) => { o('sine', 130 * p, 48, 0, 0.2, 0.5); [0, 0.09, 0.16, 0.25, 0.33].forEach((a, i) => n('lowpass', (1300 - i * 180) * p, 300 * p, a, 0.09, 0.6 - i * 0.08)); },
+    verre: (o, n, p) => { n('highpass', 4500, 6000, 0, 0.1, 0.25); [2093, 2637, 1760, 1397, 1047].forEach((f, i) => o('sine', f * p, f * p * 0.99, i * 0.055, 0.22, 0.13)); },
+    papier: (o, n, p) => { for (let i = 0; i < 4; i++) n('bandpass', (3600 - i * 500) * p, (2200 - i * 300) * p, i * 0.065, 0.055, 0.5, 0.8); o('triangle', 500 * p, 170 * p, 0.24, 0.16, 0.22); },
+    caisse: (o, n, p) => { n('bandpass', 2600, 1500, 0, 0.05, 0.45, 1.5); for (const [f, a] of [[1319, 0.08], [1760, 0.15]]) { o('triangle', f * p, f * p, a, 0.35, 0.18); o('sine', f * 2 * p, f * 2 * p, a, 0.25, 0.07); } o('square', 300 * p, 90 * p, 0.42, 0.22, 0.12, { lp: 1400 }); },
+    feu: (o, n, p) => { n('bandpass', 700 * p, 3800 * p, 0, 0.14, 0.4, 0.8); n('highpass', 3200 * p, 5500 * p, 0.12, 0.45, 0.24); o('sine', 260 * p, 70 * p, 0, 0.2, 0.26); },
+    souffle: (o, n, p) => { n('bandpass', 1500 * p, 320 * p, 0, 0.55, 0.55, 1.2); o('sine', 620 * p, 210 * p, 0, 0.45, 0.13, { vib: 0.04, hz: 7 }); },
+    fantome: (o, n, p) => { o('sine', 420 * p, 780 * p, 0, 0.2, 0.22, { vib: 0.05, hz: 7 }); o('sine', 780 * p, 190 * p, 0.19, 0.5, 0.26, { vib: 0.07, hz: 7 }); },
+    rire: (o, n, p) => { for (let i = 0; i < 5; i++) o('sawtooth', (560 - i * 60) * p, (400 - i * 50) * p, i * 0.105, 0.075, 0.42 - i * 0.05, { bp: 1100 * p, q: 1.6 }); },
+    trompette: (o, n, p) => { [392, 370, 349].forEach((f, i) => o('sawtooth', f * p, f * p * 0.99, i * 0.13, 0.11, 0.2, { lp: 1800 })); o('sawtooth', 330 * p, 285 * p, 0.39, 0.34, 0.24, { lp: 1600, vib: 0.04, hz: 7 }); },
+    ballon: (o, n, p) => { n('lowpass', 3500, 700, 0, 0.06, 0.8); o('sine', 340 * p, 60 * p, 0, 0.14, 0.5); o('sawtooth', 520 * p, 170 * p, 0.09, 0.36, 0.18, { bp: 800 * p, q: 1, vib: 0.16, hz: 24 }); },
+    boing: (o, n, p) => { o('triangle', 170 * p, 520 * p, 0, 0.13, 0.4, { vib: 0.12, hz: 30 }); o('triangle', 520 * p, 110 * p, 0.13, 0.4, 0.36, { vib: 0.22, hz: 21 }); },
+    ressort: (o, n, p) => { o('triangle', 900 * p, 260 * p, 0, 0.45, 0.32, { vib: 0.3, hz: 26 }); n('bandpass', 3200, 2400, 0, 0.03, 0.4, 3); },
+  };
+  const DEATH_LVL = { cri: 2.6, papier: 2.5, bulle: 2.3, oiseau: 1.9, zap: 3.0, bip: 2.0, klaxon: 1.6, fantome: 1.5, robot: 1.8, carapace: 5.2, ballon: 1.8, trompette: 2.3, moteur: 1.5, poule: 3.2, mouche: 4.8, cochon: 2.8, ferraille: 2.0, blob: 0.9, caisse: 1.6, couic: 1.9, bestiole: 2.2, monstre: 1.3, feu: 1.8, verre: 2.0, pierre: 1.4, rire: 6.0, zombie: 1.4, chien: 1.9, corbeau: 3.1, souris: 3.4, dino: 2.3, mouton: 2.9, souffle: 2.5, glitch: 2.4, boing: 1.3, ressort: 1.6 }; // égalise le volume perçu : chaque cri un peu sous la musique (mesuré)
+  let deathTimes = []; // départs des derniers cris : pas de bouillie quand toute une salle tombe d'un coup
+  // big : 0 = troll, 1 = mini-boss, 2 = boss ; pan : -1 à 1 ; far : hors de l'écran (plus discret) ; joke : petit « ba dum tss »
+  function death(kind, pitch = 1, { big = 0, pan = 0, far = false, joke = false } = {}) {
+    if (!ac || ac.state !== 'running' || muted) return false;
+    const now = ac.currentTime; deathTimes = deathTimes.filter(t => t > now - 0.3);
+    if (!big && deathTimes.length >= 5) return false;
+    const t = Math.max(now + 0.005, ...deathTimes.map(x => x + 0.045)); deathTimes.push(t);
+    const out = ac.createGain(), p = pitch * (0.96 + Math.random() * 0.08), slow = [1, 1.25, 1.6][big];
+    out.gain.value = [0.62, 0.85, 1][big] * (far ? 0.4 : 1) / (1 + 0.18 * (deathTimes.length - 1));
+    if (ac.createStereoPanner) { const s = ac.createStereoPanner(); s.pan.value = Math.max(-1, Math.min(1, pan)) * 0.6; out.connect(s); s.connect(duck); } else out.connect(duck);
+    let end = 0, lvl = 1;
+    const shape = (v, at, dur) => {
+      const g = ac.createGain(), a = t + at * slow, d = dur * slow; end = Math.max(end, at * slow + d);
+      g.gain.setValueAtTime(0.0001, a); g.gain.linearRampToValueAtTime(v * lvl, a + Math.min(0.012, d * 0.2)); g.gain.setValueAtTime(v * lvl, a + d * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, a + d);
+      g.connect(out); return [g, a, a + d];
+    };
+    const o = (type, f0, f1, at, dur, v, { vib, hz: vh, bp, lp: low, q = 1 } = {}) => {
+      const [g, a, b] = shape(v, at, dur), x = ac.createOscillator(); x.type = type;
+      x.frequency.setValueAtTime(f0, a); x.frequency.exponentialRampToValueAtTime(f1, b);
+      if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vh; lg.gain.value = 1200 * vib; l.connect(lg); lg.connect(x.detune); l.start(a); l.stop(b + 0.02); }
+      if (bp || low) { const fl = ac.createBiquadFilter(); fl.type = bp ? 'bandpass' : 'lowpass'; fl.frequency.value = bp || low; fl.Q.value = q; x.connect(fl); fl.connect(g); } else x.connect(g);
+      x.start(a); x.stop(b + 0.02);
+    };
+    const n = (type, f0, f1, at, dur, v, q = 0.7) => {
+      const [g, a, b] = shape(v, at, dur), x = ac.createBufferSource(), fl = ac.createBiquadFilter(); x.buffer = noiseBuf; x.loop = true;
+      fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, a); fl.frequency.exponentialRampToValueAtTime(f1, b);
+      x.connect(fl); fl.connect(g); x.start(a, Math.random() * 0.8); x.stop(b + 0.02);
+    };
+    if (big) { o('sine', big > 1 ? 150 : 170, 34, 0, big > 1 ? 0.5 : 0.28, 0.6); n('lowpass', 1800, 120, 0, big > 1 ? 0.6 : 0.3, 0.45); }
+    lvl = DEATH_LVL[kind] || 1; (DEATHS[kind] || DEATHS.cri)(o, n, p); lvl = 1;
+    if (joke) { // ba dum… tss
+      const j = end / slow + 0.12; o('sine', 210, 120, j, 0.09, 0.3); o('sine', 150, 80, j + 0.14, 0.1, 0.32); n('highpass', 6500, 5500, j + 0.32, 0.3, 0.13);
+    }
+    setTimeout(() => out.disconnect(), (t - now + end) * 1000 + 400);
+    return true;
+  }
+
   // ----- lecture -----
   // Chaque morceau est joué en 3 parties avant de boucler (3× plus long) :
   //  A  = le morceau tel qu'écrit
@@ -718,6 +798,8 @@ const Music = (() => {
   return {
     play,
     jingle,
+    death,
+    deathKinds: Object.keys(DEATHS),
     get playing() { return curName; },
     get jingleBusy() { return ac ? ac.currentTime < jingleUntil : false; },
     setPaused(p) {

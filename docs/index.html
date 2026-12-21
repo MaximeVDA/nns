@@ -68,7 +68,7 @@
   } else {
     const c = document.createElement('canvas'); c.id = 'game'; c.width = 960; c.height = 540; document.body.appendChild(c);
     // GitHub Pages garde les fichiers 10 min en cache : on ajoute ?v=… pour toujours charger la dernière version publiée
-    for (const f of ['music.js', 'game.js']) { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.async = false; document.body.appendChild(s); }
+    for (const f of ['music.js', 'morts.js', 'game.js']) { const s = document.createElement('script'); s.src = f + '?v=' + Date.now(); s.async = false; document.body.appendChild(s); }
   }
 </script>
 </body>
