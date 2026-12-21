@@ -8,3 +8,6 @@ dist/
 # Worker du classement
 worker/node_modules/
 worker/.wrangler/
+
+# Copies de la base (identifiants hachés des joueurs)
+sauvegardes/
