@@ -53,9 +53,9 @@ const padKindOf = id => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /054c|playstati
 addEventListener('keydown', () => { inputMode = 'kb'; });
 addEventListener('gamepadconnected', e => { padIdx = e.gamepad.index; padKind = padKindOf(e.gamepad.id); });
 const PAD_LABEL = {
-  kb:   { bomb: 'Clic droit / G', act: 'E', sell: 'R', ok: 'Entrée', pause: 'P / Échap', back: 'Échap', move: 'Q/A · D', jump: 'Z/W/Espace', shoot: 'Flèches', dash: 'Shift', down: 'S', music: 'M' },
-  xbox: { bomb: 'X', act: 'B', sell: 'Y', ok: 'A', pause: 'Start', back: 'B', move: 'Stick gauche', jump: 'A', shoot: 'Stick droit', dash: 'RB', down: '↓', music: 'Back' },
-  ps:   { bomb: '□', act: '○', sell: '△', ok: '✕', pause: 'Options', back: '○', move: 'Stick gauche', jump: '✕', shoot: 'Stick droit', dash: 'R1', down: '↓', music: 'Share' },
+  kb:   { act: 'E', sell: 'R', ok: 'Entrée', pause: 'P / Échap', back: 'Échap', move: 'Q/A · D', jump: 'Z/W/Espace', shoot: 'Flèches', dash: 'Shift', down: 'S', music: 'M' },
+  xbox: { act: 'B', sell: 'Y', ok: 'A', pause: 'Start', back: 'B', move: 'Stick gauche', jump: 'A', shoot: 'Stick droit', dash: 'RB', down: '↓', music: 'Back' },
+  ps:   { act: '○', sell: '△', ok: '✕', pause: 'Options', back: '○', move: 'Stick gauche', jump: '✕', shoot: 'Stick droit', dash: 'R1', down: '↓', music: 'Share' },
 };
 const K = a => PAD_LABEL[inputMode][a];
 // souris : clic gauche maintenu = tir vers le curseur
@@ -63,8 +63,7 @@ const mouse = { x: 0, y: 0, down: false };
 const toCanvas = e => { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height; };
 let aimSrc = null; // d'où vient la visée : souris, flèches ou stick (voir updateAim)
 cv.addEventListener('pointermove', e => { toCanvas(e); aimSrc = 'mouse'; });
-let bibiteReq = false; // clic droit : lancer une Bibiffle de Bibite
-cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; aimSrc = 'mouse'; } if (e.button === 2 && state === 'play') { bibiteReq = true; inputMode = 'kb'; } });
+cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; aimSrc = 'mouse'; } });
 addEventListener('pointerup', e => { if (e.button === 0) mouse.down = false; });
 addEventListener('blur', () => { mouse.down = false; });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -110,7 +109,6 @@ function pollGamepad() {
     if (b(4) || b(5) || b(6) || b(7)) now.add('ShiftLeft');        // gâchettes : dash
     if (b(1)) now.add('KeyE');                                     // B / ○ : interagir
     if (b(3)) now.add('KeyR');                                     // Y / △ : revendre (maintenu)
-    if (b(2)) now.add('KeyG');                                     // X / □ : lancer une Bibiffle de Bibite
     if (b(9)) now.add('KeyP');                                     // Start / Options : pause
   }
   if (edge(8)) { Music.toggleMute(); volFlash = 1.6; }            // Back / Share : musique
@@ -1712,11 +1710,11 @@ function updateSprings(dt) {
 // 21/12/2026 : RIPOSTE AUTOMATIQUE (« on a tendance à les garder sur soi »). Quand Naru prend un coup et que ça vaut le coup (bibiteWorth), une Bibiffle part toute seule,
 // à tête chercheuse, vers le meilleur endroit (un boss qu'on peut blesser, sinon le plus gros paquet de trolls). Elle traverse le décor
 // et explose au contact : gros dégâts de zone, recul, et jamais de dégâts pour Naru. Rien à toucher ? Elle reste en poche.
-// Le bouton la lance encore à la main, elle vise de la même façon.
+// Plus de lancer manuel (21/12/2026).
 let bombs = [];
 function bibiteIntro() { // la première fois qu'on en ramasse une : à quoi ça sert
   if (P.bibiteSeen) return; P.bibiteSeen = true;
-showBanner('🧸 La Bibiffle de Bibite !', `${bibMax()} au plus  ·  ${K('bomb')} : la lancer toi-même`, '#ff6bcb', 4.5);
+showBanner('🧸 La Bibiffle de Bibite !', `Rare : ${bibMax()} au plus  ·  boss, mini-boss ou 3 trolls à l'écran`, '#ff6bcb', 4.5);
   banner.go = 'Touché par un boss ou un groupe : elle part toute seule !'; banner.subCol = '#b2bec3'; chat('ma bibiffle !!', 'Bibite');
 }
 const BIB_R = 160; // rayon de l'explosion
@@ -1733,14 +1731,13 @@ function bibiteTarget(x, y) {
   }
   return best;
 }
-function throwBibite(auto = false) {
+function throwBibite() {
   const tg = bibiteTarget(cx(P), cy(P));
-  if (!tg) { if (!auto) floatText(cx(P), P.y - 24, 'personne à biffler', '#b2bec3', 12); return false; } // jamais gâchée dans le vide
-  P.bibites--; P.bibiteCd = 0.35;
+  if (!tg) return; // jamais gâchée dans le vide
+  P.bibites--;
   bombs.push({ x: cx(P), y: P.y, vx: -(Math.sign(cx(tg) - cx(P)) || 1) * 90, vy: -360, r: 9, fuse: 3.5, age: 0, tg, rot: 0 });
-  floatText(cx(P), P.y - 40, auto ? pick(['BIBIFFLE VENGERESSE !', 'Bibite te venge !', 'RIPOSTE !']) : pick(['BIBIFFLE !', 'Tiens, une bibiffle', 'De la part de Bibite']), '#ff6bcb', auto ? 16 : 13);
+  floatText(cx(P), P.y - 40, pick(['BIBIFFLE VENGERESSE !', 'Bibite te venge !', 'De la part de Bibite !']), '#ff6bcb', 16);
   if (Math.random() < 0.4) chat(pick(['LA BIBIFFLE', 'qu\'est-ce que c\'est que ce truc', 'Bibite valide', 'ça va péter']));
-  return true;
 }
 function bibiteBoom(b) {
   // 11/12/2026 : suit la vie des trolls (mode ET étage : avant, elle ne tuait plus rien à l'étage 3) et rase tout troll ordinaire
@@ -3683,7 +3680,7 @@ function damagePlayer(n, src, tick = false) {
   if (cbOn('biz+calin')) { P.coins += 3; floatText(cx(P), P.y - 88, '+3 Narouuuz (mutuelle)', '#ffd93d', 12); } // Câlin + Business
   burst(cx(P), cy(P), '#ff4757', 14, 220);
   if (src) { P.vx = (cx(P) < src ? -1 : 1) * 260; P.vy = -300; }
-  if (P.hp > 0 && P.bibites > 0 && bibiteWorth()) throwBibite(true); // la Bibiffle riposte toute seule
+  if (P.hp > 0 && P.bibites > 0 && bibiteWorth()) throwBibite(); // la Bibiffle riposte toute seule
   if (Math.random() < 0.6) chat(pick(CHAT_HIT));
   if (n > 0 && P.sheep) { // Valentin : BÈÈH
     const T = 2 * ctrlK(); let k = 0;
@@ -3839,14 +3836,11 @@ function updatePlayer(dt) {
   if (Math.abs(sx) < 1e-3) sx = 0; if (Math.abs(sy) < 1e-3) sy = 0;
   const wpc = WEAPONS[P.weapon];
   P.beamT = Math.max(0, (P.beamT || 0) - dt); if (P.beamT <= 0) P.heat = Math.max(0, (P.heat || 0) - dt * 2);
-  P.bibiteCd = Math.max(0, (P.bibiteCd || 0) - dt);
   if (P.echoQ && P.echoQ.length) { // le Clip du chat : les tirs rejoués
     for (const q of P.echoQ) q.t -= dt;
     while (P.echoQ.length && P.echoQ[0].t <= 0) { const q = P.echoQ.shift(); if (q.akimbo) { if (P.weapon === q.wk) bullets.push(makeShot(cx(P) + q.ox, P.y + q.oy, q.dx, q.dy, q.dmg, 0, q.wk)); continue; } const b = makeShot(q.x, q.y, q.dx, q.dy, q.dmg, 0, q.wk); b.echo = true; bullets.push(b); burst(q.x, q.y, '#9146ff', 4, 80, 2); if (Math.random() < 0.03) floatText(q.x, q.y - 16, pick(['CLIPPÉ', 'replay', 'POGGERS']), '#9146ff', 11); }
     P.echoQ.sort((a, b) => a.t - b.t);
   }
-  if ((hit('KeyG') || bibiteReq) && P.bibites > 0 && P.bibiteCd <= 0) throwBibite();
-  bibiteReq = false;
   if (wpc.charge && !P.unarmed) { // La Patience : on charge en maintenant, on tire en relâchant
     const full = wpc.charge * RAR(P.rarity).delay * rateK() / lvRate() * (hasPerk('survolte') ? PK.survolte : 1);
     if ((sx || sy) && P.fireCd <= 0 && P.silence <= 0) {
@@ -8312,7 +8306,7 @@ function drawTitle() {
     'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
-  L.push(`${K('bomb')} : Bibiffle de Bibite (rare) : elle part toute seule si un boss ou 3 trolls te font mal`);
+  L.push(`Bibiffle de Bibite (rare) : elle part toute seule si un boss ou 3 trolls te font mal`);
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
   L.forEach((l, i) => ctx.fillText(l, W / 2, 426 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
