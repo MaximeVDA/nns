@@ -1122,7 +1122,7 @@ const CHARS = {
   vins: { name: 'VinsGecko', icon: '🦎', body: '#00b894', hair: '#111418', band: '#55efc4', letter: 'V', // fan de cosplay et de mèmes : combinaison de gecko (capuche à gros yeux, queue rayée), frange noire, badge BÈÈH (tag avec Valentin)
             skin: '#efc9a4', fringe: true, eyes: 'dots', geckoSuit: true, bodyText: 'BÈÈH', noBelt: true,
             fam: 'team', fb: { name: "Échange de vignettes", lv: ["album complet : 2 cages, tu choisis ton potichat (l'autre retourne dans le paquet)", "un troll éliminé par ta bande (potichats, figurines, Pal, compagnons) donne 2 vignettes", "album complet : 3 cages au choix"] },
-            talent: 'L\'album Panini', base: 'Démarre avec un potichat. Chaque troll éliminé = 1 vignette ; à 70, un potichat apparaît en cage. Ces potichats en plus ne comptent pas pour l\'objectif commun.', up1: 'l\'album se complète à 55 vignettes', up2: 'l\'album se complète à 40 vignettes', minus: 'Pas de chance : armes moins rares, moins de clés',
+            talent: 'L\'album Panini', base: 'Démarre avec un potichat. Chaque troll éliminé = 1 vignette ; à 70, un potichat apparaît en cage. Ces potichats en plus ne comptent pas pour l\'objectif commun.', up1: 'l\'album se complète à 55 vignettes', up2: 'l\'album se complète à 40 vignettes', minus: 'Pas de chance : armes moins rares, moins de clés, et jamais de légendaire (même au mérite)',
             apply: p => { p.album = true; p.vign = 0; p.unlucky = true; } },
   lou: { name: 'Lou', icon: '🎮', body: '#a8307a', hair: '#7a4b2a', band: '#ff6b9a', letter: 'L', // comme Lou Prems : longs cheveux châtain → blond, débardeur magenta, jean, grand sourire
             skin: '#f3c9a8', longHair: ['#7a4b2a', '#e2b877'], legs: '#3d4a6b', eyes: 'laugh', mouth: 'open', noBelt: true,
@@ -1783,9 +1783,10 @@ function flatTx(x, lo = 3, avoid = null) { // case de sol plat la plus proche de
 }
 function riskPrize(x, lo = 3) {
   const tx = flatTx(x, lo), fy = (ROWS - room.gh[tx]) * TILE;
-  const capped = (P.rarity || 0) >= MERIT_TOP; // déjà légendaire : l'arme ne peut plus monter
+  const top = P.unlucky ? 2 : MERIT_TOP; // 21/12/2026 : VinsGecko (pas de chance) ne voit jamais de légendaire, à la place du tirage de la rareté de la partie qu'il abaissait
+  const capped = (P.rarity || 0) >= top; // déjà au plafond : l'arme ne peut plus monter
   const o = weaponOffer([P.weapon], 1);
-  const rar = Math.max(o.rar, Math.min((P.rarity || 0) + 1, MERIT_TOP), 1); // le mérite passe au-dessus de la rareté de la partie : jusqu'à légendaire
+  const rar = Math.max(o.rar, Math.min((P.rarity || 0) + 1, top), 1); // le mérite passe au-dessus de la rareté de la partie : jusqu'à légendaire
   const pd = makePedestal(tx * TILE + 7, fy, o.k, 0, rar); room.pedestals.push(pd); // niveau 1 (11/12/2026) : plus de raccourci, la rareté en plus suffit
   let txt = `une arme ${RAR(rar).name}`;
   if (capped) {
