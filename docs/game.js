@@ -252,7 +252,7 @@ const WEAPONS = {
   sip:        { name: 'Le Thé du sip', desc: 'Une gorgée pour Naru, une tasse bouillante pour les trolls : lancée droit, elle ébouillante le troll touché (il brûle 2 s) et éclabousse ses voisins. Au sol, elle laisse une flaque brûlante. *sip*', icon: '🍵', col: '#6ab04c', dmg: 1.1, delay: 0.6, speed: 560, size: 7, count: 1, puddle: true, scald: 0.8, splash: 60 }, // 20/12/2026 : plus de lancer en cloche ni de dégâts seulement au sol (nul contre les volants)
   pompes:     { name: 'Le Canon à 200 pompes', desc: 'Un canon à pompe, et Naru en fait vraiment, des pompes. Dévastateur de près, inutile de loin. Il souffle les trolls et te fait reculer : tire vers le bas en l\'air pour rebondir. 4 cartouches, puis clac-clac.', icon: '💪', col: '#ff5e57', dmg: 0.5, delay: 0.42, speed: 900, size: 4, count: 8, spread: 0.075, shotgun: true, range: 240, near: 90, farK: 0.35, blow: 430, recoil: 180, hop: 500, mag: 4, reload: 0.9 }, // 21/12/2026 : remplace le Téléchargement de GTA 6
   patience:   { name: 'La Patience (Nindô n°6)', desc: 'Naru ne rush pas. Maintiens la flèche pour charger : plus tu attends, plus ça fait mal. Lâche quand tu es prêt (vers 20 h 45).', icon: '⏳', col: '#ffd93d', dmg: 1.25, delay: 0.25, speed: 640, size: 6, count: 1, charge: 1.4 },
-  katana:    { name: 'Katana du Hokage (de Wish)', desc: 'Livré avec trois semaines de retard, comme son propriétaire. Il renvoie les tirs des trolls à l\'expéditeur, coupe deux fois plus fort de près, et un troll tué par ton dash te rend ton dash : enchaîne !', icon: '🗡️', col: '#e8ecf5', dmg: 2.7, delay: 0.4, speed: 700, size: 18, count: 1, melee: true, range: 200, near: 100, nearK: 2, dashSlash: 9.8, dashInv: 0.3, parry: 2 }, // 20/12/2026 : onde tranchante à 200 px (×1,5 dans les 75 premiers px) et fin de dash protégée 0,3 s — « trop punitif, personne ne l'aime ». Étalonnage ÷2,2 : dashSlash 4,5 → 9,8 (et maîtrise 6,5 → 14) pour que le dash frappe aussi fort qu'avant. // 16/12/2026, prime de risque du corps à corps : lame ×1,5 (1,8 → 2,7), dash ×4,5 (au lieu de ×3, invulnérable : le jeu « traverse et tranche » est récompensé). Au banc (visée humaine, sans esquive), à l'étalonnage d'avant, le katana prenait ~25 % de coups de plus que l'arme médiane ; désormais il tue 20-35 % plus vite pour autant de coups. Ne pas le réétalonner vers la médiane.
+  sabre:     { name: 'Le Sabre laser (de Wish)', desc: 'Vendu sans piles. De près, il tranche tout devant toi, et un coup sur trois fait le tour. Personne à portée ? Naru le LANCE : il traverse les trolls et revient. Et quand la parade est prête, frapper renvoie tous les tirs à l\'expéditeur.', icon: '🗡️', col: '#5dffa0', dmg: 1.9, delay: 0.38, speed: 780, size: 15, count: 1, saber: true, reach: 105, spinEvery: 3, throwR: 340, throwK: 0.8, parryCd: 1.5, parryR: 130, dashSlash: 5, dashInv: 0.3 }, // 22/12/2026 : remplace le katana
   bazookat:  { name: 'Le BazooKat', desc: 'Tire des missiles-chats qui foncent en miaulant vers le troll le plus proche et explosent à l\'impact. Aucun chat n\'a été blessé : ils retombent toujours sur leurs pattes. Ailleurs.', icon: '🚀', col: '#ff9f43', dmg: 1, delay: 0.85, speed: 300, size: 10, count: 1, missile: true, blast: 85 },
   bearnais:  { name: 'Le Quart d\'heure béarnais', desc: 'Les tirs arrivent en retard, comme Naru : ils s\'arrêtent en l\'air et attendent. Arrête de tirer, ou attends le 6e, et toute la salve part d\'un coup vers les trolls. Plus ils patientent, plus ils cognent.', icon: '⏰', col: '#ff9f43', dmg: 0.78, delay: 0.26, speed: 520, size: 7, count: 1, rest: 0.85, stock: 6, late: true },
   comte:     { name: 'La Meule de Comté (31 €)', desc: 'Volée chez Monsieur Pooorc, qui la cherche encore. Elle roule, grimpe les marches et grossit à chaque troll écrasé… puis se coupe en portions.', icon: '🧀', col: '#ffd32a', dmg: 1.33, delay: 0.6, speed: 330, size: 11, count: 1, roll: true },
@@ -312,7 +312,7 @@ const WEAPON_PERKS = {
   executeur:  { name: 'Exécuteur', icon: '☠️', desc: '×2,2 dégâts sur un troll à moins de 50 % de vie' },
 };
 // les passifs « projectile » n'ont de sens que pour les tirs classiques (pas le rayon, le cri, la lame, les pièges…)
-const projPerkOk = wp => !(wp.beam || wp.cone || wp.melee || wp.deploy || wp.sticky || wp.missile || wp.puddle || wp.trap || wp.bubble || wp.roll || wp.ricochet || wp.late || wp.plank || wp.whip);
+const projPerkOk = wp => !(wp.beam || wp.cone || wp.saber || wp.deploy || wp.sticky || wp.missile || wp.puddle || wp.trap || wp.bubble || wp.roll || wp.ricochet || wp.late || wp.plank || wp.whip);
 function rollPerks(k, rar) {
   const wp = WEAPONS[k]; if (!wp || !rar) return [];
   const pool = Object.keys(WEAPON_PERKS).filter(q => (projPerkOk(wp) || !WEAPON_PERKS[q].proj) && !(q === 'perforant' && wp.pierce) && !(q === 'chercheur' && wp.homing));
@@ -415,7 +415,7 @@ const WPN_CAL = {
   sip: [1.168, 1.09, 0.948], // 20/12/2026 : jet droit qui ébouillante ; réétalonné au banc (visée humaine)
   pompes: [0.67, 0.61, 0.53], // 21/12/2026 : étalonné au banc (le robot colle les trolls sans peur : un joueur en tirera un peu moins)
   patience: [0.929, 0.738, 0.74],
-  katana: [0.26, 0.263, 0.253], // 21/12/2026 : parade et dash rendu ; réétalonné au banc
+  sabre: [0.56, 0.56, 0.55], // 22/12/2026 : étalonné au banc, de près et de loin
   bazookat: [1.363, 1.315, 1.173],
   bearnais: [1.004, 1.015, 0.885],
   comte: [0.909, 0.881, 0.701],
@@ -482,7 +482,7 @@ const MASTERY = { // refait le 09/12/2026 : chaque maîtrise renforce ce que l'a
   sip:        [{ name: 'Grande tasse', desc: 'éclaboussures et flaques 40 % plus larges', set: { puddleW: 1.4, splashK: 1.4 } }, { name: 'Thé brûlant', desc: '+25 % de dégâts', mul: { dmg: 1.25 } }],
   pompes:     [{ name: 'Série de 6', desc: '6 cartouches au lieu de 4', set: { mag: 6 } }, { name: 'La 200e pompe', desc: 'la dernière cartouche fait double dégât et double souffle', set: { lastK: 2 } }],
   patience:   [{ name: 'Zen', desc: 'charge 20 % plus rapide', mul: { charge: 0.8 } }, { name: 'Nindô maîtrisé', desc: 'tir chargé 50 % plus gros', mul: { size: 1.5 } }],
-  katana:     [{ name: 'Affûté (sur Wish)', desc: 'portée de la lame +35 %', mul: { range: 1.35 } }, { name: 'Dash du Hokage', desc: 'le dash tranche encore plus fort (+43 %)', set: { dashSlash: 14 } }],
+  sabre:      [{ name: 'Piles neuves', desc: 'la parade se recharge deux fois plus vite', set: { parryCd: 0.75 } }, { name: 'Sabre double', desc: 'un coup sur deux fait le tour, et le lancer va 35 % plus loin', set: { spinEvery: 2 }, mul: { throwR: 1.35 } }],
   bazookat:   [{ name: 'Chats de gouttière', desc: 'explosions 25 % plus larges', mul: { blast: 1.25 } }, { name: 'MIAOUBOUM XXL', desc: 'les explosions enflamment les trolls', set: { burnHit: 0.4 } }],
   bearnais:   [{ name: 'Excuse bidon', desc: 'les tirs qui attendent sont 40 % plus gros', mul: { size: 1.4 } }, { name: 'En retard mais à l\'heure', desc: '25 % de coups critiques (×2)', set: { crit: 0.25 } }],
   comte:      [{ name: 'Affiné 24 mois', desc: 'meule plus grosse, +10 % de dégâts', mul: { size: 1.3, dmg: 1.1 } }, { name: 'Raclette', desc: 'la meule fond sur les trolls et les brûle', set: { burnHit: 0.35 } }],
@@ -601,7 +601,7 @@ const ZATO = {
     ['N:Tu peux me faire un câlin ? Nindô n°7.', 'Bien sûr.', '…', 'Ça fera 5 Narouuuz. Câlin premium, avec tapotement dans le dos.'],
     ['N:Zato, t\'as une blague ?', 'Bien sûr : mes prix.', 'N:C\'est pas une blague, ça.', 'Pour toi, non. Moi, j\'en ris tous les jours.'],
     ['Pourquoi les trolls ne viennent jamais chez moi ?', 'Parce qu\'ils n\'ont pas de Narouuuz.', '…Et parce que je fais payer l\'entrée.'],
-    ['N:Tu livres ?', 'Oui. Avec trois semaines de retard.', 'Comme le katana du Hokage. C\'est le même transporteur.'],
+    ['N:Tu livres ?', 'Oui. Avec trois semaines de retard.', 'Comme ton sabre laser. C\'est le même transporteur.'],
     ['J\'ai défié Kyubi en 1v1 Rocket League.', 'Il s\'est endormi sur la manette.', 'Il a quand même gagné. Je ne veux pas en parler.'],
     ['N:Pourquoi tes étagères sont vides ?', 'C\'est du minimalisme.', 'N:C\'est de la rupture de stock.', 'C\'est du minimalisme en rupture. 10 Narouuuz la visite.'],
     ['VinsGecko m\'a proposé un échange : une figurine contre une arme.', 'J\'ai dit oui.', 'Il m\'a donné un vrai gecko. Il mord. Il est en rayon.'],
@@ -764,7 +764,7 @@ function zatoContext() {
   if (P.weapon === 'fleurFeu') c.push('Une plante en feu ? Reste loin de mon stock. Et de mes plantes en plastique.');
   if (P.weapon === 'figurines') c.push('Les figurines de VinsGecko ? Je t\'en donne 3 Narouuuz. Non ? 4. Dernier prix.');
   if (P.weapon === 'bazookat') c.push('Un BazooKat ? Tu tires des chats sur mes clients ? …Je t\'en rachète un. Pour la vitrine.');
-  if (P.weapon === 'katana') c.push('Un katana ? Range-moi ça, on n\'est pas dans un anime. …Enfin, si, un peu.');
+  if (P.weapon === 'sabre') c.push('Un sabre laser ? Pas dans la boutique. Ça coupe les étiquettes de prix.');
   if (P.weapon === 'terminal') c.push(P.coins > 0 ? 'Mon terminal ! Chaque tir, une petite commission. Tire, Naru, tire.' : 'Tu tires à crédit sur mon terminal ? Je note. Je note tout.');
   if (P.weapon === 'calin') c.push('Pas de câlin électrique dans ma boutique. La dernière fois, j\'ai perdu trois néons.');
   if (P.skin === 'narudjette') c.push('La Narudjette… Ça te va bien. Je dis ça, je dis rien.');
@@ -840,7 +840,7 @@ const JULIEN_PIQUES = [
   'Même Kyubi a plus de réflexes. Il dort 20 h par jour.',
   'C\'est pas un speedrun, c\'est un slowrun.',
   'Ça, un ninja ? J\'ai cru voir une plante qui bouge.',
-  'Ton katana du Hokage est arrivé ? Non ? Comme toi.',
+  'Ton sabre laser est arrivé ? Avec les piles ? Non ? Comme toi.',
   'Les potichats que tu libères demandent à retourner en cage.',
   'Tu joues avec les pieds ? Ça expliquerait les claquettes.',
   'Un jour, tu finiras un étage. Pas aujourd\'hui. Mais un jour.',
@@ -1322,7 +1322,7 @@ const FIGS = [
   { name: 'Gecko collector', col: '#27ae60', dmg: 0.45, cd: 0.38, spd: 600, r: 4, shot: 'langue' },
 ];
 const FIG_MAX = 3, FIG_LIFE = 5, DASH_SPEED = 820;
-let slashFx = []; // effets du dash au katana : traînée, images rémanentes, entailles
+let slashFx = []; // effets du sabre laser : coups, traînée, images rémanentes, entailles
 let figs = [];
 let lashes = []; // coups de câble HDMI
 let flowers = []; // fleurs du pinceau de Tiny Glade
@@ -3720,7 +3720,7 @@ function updatePlayer(dt) {
     const dd = P.dashDir || { x: P.facing, y: 0 };
     P.dashT -= dt; P.vx = dd.x * DASH_SPEED; P.vy = dd.y * DASH_SPEED;
     if (P.dashT <= 0 && P.vy < 0) P.vy *= 0.35; // fin d'un dash vers le haut : pas de super-saut
-    if (P.dashT <= 0 && WEAPONS[P.weapon].dashInv) P.inv = Math.max(P.inv || 0, WEAPONS[P.weapon].dashInv); // katana : on ne se prend plus un coup en sortie de dash
+    if (P.dashT <= 0 && WEAPONS[P.weapon].dashInv) P.inv = Math.max(P.inv || 0, WEAPONS[P.weapon].dashInv); // sabre laser : on ne se prend plus un coup en sortie de dash
     if (Math.random() < 0.8) particles.push({ x: cx(P), y: cy(P) + rand(-10, 10), vx: -dd.x * 60, vy: -dd.y * 60, life: 0.25, max: 0.25, col: P.skin === 'narudjette' ? '#ff8ad8' : '#ff9f1c', size: 6 });
   } else {
     const target = mx * P.speed * (P.slowFloor === floorIdx ? 0.85 : 1) * (P.fastFloor === floorIdx ? 1.15 : 1) * (P.boostT > 0 ? 1.45 : 1) * (P.beamT > 0 && P.weapon === 'ringlight' ? 0.55 : 1) * (P.charge > 0 ? 0.75 : 1) * (P.slowT > 0 ? 0.5 : 1);
@@ -3772,12 +3772,12 @@ function updatePlayer(dt) {
     if (cbOn('biz+mob')) { let k = 0; for (const p of room.pickups) if (p.kind === 'coin' && p.x > camX - 20 && p.x < camX + W + 20) { p.vac = true; k++; } if (k >= 3) cbTag('biz+mob', cx(P), P.y - 40); } // Livraison express
     if (cbOn('mob+team')) P.squad = true; // En escouade
     if (famLv('zato') >= 2 && P.coins > 0) { P.coins--; bullets.push({ x: cx(P), y: cy(P) - 4, vx: dx * 620, vy: dy * 620, dmg: playerDmg() * RAR(P.rarity).dmg * (1 + Math.min(P.coins, 100) / 50), r: 7, life: 1.2, rot: 0, hits: new Set(), ally: true, meme: true, coin: true, homing: true, txt: '¤' }); } // Zato (niv. 2) : le dash lance une pièce
-    if (WEAPONS[P.weapon].dashSlash) { // katana : traînée de lame + images rémanentes
+    if (WEAPONS[P.weapon].dashSlash) { // sabre laser : traînée de lame + images rémanentes
       slashFx.push({ kind: 'trail', x0: cx(P), y0: cy(P) - 4, x1: cx(P), y1: cy(P) - 4, life: 0.45, max: 0.45, live: true });
-      floatText(cx(P), P.y - 30, pick(['斬', 'IAI !', 'Hokage-dash']), '#bfe9ff', 16);
+      floatText(cx(P), P.y - 30, pick(['VWOUM', 'BZZZOUM', 'sabre-dash']), '#bfe9ff', 16);
     }
   }
-  const slash = WEAPONS[P.weapon].dashSlash || 0; // katana : le dash tranche
+  const slash = WEAPONS[P.weapon].dashSlash || 0; // sabre laser : le dash tranche
   if (slash && P.dashT > 0) {
     const tr = slashFx.find(f => f.kind === 'trail' && f.live); if (tr) { tr.x1 = cx(P); tr.y1 = cy(P) - 4; }
     slashFx.push({ kind: 'ghost', x: cx(P), y: P.y + P.h, f: P.facing, life: 0.22, max: 0.22 });
@@ -3870,20 +3870,37 @@ function firePatience() {
 const rateK = () => P.rate * (P.tryhardFloor === floorIdx ? 2 / 3 : 1) * (P.soreFloor === floorIdx ? 1.25 : 1) / (P.zatoCash && P.talent >= 2 ? 1 + Math.min(P.coins, 100) / 400 : 1); // Zato (power-up 2) : la richesse accélère // cadence (plus petit = plus rapide) ; Naroue « mode tryhard » : ×1,5 pour l'étage
 function naruDmg() { return P.dmg * zatoDmgK() * (P.revolte && P.hp <= 2 ? 1.5 : 1) * (P.roomBuff || 1); } // Naru seul (Bibiffle, piétinement, potichats…)
 function playerDmg() { return naruDmg() * wpPower() * (P.weapon === 'batte' ? 1 + 0.1 * (P.stars || 0) : 1) * (1 + ZONE_K * (P.zoneLv || 0)) * (P.msNow ? 3 : 1); } // Naru : Dans la zone, Coup de maître // wpPower : niveau, étalonnage et passifs de l'arme
-function parry(x, y, a, dmg, wkey) { // la lame renvoie les tirs qui arrivent de face, à portée de bras (deux par coup au plus)
-  let n = 0;
-  for (const q of ebullets) {
-    if (n >= WEAPONS[wkey].parry) break;
-    if (q.life <= 0 || q.wait > 0 || q.kind === 'wave' || q.landed) continue;
-    const d = dist(q.x, q.y, x, y), da = Math.abs(((Math.atan2(q.y - y, q.x - x) - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-    if (d > 105 || (d > 30 && da > 0.95)) continue;
-    q.life = 0; n++;
-    const t = q.src && !q.src.dead ? q.src : null, ra = t ? Math.atan2(cy(t) - q.y, cx(t) - q.x) : a;
-    makeShot.par = true; const b = makeShot(q.x, q.y, Math.cos(ra), Math.sin(ra), dmg * 1.5, 0, wkey); makeShot.par = false;
-    b.melee = false; b.x0 = undefined; b.life = 0.9; b.r = 11; b.pierce = false; bullets.push(b);
-    burst(q.x, q.y, '#fff', 8, 200, 3);
+// LE SABRE LASER (22/12/2026) : tranche de près, se lance tout seul quand personne n'est à portée, et renvoie les tirs quand la parade est prête
+const saberOut = () => bullets.find(b => b.sab && b.life > 0);
+function saberStrike(x, y, dx, dy, base) {
+  const wp = WEAPONS.sabre; if (saberOut()) { P.fireCd = 0.04; return; } // il est en vol : on attend qu'il revienne
+  const a = Math.atan2(dy, dx), gap = (ex, ey) => Math.abs(((Math.atan2(ey - y, ex - x) - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+  saberParry(x, y, a, base, gap);
+  const inReach = (e, R, all) => { if (e.dead || e.intangible) return false; const pts = e.segs ? [{ x: cx(e), y: cy(e), r: 22 }, ...e.segs.map(q => ({ x: q.x, y: q.y, r: 15 }))] : [{ x: cx(e), y: cy(e), r: Math.max(e.w, e.h) / 2 }]; return pts.some(q => { const d = dist(q.x, q.y, x, y) - q.r; return d < R && (all || d < 14 || gap(q.x, q.y) < 1.05); }); };
+  if (room.enemies.some(e => inReach(e, wp.reach, false))) { // de près : un coup d'arc, et un coup sur trois fait le tour
+    const spin = (P.sabN = (P.sabN || 0) + 1) >= wp.spinEvery; if (spin) P.sabN = 0;
+    const R = wp.reach * (spin ? 1.25 : 1), d = base * (spin ? 1.5 : 1);
+    for (const e of room.enemies.slice()) if (inReach(e, R, spin)) { const was = !e.dead; hurtEnemy(e, d, Math.sign(cx(e) - x) * 160, true); wpHit(e, d, wp, cx(e), cy(e), was); slashFx.push({ kind: 'cut', x: cx(e), y: cy(e), a, life: 0.25, max: 0.25 }); }
+    if (room.props) for (const o of room.props) if (dist(o.x, o.y + o.h / 2, x, y) < R + 20) hitProp({ x: o.x, y: o.y + o.h / 2, r: 6, vx: dx, vy: dy, dmg: d, life: 1, pierce: true });
+    P.sabSide = -(P.sabSide || 1); slashFx.push({ kind: 'arc', x: 0, y: 0, a, R, spin, side: P.sabSide, life: spin ? 0.26 : 0.17, max: spin ? 0.26 : 0.17 });
+    if (P.dashT <= 0) P.vx += dx * 120; // petit pas en avant
+    if (spin) { shake = Math.max(shake, 4); floatText(cx(P), P.y - 30, 'VWOUUUM', '#5dffa0', 14); }
+    return;
   }
-  if (n) { floatText(x + Math.cos(a) * 40, y - 24, pick(['RENVOYÉ !', 'TING !', 'Retour à l\'expéditeur']), '#bfe9ff', 14); shake = Math.max(shake, 3); }
+  const b = makeShot(x, y, dx, dy, base * wp.throwK, 0, 'sabre'); Object.assign(b, { sab: true, boomerang: true, turn: wp.throwR / wp.speed, pierce: true, life: 3 }); bullets.push(b); // de loin : il le lance (il touche à l'aller et au retour)
+  P.fireCd = 0.12;
+}
+function saberParry(x, y, a, base, gap) { // TOUS les tirs devant, mais une seule fois par recharge ; la recharge ne part que si un tir est renvoyé
+  const wp = WEAPONS.sabre; if (time < (P.parryAt || 0) && (P.parryAt - time) < 9) return;
+  const L = ebullets.filter(q => q.life > 0 && !(q.wait > 0) && q.kind !== 'wave' && !q.landed && dist(q.x, q.y, x, y) < wp.parryR && (dist(q.x, q.y, x, y) < 34 || gap(q.x, q.y) < 1.15));
+  if (!L.length) return;
+  P.parryAt = time + wp.parryCd;
+  for (const q of L) {
+    q.life = 0; let t = q.src && !q.src.dead && !q.src.intangible ? q.src : null, bd = 700;
+    if (!t) for (const e of room.enemies) { const d = dist(cx(e), cy(e), q.x, q.y); if (!e.dead && !e.intangible && d < bd) { bd = d; t = e; } }
+    const ra = t ? Math.atan2(cy(t) - q.y, cx(t) - q.x) : a, b = makeShot(q.x, q.y, Math.cos(ra), Math.sin(ra), base * 1.2, 0, 'sabre'); Object.assign(b, { refl: true, life: 1.1, r: 6, pierce: false }); bullets.push(b); burst(q.x, q.y, '#5dffa0', 6, 200, 3);
+  }
+  floatText(cx(P), P.y - 40, L.length > 2 ? `RENVOYÉS ×${L.length} !` : pick(['RENVOYÉ !', 'Retour à l\'expéditeur', 'PARADE !']), '#5dffa0', 15); shake = Math.max(shake, 4);
 }
 function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   const wp = WEAPONS[wkey], a = Math.atan2(dy, dx) + spread + (wp.jitter ? rand(-wp.jitter, wp.jitter) : 0); // jitter : dispersion au hasard (Uzi)
@@ -3923,8 +3940,6 @@ function makeShot(x, y, dx, dy, dmg, spread, wkey) {
   if (wp.grow) { b.grow = true; b.life = 1.6; b.pierce = true; b.dmg0 = dmg; }
   if (wp.bubble) { b.bubble = true; b.pierce = false; b.life = 1.4; }
   if (wp.rich) b.rich = true;
-  if (wp.parry && !makeShot.par) parry(x, y, a, dmg, wkey); // katana : renvoie les tirs
-  if (wp.melee) { b.melee = true; b.pierce = true; b.life = wp.range / wp.speed; b.vx = Math.cos(a) * wp.speed; if (wp.near) { b.x0 = x; b.y0 = y; } } // katana : onde tranchante qui traverse le groupe
   if (wkey === P.weapon && P.wpPerks && P.wpPerks.length && projPerkOk(wp)) { // passifs « projectile » de l'arme
     if (hasPerk('perforant')) b.pierce = true;
     if (hasPerk('chercheur')) b.homing = true;
@@ -3965,7 +3980,7 @@ function fireBeam(dx, dy, base) {
 // Écartées : ce qui ne marche pas en un tir isolé (rayon continu, charge, orbite, cône), le shuriken et elle-même.
 // Les dégâts sont ramenés à sa cadence : une arme lente ne tire pas plus vite qu'elle-même, une arme rapide ne perd rien.
 const miniPool = () => Object.keys(WEAPONS).filter(k => { const w = WEAPONS[k]; return k !== 'shuriken' && k !== 'miniNaroue' && !w.beam && !w.orbit && !w.charge && !w.cone
-  && !w.deploy && !w.plank && !w.trap && !w.noise && !w.pin && !w.late && !w.melee && !w.whip && !w.shotgun && !w.combo; });
+  && !w.deploy && !w.plank && !w.trap && !w.noise && !w.pin && !w.late && !w.saber && !w.whip && !w.shotgun && !w.combo; });
 function tickRoue() { // 22/12/2026 : elle garde la même arme toute la salle et ne retire qu'en entrant dans une NOUVELLE salle (avant : une arme différente à chaque tir). Revenir sur ses pas ne relance pas.
   if (P.weapon !== 'miniNaroue' || P.unarmed) { P.roue = null; return; }
   if (P.roue && !P.roueNext) return;
@@ -4419,6 +4434,7 @@ function fireShots(x, y, dx, dy) {
   if (wp.trap) { const mine = bullets.filter(b => b.trap).length + traps.length; if (mine >= 3) { if (traps.length) traps.shift(); else bullets.find(b => b.trap).life = 0; } }
   if (wp.akimbo && wp.airAim && !P.onGround) { const t = nearestFoe(dx, dy, 1); if (t) { const tl = Math.hypot(cx(t) - x, cy(t) - y) || 1; dx = (cx(t) - x) / tl; dy = (cy(t) - y) / tl; } } // Saut de l'ange
   if (wp.shotgun) { firePompe(x, y, dx, dy, base); return; }
+  if (wp.saber) { saberStrike(x, y, dx, dy, base); return; }
   const st = wp.stack || 1, L = Math.hypot(dx, dy) || 1; // shuriken : plusieurs tirs empilés perpendiculairement à la visée
   for (let i = 0; i < n; i++) for (let j = 0; j < st; j++) {
     const spread = n === 1 ? 0 : (i - (n - 1) / 2) * (wp.spread || 0.16), o = st === 1 ? 0 : (j - (st - 1) / 2) * (wp.stackGap || 20);
@@ -5587,7 +5603,8 @@ function update(dt) {
       continue;
     }
     if (b.straight > 0) b.straight -= Math.hypot(b.vx, b.vy) * dt; else if (b.g) b.vy += b.g * dt; // droit vers le viseur, puis la pesanteur
-    if (b.boomerang && b.age > (b.turn || 0.38)) {
+    if (b.boomerang && b.age >= (b.turn || 0.38)) {
+      if (b.sab && !b.back) { b.back = true; b.hits.clear(); } // le sabre touche aussi au retour
       const a = Math.atan2(cy(P) - b.y, cx(P) - b.x); b.vx = Math.cos(a) * 600; b.vy = Math.sin(a) * 600;
       if (dist(b.x, b.y, cx(P), cy(P)) < 22) b.life = 0;
     }
@@ -5667,7 +5684,7 @@ function update(dt) {
       if (solid(Math.floor(b.x / TILE), Math.floor(oy / TILE))) b.vx = -b.vx; else b.vy = -b.vy;
       b.x = ox; b.y = oy; b.hits = new Set(); b.life = Math.max(b.life, 0.4); burst(b.x, b.y, '#ddd', 3, 60, 2);
     }
-    if (!b.ric && !b.roll && !b.grow && !b.trap && !b.plank && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { hitWall(Math.floor(b.x / TILE), Math.floor(b.y / TILE), b.dmg || playerDmg()); if (b.puddle) makePuddle(b.x, b.y - b.vy * dt, playerDmg() * 0.4 * RAR(P.rarity).dmg); if (b.boomerang) b.age = Math.max(b.age, 0.38); else { b.life = 0; if (!b.melee) burst(b.x, b.y, '#ddd', 4, 80, 3); } }
+    if (!b.ric && !b.roll && !b.grow && !b.trap && !b.plank && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { hitWall(Math.floor(b.x / TILE), Math.floor(b.y / TILE), b.dmg || playerDmg()); if (b.puddle) makePuddle(b.x, b.y - b.vy * dt, playerDmg() * 0.4 * RAR(P.rarity).dmg); if (b.boomerang) b.age = Math.max(b.age, b.turn || 0.38); else { b.life = 0; burst(b.x, b.y, '#ddd', 4, 80, 3); } }
     if (room.props && b.life > 0) hitProp(b);
     for (const e of room.enemies) {
       if (b.life <= 0 || b.hits.has(e) || e.dead || e.intangible) continue;
@@ -5683,9 +5700,7 @@ function update(dt) {
         if (b.sticky) { const sw = WEAPONS[b.wp].sticky ? WEAPONS[b.wp] : WEAPONS.telephone; b.stuck = e; b.ox = b.x - e.x; b.oy = b.y - e.y; b.vx = b.vy = 0; b.fuse = sw.fuse; b.life = 1; floatText(b.x, b.y - 16, sw.pin ? pick(['Valider…', 'clic…']) : 'bip… bip…', sw.pin ? '#ffd93d' : '#ff4757', 12); if (b.wp === 'telephone') phoneStick(b, e); break; }
         const wasAlive = !e.dead;
         if (b.shotgun) { pelletHit(e, b, wasAlive); b.hitAny = true; if (!b.pierce) { if (b.pierceN > 0) { b.pierceN--; b.dmg *= 1.5; } else { b.life = 0; break; } } continue; }
-        const nearW = b.melee && b.x0 !== undefined && WEAPONS[b.wp].near && dist(b.x, b.y, b.x0, b.y0) < WEAPONS[b.wp].near; // katana : coup net de près
-        if (nearW && Math.random() < 0.25) floatText(cx(e), e.y - 18, 'COUP NET', '#e8ecf5', 12);
-        bulletHit = b; hurtEnemy(e, b.dmg * (nearW ? WEAPONS[b.wp].nearK || 1.5 : 1), Math.sign(b.vx) * 120, true); bulletHit = null; // les coups de ta bande comptent comme les tiens (déc. 2026)
+        bulletHit = b; hurtEnemy(e, b.dmg, Math.sign(b.vx) * 120, true); bulletHit = null; // les coups de ta bande comptent comme les tiens (déc. 2026)
         if (b.ally && (!b.meme || b.band) && wasAlive) allyOnHit(e, b.dmg);
         if (!b.ally) { if (b.crit) floatText(cx(e), e.y - 22, 'CRITIQUE', '#ffd93d', 12); wpHit(e, b.dmg, WEAPONS[b.wp], b.x, b.y, wasAlive); levelWpHit(e, b); specialHit(e, b, wasAlive); }
         b.hitAny = true;
@@ -6021,7 +6036,7 @@ function sellWeapon(pd) {
   floatText(x, y - 30, `${weaponLabel(k, pd.rar)} vendu sur Vinted : +${v} Narouuuz`, RAR(pd.rar).col, 14);
   chat(pick(['vendu sur Vinted KEKW', 'il a revendu le loot', 'RIP l\'arme', 'Zato va pas être content, concurrence déloyale']));
   if (k === 'figurines') chat('TU AS VENDU MA COLLECTION ???', 'VinsGecko');
-  if (k === 'katana') chat('le Hokage de Wish, retour à l\'envoyeur', 'Julien');
+  if (k === 'sabre') chat('le sabre de Wish, retour à l\'envoyeur', 'Julien');
 }
 
 function takePedestal(pd) {
@@ -6159,6 +6174,10 @@ function drawSlashFx(front) {
       ctx.globalAlpha = a; ctx.shadowColor = '#7fd8ff'; ctx.shadowBlur = 18;
       ctx.fillStyle = '#e8f7ff'; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo((f.x0 + f.x1) / 2 + nx * w, (f.y0 + f.y1) / 2 + ny * w); ctx.lineTo(f.x1, f.y1); ctx.lineTo((f.x0 + f.x1) / 2 - nx * w * 0.4, (f.y0 + f.y1) / 2 - ny * w * 0.4); ctx.closePath(); ctx.fill();
       ctx.shadowBlur = 0; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.stroke();
+    } else if (front && f.kind === 'arc') { // coup de sabre laser : la lame balaie, en laissant sa lumière
+      const t = 1 - a, w = f.spin ? Math.PI * 2 : 2.1, from = f.a - f.side * w / 2, to = from + f.side * w * Math.min(1, t * 1.6), X = cx(P), Y = P.y + 12;
+      ctx.globalAlpha = Math.min(1, a * 1.6); ctx.shadowColor = '#5dffa0'; ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(93,255,160,.3)'; ctx.beginPath(); ctx.arc(X, Y, f.R, from, to, f.side < 0); ctx.arc(X, Y, 26, to, from, f.side > 0); ctx.closePath(); ctx.fill();
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#5dffa0'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(X + Math.cos(to) * 18, Y + Math.sin(to) * 18); ctx.lineTo(X + Math.cos(to) * f.R, Y + Math.sin(to) * f.R); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.shadowBlur = 0;
     } else if (front && f.kind === 'cut') { // entaille en X sur le troll tranché
       const t = 1 - a, r = 10 + 22 * Math.min(1, t * 3);
       ctx.globalAlpha = a; ctx.strokeStyle = '#fff'; ctx.shadowColor = '#7fd8ff'; ctx.shadowBlur = 12; ctx.lineWidth = 3 * a + 1;
@@ -7494,9 +7513,9 @@ function drawShots() {
       ctx.strokeStyle = '#111'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(12, -2); ctx.lineTo(17, -5); ctx.moveTo(12, 2); ctx.lineTo(17, 5); ctx.stroke(); // moustaches
     }
     else if (b.wp === 'batte') { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.fillStyle = 'rgba(255,107,154,.55)'; ctx.fillRect(-14, -1.5, 12, 3); ctx.fillStyle = '#ff6b9a'; ctx.fillRect(-3, -2, 7, 4); ctx.fillStyle = '#fff'; ctx.fillRect(1, -1, 3, 2); } // balle d'Uzi : traceur rose
-    else if (b.wp === 'katana') { // croissant de lame
-      ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.globalAlpha = 0.9; ctx.fillStyle = '#e8ecf5'; ctx.shadowColor = '#9bf6ff'; ctx.shadowBlur = 10;
-      ctx.beginPath(); ctx.arc(-10, 0, 24, -1.1, 1.1); ctx.arc(-18, 0, 20, 1.1, -1.1, true); ctx.fill(); ctx.globalAlpha = 1; }
+    else if (b.refl) { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.shadowColor = '#5dffa0'; ctx.shadowBlur = 12; ctx.fillStyle = '#d8ffe6'; ctx.fillRect(-14, -2.5, 28, 5); } // tir renvoyé
+    else if (b.wp === 'sabre') { // le sabre lancé, qui tournoie
+      ctx.rotate(b.rot * 0.6); ctx.lineCap = 'round'; ctx.shadowColor = '#5dffa0'; ctx.shadowBlur = 16; ctx.strokeStyle = '#5dffa0'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(30, 0); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0; ctx.fillStyle = '#57606f'; ctx.fillRect(-19, -3.5, 14, 7); }
     else if (b.wp === 'fleurFeu') { ctx.shadowColor = '#ff7b25'; ctx.shadowBlur = 12; ctx.fillStyle = '#ff7b25'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd93d'; ctx.beginPath(); ctx.arc(b.r * 0.3, -b.r * 0.2, b.r * 0.5, 0, 7); ctx.fill(); ctx.fillStyle = '#d63031'; ctx.fillRect(-b.r, -1, 3, 3); }
     else if (b.wp === 'calin') { ctx.shadowColor = '#7fd8ff'; ctx.shadowBlur = 16; ctx.fillStyle = 'rgba(127,216,255,.85)'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(1, -1); ctx.lineTo(-2, 1); ctx.lineTo(4, 7); ctx.stroke(); }
     else if (b.wp === 'clip') { ctx.rotate(-b.rot + Math.atan2(b.vy, b.vx)); ctx.globalAlpha = b.echo ? 0.6 : 1; ctx.fillStyle = '#9146ff'; ctx.fillRect(-8, -5, 14, 10); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-3, -3); ctx.lineTo(3, 0); ctx.lineTo(-3, 3); ctx.fill(); if (b.echo) { ctx.fillStyle = 'rgba(145,70,255,.35)'; ctx.fillRect(-18, -3, 10, 6); } ctx.globalAlpha = 1; }
@@ -7921,6 +7940,10 @@ function drawAim() {
     const wq = WEAPONS[P.weapon], [mag, n, c1, c2] = P.weapon === 'pompes' ? [wq.mag, P.shells ?? wq.mag, '#ff5e57', '#ffd93d'] : P.weapon === 'bearnais' ? [wq.stock, bullets.filter(b => b.late === 'go' || b.late === 'wait').length, '#ff9f43', '#ffd93d'] : P.weapon === 'shuriken' ? [wq.every - 1, P.shuN || 0, '#dfe6e9', '#74b9ff'] : [0, 0];
     const x0 = -(mag * 8 - 3) / 2;
     for (let i = 0; i < mag; i++) { ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(x0 + i * 8 - 1, 21, 7, 13); if (i < n) { ctx.fillStyle = c1; ctx.fillRect(x0 + i * 8, 22, 5, 7); ctx.fillStyle = c2; ctx.fillRect(x0 + i * 8, 29, 5, 4); } }
+    if (P.weapon === 'sabre') { // parade : bouclier plein = prête, sinon la jauge se remplit
+      const k2 = clamp(1 - ((P.parryAt || 0) - time) / wq.parryCd, 0, 1), rdy = k2 >= 1 || (P.parryAt || 0) - time > 9; ctx.strokeStyle = rdy ? '#5dffa0' : 'rgba(93,255,160,.45)'; ctx.lineWidth = rdy ? 4 : 3; ctx.beginPath(); ctx.arc(0, 0, R + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (rdy ? 1 : k2)); ctx.stroke();
+      ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = rdy ? 1 : 0.35; ctx.fillText('🛡️', 0, 34); ctx.globalAlpha = 1;
+    }
     if (P.roue) { ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((P.roue.jack ? '×3 ' : '') + WEAPONS[P.roue.k].icon, 0, 30); ctx.textBaseline = 'alphabetic'; ctx.strokeStyle = P.roue.jack ? '#ffd93d' : WEAPONS[P.roue.k].col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R + 9, -Math.PI / 2, Math.PI * 1.5); ctx.stroke(); }
     if (P.reloadT > 0) { ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - P.reloadT / P.reloadMax)); ctx.stroke(); }
   }
@@ -10244,7 +10267,7 @@ const GACHA_LINES = [
   'Je consulte l\'horoscope de ton arme…',
   'Bouge pas, je cherche au fond. Y a des miettes.',
   'Cette capsule a été léchée par un potichat. Désolé.',
-  'Tu veux le Katana ? Tout le monde veut le Katana.',
+  'Tu veux le Sabre laser ? Tout le monde veut le Sabre laser.',
   'Pas de pity system. Juste de la pitié.',
   'J\'ai avalé une Meule de Comté, ça coince un peu.',
   'Ton arme arrive. En retard, comme Naru.',

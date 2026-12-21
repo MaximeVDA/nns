@@ -176,7 +176,7 @@ _En parlant à Zato (touche d'interaction)._
 - **Z-D31**
   - **Naru :** Tu livres ?
   - Oui. Avec trois semaines de retard.
-  - Comme le katana du Hokage. C'est le même transporteur.
+  - Comme ton sabre laser. C'est le même transporteur.
 - **Z-D32**
   - J'ai défié Kyubi en 1v1 Rocket League.
   - Il s'est endormi sur la manette.
@@ -1138,7 +1138,7 @@ _Une pique toutes les 35 à 60 s (la première 18 à 28 s après sa libération)
 - **J-P42** 🆕 Même Kyubi a plus de réflexes. Il dort 20 h par jour.
 - **J-P43** 🆕 C'est pas un speedrun, c'est un slowrun.
 - **J-P44** 🆕 Ça, un ninja ? J'ai cru voir une plante qui bouge.
-- **J-P45** 🆕 Ton katana du Hokage est arrivé ? Non ? Comme toi.
+- **J-P45** 🆕 Ton sabre laser est arrivé ? Avec les piles ? Non ? Comme toi.
 - **J-P46** 🆕 Les potichats que tu libères demandent à retourner en cage.
 - **J-P47** 🆕 Tu joues avec les pieds ? Ça expliquerait les claquettes.
 - **J-P48** 🆕 Un jour, tu finiras un étage. Pas aujourd'hui. Mais un jour.
