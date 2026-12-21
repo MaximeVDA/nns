@@ -8261,7 +8261,7 @@ function bossJungler(e, dt, F) {
         floatText(ex, e.y - 30, 'TILT', '#ff7675', 20); break;
       }
       walkTo(cx(c) + (ex < cx(c) ? -40 : 40), 120);
-      if (Math.abs(ex - cx(c)) < 70) { e.farmT += dt; e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.025 * dt); if (Math.random() < dt * 3) floatText(ex + rand(-10, 10), e.y - 10, '+farm', '#55efc4', 11, 0.7); }
+      if (Math.abs(ex - cx(c)) < 70) { e.farmT += dt; const healed = jgHeal(e, 0.02 * dt); if (healed && Math.random() < dt * 3) floatText(ex + rand(-10, 10), e.y - 10, '+farm', '#55efc4', 11, 0.7); }
       if (e.farmT > 6) { c.dead = true; c.hp = 0; e.camp = null; e.buffT = 7; e.say = 'Buff rouge. Maintenant, je gank.'; e.sayLife = 1.6; floatText(ex, e.y - 30, 'BUFF ROUGE', '#ff7675', 16); e.st = 'brush'; e.t = 0; }
       if (e.t <= 0) { e.t = 2.2 * k; jgSpear(e); }
       break;
@@ -8271,7 +8271,7 @@ function bossJungler(e, dt, F) {
       e.hidden = true; e.intangible = true; e.vx = e.vy = 0; burst(ex, cy(e), '#27ae60', 12, 180, 4);
       const far = e.bushes.slice().sort((a, b) => dist(px, py, b.x, b.y) - dist(px, py, a.x, a.y));
       e.bush = far[randi(0, 1)]; e.x = e.bush.x - e.w / 2; e.y = e.bush.y - e.h;
-      e.st = 'lurk'; e.t = rand(2.2, 3.2) * k; e.rusT = 0; e.say = ''; chat(pick(['il est où ?', 'pas de ward…', 'il est dans le buisson', 'ward le bush !!']));
+      e.st = 'lurk'; e.t = rand(1.4, 2.2) * k; e.rusT = 0; e.say = ''; chat(pick(['il est où ?', 'pas de ward…', 'il est dans le buisson', 'ward le bush !!']));
       break;
     }
     case 'lurk': {
@@ -8308,7 +8308,7 @@ function bossJungler(e, dt, F) {
         if (e.uN-- <= 0) { e.st = 'fight'; e.t = 1.1; e.vx = 0; e.tired = 1.1; bossTxt(e, '*halète*', 0.9); break; } // essoufflé : la fenêtre pour taper
         e.dir = Math.sign(px - ex) || 1; e.vx = e.dir * 430; if (e.onGround) e.vy = -230; e.t = 0.36; e.slashT = 0.14; e.slashHit = false;
       }
-      if (e.slashT > 0) { e.slashT -= dt; if (!e.slashHit && dist(px, py, ex + e.dir * 22, cy(e)) < 52) { e.slashHit = true; damagePlayer(1, ex); e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.005); floatText(ex, e.y - 12, '+régén.', '#55efc4', 11, 0.7); } }
+      if (e.slashT > 0) { e.slashT -= dt; if (!e.slashHit && dist(px, py, ex + e.dir * 22, cy(e)) < 52) { e.slashHit = true; damagePlayer(1, ex); if (jgHeal(e, 0.005)) floatText(ex, e.y - 12, '+régén.', '#55efc4', 11, 0.7); } }
       break;
     case 'cull': // Abattage (l'ultime de Khaimera) : un cône annoncé, puis la taillade qui étourdit
       e.vx = 0;
@@ -8324,6 +8324,11 @@ function bossJungler(e, dt, F) {
   e.buffT = Math.max(0, (e.buffT || 0) - dt);
   if (e.st === 'gank') { e.x += e.vx * dt; e.vy += F.grav * dt; e.y += e.vy * dt; const fy = (ROWS - 1) * TILE - e.h; if (e.y >= fy) { e.y = fy; e.vy = 0; e.onGround = true; } e.x = clamp(e.x, 32, W - 32 - e.w); }
   else if (!e.hidden && e.st !== 'ping' && e.st !== 'lurk') moveBody(e, dt, F.grav);
+}
+const JG_HEAL_MAX = 0.12; // soin total de Khaiméra sur tout le combat, en part de sa vie (21/12/2026 : sans limite avant, 15 % à chaque camp ; ses combats s'éternisaient à l'étage 3)
+function jgHeal(e, f) {
+  const n = Math.min(f, JG_HEAL_MAX - (e.healed || 0), 1 - e.hp / e.maxHp); if (n <= 0) return false;
+  e.healed = (e.healed || 0) + n; e.hp += n * e.maxHp; return true;
 }
 function jgSpear(e) { // Q : une lance rapide et précise (pas d'éventail)
   const a = Math.atan2(cy(P) - cy(e), cx(P) - cx(e));
@@ -10525,7 +10530,10 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // Visé : 5 à 6 étourdissements (2,3 s chacun, un toutes les ~5 s) pour une arme rare niveau 3.
 // Le Pharaon, même défaut : ×0,16 → ×0,5. Au banc (6 armes rares niveau 3, frappe continue sarcophage ouvert) : 4,5 s → ~14 s,
 // soit trois ouvertures du sarcophage (6 s chacune en Normal) au lieu d'une. Pooorc mesuré de la même façon : ~8,5 s.
-const BOSS_CAL = { lolap: 0.465, leviathan: 0.789, julien: 0.727, xeno: 0.622, soleil: 0.56, zato: 0.614, peintresse: 0.25, demolisseur: 0.564, pooorc: 0.6, faucheuse: 0.335, pharaon: 0.5, rex: 0.418, pteroAlpha: 0.418, jungler: 0.472, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.2, imposteur: 0.465, drh: 0.444, tposeGeant: 0.731, essaim: 0.512, balteux: 0.442, creature: 0.465, globe: 0.742 };
+// 21/12/2026 : tous réétalonnés (sauf Pooorc et le Pharaon) en visée humaine, avec l'équipement réaliste de BOSS_HP, à la durée médiane
+// de chaque étage (~26 / 65 / 112 s pour le robot, sans potichats). Avant : de ×0,67 (Faucheuse) à ×1,34 (Lolaptite) de cette durée.
+// Khaiméra : 20 % sous sa valeur étalonnée (0,464), car le robot sait toujours dans quel buisson il est, pas un joueur.
+const BOSS_CAL = { lolap: 0.42, leviathan: 0.757, julien: 0.887, xeno: 0.565, soleil: 0.52, zato: 0.639, peintresse: 0.286, demolisseur: 0.659, pooorc: 0.6, faucheuse: 0.525, pharaon: 0.5, rex: 0.466, pteroAlpha: 0.466, jungler: 0.37, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.205, imposteur: 0.482, drh: 0.384, tposeGeant: 0.654, essaim: 0.506, balteux: 0.383, creature: 0.583, globe: 0.781 };
 // Boss refaits le 10/12/2026 (Khaimera, Jayson et Lucía, la Main du bâtisseur, Adam Smasheur, dessin du DRH) : réétalonnés au banc,
 // cible 54,7 s (médiane des boss mesurée avant le changement), moyenne sur 3 graines (le duo de braqueurs varie beaucoup d'un combat à l'autre).
 // Globe-Trolleur (10/12/2026) : ×1,771 au banc avec un robot qui trouve toutes les manches, ×1,68 retenu (un joueur en trouve environ une sur deux ; les ignorer toutes rallonge le combat d'environ 11 %).
