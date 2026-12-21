@@ -1552,9 +1552,7 @@ function enterRoom(from) {
   if (room.lou && firstVisit) louEnter();
   if (room.type === 'temps' && room.timeT === undefined && room.fun && room.fun !== 'cibles') funEnter();
   else if (room.type === 'temps' && room.timeT === undefined) {
-    room.timeMax = Math.round(tirTime(room.enemies.length) * (room.var === 'boucle' ? 1.3 : room.var === 'piratage' ? 1.3 : 1)); room.timeT = room.timeMax; room.graceT = 2.5; room.nextNum = 1; room.targetsN = room.enemies.length; // chrono calculé à l'entrée : selon l'arme tenue
-    const I = FUN_INFO[funKey(room)], t1 = I.txt, s1 = `${I.sub ? I.sub + '  ·  ' : ''}${room.enemies.length} cibles en ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`; // court : le bandeau disparaît avec le délai de grâce, pour voir le chrono (11/12/2026)
-    showBanner(t1, s1, '#f5f6fa', room.graceT, false, true);
+    room.timeMax = Math.round(tirTime(room.enemies.length) * (room.var === 'boucle' ? 1.3 : room.var === 'piratage' ? 1.3 : 1)); room.timeT = room.timeMax; room.graceT = FUN_GRACE; banner = bannerNext = null; room.nextNum = 1; room.targetsN = room.enemies.length; // chrono calculé à l'entrée : selon l'arme tenue
     chat(pick(['LE STAND DE TIR', 'aim test', 'montre-nous ton aim', 'go go go', 'il va tout rater KEKW']));
   }
   if (room.type === 'elite' && firstVisit) {
@@ -1811,8 +1809,19 @@ function updateTimeRoom(dt) {
     if (!k) chat(pick(['AIMBOT', 'il a un aimbot ou quoi', 'headshot', 'tir de précision']), 'VinsGecko');
   }
 }
+function drawFunGo() { // entrée d'une salle de jeu : son nom et la consigne en une phrase, jusqu'au départ
+  const I = FUN_INFO[funKey(room)], a = clamp(room.graceT / 0.3, 0, 1), y = 214;
+  ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center';
+  ctx.font = 'bold 24px "Trebuchet MS"'; const w = Math.max(420, ctx.measureText(I.go).width + 56);
+  ctx.fillStyle = 'rgba(10,6,20,.88)'; ctx.strokeStyle = I.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, y, w, 104, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillText(I.go, W / 2, y + 63);
+  ctx.font = 'bold 17px "Trebuchet MS"'; ctx.fillStyle = I.col; ctx.fillText(I.txt, W / 2, y + 28);
+  ctx.font = '13px "Trebuchet MS"'; ctx.fillStyle = '#b2bec3'; ctx.fillText(`${room.timeMax} s de chrono · retard figé · aucun danger`, W / 2, y + 88);
+  ctx.restore();
+}
 function drawTimeHUD() {
   if (room.type !== 'temps' || room.timeT === undefined || room.timeDone) return;
+  if (room.graceT > 0) drawFunGo();
   if (room.fun && room.fun !== 'cibles') { drawFunHUD(); return; }
   const t = Math.max(0, room.timeT), low = t <= 10, sc = low ? 1 + 0.12 * Math.abs(Math.sin(time * 8)) : 1;
   ctx.save(); ctx.translate(W / 2, 178); ctx.scale(sc, sc);
@@ -1832,11 +1841,13 @@ function drawTimeHUD() {
 // (3-4 vagues de vrais trolls, portes fermées : jugé dangereux et trop long, les joueurs l'évitaient).
 // Même chrono que le Stand de tir de l'étage, retard figé, et Naru ne peut pas y être touché.
 // Hors Stand de tir : un score et trois paliers (bronze, argent, or), jamais d'échec sec ; l'or donne une arme d'une rareté au-dessus.
+const FUN_GRACE = 3.5; // secondes pour lire la consigne avant le départ (21/12/2026 : 2,5 avant)
+// go : LA consigne, une seule phrase (moins de 60 caractères), affichée en grand à l'entrée (drawFunGo). Le détail des règles est dans le README.
 const FUN_INFO = {
-  cibles: { txt: '🎯 STAND DE TIR', icon: '◉', col: '#f5f6fa' },
-  rush: { txt: '📢 RAID DE VIEWERS', icon: '⚑', col: '#bfa0ff', sub: 'Une foule de trolls en carton débarque : un coup chacun, enchaîne pour le combo (jusqu\'à ×2). Les dorés valent 5.' },
-  taupe: { txt: '🔨 TAPE-TROLL', icon: '◍', col: '#ffb142', sub: 'Les trolls sortent des trous : tape-les avant qu\'ils replongent (dorés : 3 points). Pas les potichats : −3 !' },
-  pinata: { txt: '🪅 TROLL PIÑATA', icon: '✦', col: '#ff6bcb', sub: 'Il est bourré de Narouuuz et il fuit avec ses gardes. Chaque coup en fait tomber : abats-le avant la fin !' },
+  cibles: { txt: '🎯 STAND DE TIR', icon: '◉', col: '#f5f6fa', go: 'Tire sur toutes les cibles avant la fin du chrono !' },
+  rush: { txt: '📢 RAID DE VIEWERS', icon: '⚑', col: '#bfa0ff', go: 'Élimine un maximum de trolls, sans t\'arrêter !' },
+  taupe: { txt: '🔨 TAPE-TROLL', icon: '◍', col: '#ffb142', go: 'Tape les trolls qui sortent des trous, pas les potichats !' },
+  pinata: { txt: '🪅 TROLL PIÑATA', icon: '✦', col: '#ff6bcb', go: 'Rattrape le troll doré et abats-le avant la fin !' },
 };
 // paliers bronze / argent / or, en points par seconde de chrono (réglés au banc : robot en visée humaine, arme médiane)
 const FUN_TIERS = { rush: [1.5, 3, 4.5], taupe: [0.4, 0.8, 1.2] }; // robot du banc (arme rare 0, 8 armes, 3 niveaux) : rush ~6 pts/s en médiane (3,7 à 7,9), taupe ~0,8 (0,4 à 1,5) ; l'or ≈ un bon robot
@@ -1850,12 +1861,10 @@ function makeHoles(r) { // Tape-troll : des trous au sol, et un sur chaque plate
   return out;
 }
 function funEnter() {
-  const I = FUN_INFO[funKey(room)];
-  room.timeMax = funTime(); room.timeT = room.timeMax; room.graceT = 2.5; room.score = 0; room.combo = 0; room.comboT = 0; room.spawnT = 0;
+  room.timeMax = funTime(); room.timeT = room.timeMax; room.graceT = FUN_GRACE; banner = bannerNext = null; room.score = 0; room.combo = 0; room.comboT = 0; room.spawnT = 0;
   const tk = FUN_TIERS[room.var] ? room.var : room.fun; if (FUN_TIERS[tk]) room.tiers = FUN_TIERS[tk].map(v => Math.max(1, Math.round(v * room.timeMax)));
   if (room.fun === 'pinata') { if (room.var === 'capture') funCapture(); else funPinata(); }
   funSetup();
-  showBanner(I.txt, `${I.sub}  ·  ${room.timeMax} s${TIR_K[P.weapon] ? ' (bonus d\'arme)' : ''} · retard figé`, I.col, room.graceT, false, true);
   const FUN_CHAT = { rush: ['RAID !!', 'on débarque', 'le chat arrive en masse', 'go go go'], taupe: ['TAPE-TROLL', 'whack-a-troll', 'pas les potichats !!', 'tape tape tape'], pinata: ['PIÑATA !', 'il est plein de thunes', 'attrape-le !', 'le loot qui court'],
     foot: ['KICK-OFF', 'What a save!', 'ceiling shot ou rien', 'Calculated.'], defense: ['PROTÉGEZ LE PC', 'pas le PC en carton !!', 'il tient à un fil', 'tower defense time'], pluie: ['IL PLEUT DES BITS', 'free money', 'les pubs non !!', 'skip ad'], sus: ['qui est sus ?', 'emergency meeting', 'je vote le rose', 'regardez les yeux'] };
   chat(pick(FUN_CHAT[room.fun] || FUN_CHAT.rush));
@@ -2033,22 +2042,22 @@ const FUN_OF_LEVEL = { narubar: 'rush', ark: 'rush', abysses: 'recifs', station:
 const FUN_BASE = { recifs: 'taupe', conduits: 'taupe', feux: 'taupe', boucle: 'cibles', piratage: 'cibles', soldes: 'pluie', nuit: 'defense', lasthit: 'defense', braquage: 'pinata', capture: 'pinata' };
 const funKey = r => (r && (r.var || r.fun)) || 'cibles'; // la variante si elle existe, sinon la salle de base
 Object.assign(FUN_INFO, {
-  foot: { txt: '⚽ CROQUETTE LEAGUE', icon: '◒', col: '#ff8c1a', sub: 'Pousse le ballon dans le but à coups de tirs, de dash ou d\'épaule. Les gardiens le renvoient : tire-leur dessus pour les sonner.' },
-  defense: { txt: '🛡️ DÉFENDS LE PC', icon: '▣', col: '#74b9ff', sub: 'Des trolls en carton foncent sur le PC en carton de Naru (10 PV). Un coup chacun ; chaque troll qui le touche lui enlève 1 PV.' },
-  pluie: { txt: '💸 PLUIE DE BITS', icon: '⁂', col: '#ffd93d', sub: 'Il pleut des Narouuuz : attrape-les, tu les gardes. Les pubs te figent (tire dessus pour les passer), et les trolls volent ce qui traîne.' },
-  sus: { txt: '🕵️ QUI EST L\'IMPOSTEUR ?', icon: '?', col: '#ff4757', sub: 'Un des potichats est un troll déguisé : de temps en temps, ses yeux virent au rouge. Tire-le ! Un innocent touché : −1.' },
+  foot: { txt: '⚽ CROQUETTE LEAGUE', icon: '◒', col: '#ff8c1a', go: 'Pousse le ballon dans le but, à droite !' },
+  defense: { txt: '🛡️ DÉFENDS LE PC', icon: '▣', col: '#74b9ff', go: 'Empêche les trolls de toucher le PC en carton !' },
+  pluie: { txt: '💸 PLUIE DE BITS', icon: '⁂', col: '#ffd93d', go: 'Attrape les Narouuuz qui tombent, évite les pubs !' },
+  sus: { txt: '🕵️ QUI EST L\'IMPOSTEUR ?', icon: '?', col: '#ff4757', go: 'Tire sur le potichat dont les yeux deviennent rouges !' },
 });
 Object.assign(FUN_INFO, {
-  recifs: { txt: '🐠 LES RÉCIFS', icon: '◍', col: '#48dbfb', sub: 'Des poissons-trolls sortent des coraux : un coup chacun (dorés : 3). Les bulles d\'air rajoutent 1,5 s. Pas les potichats : −3 !' },
-  conduits: { txt: '🛸 LES CONDUITS', icon: '◍', col: '#ffb142', sub: 'Des aliens sortent des bouches d\'aération, deux fois plus vite : touché, le conduit se referme 2 s. Pas les potichats : −3 !' },
-  feux: { txt: '🔥 LE DÎNER BRÛLE', icon: '◍', col: '#ff7f50', sub: 'Les cuisinières s\'enflamment : éteins chaque feu au tir (+1). Un feu qui dure trop gagne la cuisinière voisine (−1).' },
-  boucle: { txt: '🌌 LA BOUCLE', icon: '◉', col: '#a29bfe', sub: 'Les cibles ne se montrent qu\'au début, puis une demi-seconde toutes les 3,5 s : tire de mémoire !' },
-  piratage: { txt: '💾 LE PIRATAGE', icon: '◉', col: '#00f0ff', sub: 'Les cibles sont numérotées : pirate-les dans l\'ordre. Une mauvaise cible coûte 0,5 s.' },
-  soldes: { txt: '🏷️ LES SOLDES', icon: '⁂', col: '#55efc4', sub: 'Il pleut des Narouuuz et des articles : attrape les promos (+2), évite le prix fort (−2). Les trolls volent ce qui traîne.' },
-  nuit: { txt: '🌙 TENIR LA NUIT', icon: '▣', col: '#ff7675', sub: 'La horde fonce sur le PC en carton (10 PV). Deux barricades retiennent les marcheurs tant qu\'elles tiennent ; les volants passent au-dessus.' },
-  lasthit: { txt: '⚔ LE LAST HIT', icon: '▣', col: '#74b9ff', sub: 'Les sbires foncent sur ta tourelle, qui tire aussi : seul ton coup FINAL compte (+1). Elle t\'en volera, ne la laisse pas faire.' },
-  braquage: { txt: '💰 LE BRAQUAGE', icon: '✦', col: '#fdcb6e', sub: 'Un fourgon blindé file avec la caisse, escorté par trois gardes : chaque coup fait voler des billets. Arrête-le avant la fin !' },
-  capture: { txt: '🔴 LA CAPTURE', icon: '✦', col: '#74b9ff', sub: 'Trois Pals fuient : affaiblis-les jusqu\'à ce qu\'ils brillent (CAPTURABLE), puis un coup de plus et la sphère les attrape.' },
+  recifs: { txt: '🐠 LES RÉCIFS', icon: '◍', col: '#48dbfb', go: 'Tire sur les poissons-trolls, pas sur les potichats !' },
+  conduits: { txt: '🛸 LES CONDUITS', icon: '◍', col: '#ffb142', go: 'Tire sur les aliens qui sortent, pas sur les potichats !' },
+  feux: { txt: '🔥 LE DÎNER BRÛLE', icon: '◍', col: '#ff7f50', go: 'Tire sur les feux avant qu\'ils se propagent !' },
+  boucle: { txt: '🌌 LA BOUCLE', icon: '◉', col: '#a29bfe', go: 'Retiens où sont les cibles, puis tire de mémoire !' },
+  piratage: { txt: '💾 LE PIRATAGE', icon: '◉', col: '#00f0ff', go: 'Tire sur les cibles dans l\'ordre des numéros !' },
+  soldes: { txt: '🏷️ LES SOLDES', icon: '⁂', col: '#55efc4', go: 'Attrape les pièces et les promos, évite les prix forts !' },
+  nuit: { txt: '🌙 TENIR LA NUIT', icon: '▣', col: '#ff7675', go: 'Empêche la horde de toucher le PC en carton !' },
+  lasthit: { txt: '⚔ LE LAST HIT', icon: '▣', col: '#74b9ff', go: 'Porte le coup final aux sbires, avant ta tourelle !' },
+  braquage: { txt: '💰 LE BRAQUAGE', icon: '✦', col: '#fdcb6e', go: 'Rattrape le fourgon et détruis-le avant la fin !' },
+  capture: { txt: '🔴 LA CAPTURE', icon: '✦', col: '#74b9ff', go: 'Affaiblis les Pals, puis tire encore quand ils brillent !' },
 });
 FUN_TIERS.feux = [0.4, 0.8, 1.1]; FUN_TIERS.soldes = [0.7, 1.3, 2]; FUN_TIERS.lasthit = [0.35, 0.7, 1];
 EDEF.bulleAir = { hp: 1, w: 22, h: 22, coin: 0, harmless: true, target: true, title: 'Bulle d\'air' };
@@ -10490,7 +10499,8 @@ function targetPop(e) {
 }
 function drawCible(e) {
   ctx.save(); ctx.translate(cx(e), cy(e)); const R = e.w / 2;
-  if (room.var === 'boucle' && room.timeT !== undefined) { const tt = room.timeMax - room.timeT, vis = room.graceT > 0 || tt < 1.5 || tt % 3.5 > 3; ctx.globalAlpha = vis ? 1 : 0.05; } // la boucle : visibles au début, puis 0,5 s toutes les 3,5 s
+  if (room.var === 'boucle' && room.timeT !== undefined) { const tt = room.timeMax - room.timeT, vis = room.graceT > 0 || tt < 2.5 || tt % 3.5 > 3; // 2,5 s au départ (1,5 avant) : la consigne cache une partie des cibles pendant le délai
+    ctx.globalAlpha = vis ? 1 : 0.05; } // la boucle : visibles au début, puis 0,5 s toutes les 3,5 s
   if (room.var === 'piratage') { ctx.fillStyle = '#0a0f1a'; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.strokeStyle = e.num === room.nextNum ? '#fcee0a' : '#00f0ff'; ctx.lineWidth = e.num === room.nextNum ? 4 : 2; ctx.beginPath(); ctx.arc(0, 0, R - 2, 0, 7); ctx.stroke(); ctx.fillStyle = e.num === room.nextNum ? '#fcee0a' : '#00f0ff'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e.num, 0, 1); ctx.restore(); return; }
   for (const [k, c] of [[1, '#d63031'], [0.72, '#f5f6fa'], [0.45, '#d63031'], [0.2, '#f5f6fa']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, R * k, 0, 7); ctx.fill(); }
   ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
