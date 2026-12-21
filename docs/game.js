@@ -1709,7 +1709,7 @@ function updateSprings(dt) {
   }
 }
 // ---------- LA BIBIFFLE DE BIBITE : grenade rare et consommable (3 au plus) ----------
-// 21/12/2026 : RIPOSTE AUTOMATIQUE (« on a tendance à les garder sur soi »). Dès que Naru prend un coup, une Bibiffle part toute seule,
+// 21/12/2026 : RIPOSTE AUTOMATIQUE (« on a tendance à les garder sur soi »). Quand Naru prend un coup et que ça vaut le coup (bibiteWorth), une Bibiffle part toute seule,
 // à tête chercheuse, vers le meilleur endroit (un boss qu'on peut blesser, sinon le plus gros paquet de trolls). Elle traverse le décor
 // et explose au contact : gros dégâts de zone, recul, et jamais de dégâts pour Naru. Rien à toucher ? Elle reste en poche.
 // Le bouton la lance encore à la main, elle vise de la même façon.
@@ -1717,11 +1717,15 @@ let bombs = [];
 function bibiteIntro() { // la première fois qu'on en ramasse une : à quoi ça sert
   if (P.bibiteSeen) return; P.bibiteSeen = true;
 showBanner('🧸 La Bibiffle de Bibite !', `${bibMax()} au plus  ·  ${K('bomb')} : la lancer toi-même`, '#ff6bcb', 4.5);
-  banner.go = 'Elle part toute seule dès qu\'on te touche !'; banner.subCol = '#b2bec3'; chat('ma bibiffle !!', 'Bibite');
+  banner.go = 'Touché par un boss ou un groupe : elle part toute seule !'; banner.subCol = '#b2bec3'; chat('ma bibiffle !!', 'Bibite');
 }
 const BIB_R = 160; // rayon de l'explosion
-function bibiteTarget(x, y) { // à l'écran seulement ; ni invulnérable, ni cible de stand
-  const ok = room.enemies.filter(e => !e.dead && !e.intangible && !e.hidden && !(e.immune && !e.guardK) && !EDEF[e.type].target && !(EDEF[e.type].harmless && !e.boss) && cx(e) > camX - 40 && cx(e) < camX + W + 40);
+const bibiteFoes = () => room.enemies.filter(e => !e.dead && !e.intangible && !e.hidden && !(e.immune && !e.guardK) && !EDEF[e.type].target && !(EDEF[e.type].harmless && !e.boss) && cx(e) > camX - 40 && cx(e) < camX + W + 40); // à l'écran seulement ; ni invulnérable, ni cible de stand
+// La riposte ne part que si ça vaut le coup : un boss ou un mini-boss qu'on peut blesser, ou au moins 3 trolls (une nuée de mouches compte pour un)
+const BIB_MIN = 3;
+const bibiteWorth = () => { let n = 0; for (const e of bibiteFoes()) { if ((e.boss || e.mini || e.elite || EDEF[e.type].mini) && !e.immune) return true; n += EDEF[e.type].pack ? 1 / EDEF[e.type].pack : 1; } return n >= BIB_MIN - 0.01; };
+function bibiteTarget(x, y) {
+  const ok = bibiteFoes();
   let best = null, bs = -1e9;
   for (const e of ok) {
     let v = e.boss ? (e.immune ? 1.5 : 6) : 0; for (const o of ok) if (dist(cx(o), cy(o), cx(e), cy(e)) < BIB_R) v += o.elite ? 3 : EDEF[o.type].pack ? 0.4 : 1;
@@ -3679,7 +3683,7 @@ function damagePlayer(n, src, tick = false) {
   if (cbOn('biz+calin')) { P.coins += 3; floatText(cx(P), P.y - 88, '+3 Narouuuz (mutuelle)', '#ffd93d', 12); } // Câlin + Business
   burst(cx(P), cy(P), '#ff4757', 14, 220);
   if (src) { P.vx = (cx(P) < src ? -1 : 1) * 260; P.vy = -300; }
-  if (P.hp > 0 && P.bibites > 0) throwBibite(true); // la Bibiffle riposte toute seule
+  if (P.hp > 0 && P.bibites > 0 && bibiteWorth()) throwBibite(true); // la Bibiffle riposte toute seule
   if (Math.random() < 0.6) chat(pick(CHAT_HIT));
   if (n > 0 && P.sheep) { // Valentin : BÈÈH
     const T = 2 * ctrlK(); let k = 0;
@@ -8308,7 +8312,7 @@ function drawTitle() {
     'Flèches (combinables) / clic : tirer    E : interagir (plante, arme, coffre, Naroue, boutique)    P : pause + récap du build    M / + / − : musique']
     : [`${K('move')} : se déplacer (↓ descendre)    ${K('jump')} : sauter    ${K('shoot')} : tirer    ${K('dash')} : dash    ${K('sell')} maintenu : revendre`,
        `${K('act')} : interagir (plante, arme, coffre, Naroue, boutique)    ${K('pause')} : pause + récap    ${K('music')} : musique    Croix ↑↓ : volume (menus)`];
-  L.push(`${K('bomb')} : Bibiffle de Bibite (rare) : elle part toute seule quand on te touche`);
+  L.push(`${K('bomb')} : Bibiffle de Bibite (rare) : elle part toute seule si un boss ou 3 trolls te font mal`);
   if (inputMode === 'kb' && activePad()) { ctx.save(); ctx.font = 'bold 12px "Trebuchet MS"'; ctx.fillStyle = '#7bed9f'; ctx.fillText(`🎮 Manette ${padKind === 'ps' ? 'PlayStation' : 'Xbox'} détectée : appuie sur un bouton pour l'utiliser`, W / 2, 404); ctx.restore(); }
   L.forEach((l, i) => ctx.fillText(l, W / 2, 426 + i * 20));
   ctx.font = 'bold 22px "Trebuchet MS"'; ctx.fillStyle = `rgba(255,217,61,${0.6 + 0.4 * Math.sin(time * 4)})`;
