@@ -47,6 +47,11 @@ function botStep() {
     else if (ib.sub) goal = ib.sub;
     if (goal) { mv = { x: goal.x - 1, y: goal.y - 24, w: 2, h: 2 }; r = 10; best = ib; bd = dist(goal.x, goal.y - 20, cx(P), cy(P)); }
   }
+  // Monsieur Pooorc (21/12/2026) : un joueur saute par-dessus sa charge pour l'envoyer dans le mur, 3 fois sur 4
+  const po = room.enemies.find(e => e.type === 'pooorc' && !e.dead);
+  if (po) {
+    if (po.st === 'tele') botStep.dodge = null; else if (po.st === 'charge') { botStep.dodge ??= Math.random() < 0.75; if (botStep.dodge && Math.abs(cx(po) - cx(P)) < 150) { P.y = Math.min(P.y, po.y - P.h - 30); P.vy = 0; } }
+  }
   // le Globe-Trolleur : pendant une manche, se placer au-dessus du bon pays (la colonne compte, pas la hauteur)
   const gb = room.enemies.find(e => e.type === 'globe' && !e.dead);
   if (gb && gb.quiz) { const z = gb.quiz.zones[gb.quiz.ans]; goal = { x: z.x + z.w / 2, y: Math.max(cy(P) + 20, 80) }; mv = { x: goal.x - 1, y: cy(P) - 1, w: 2, h: 2 }; r = 8; best = gb; bd = Math.abs(goal.x - cx(P)); }

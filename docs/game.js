@@ -213,7 +213,7 @@ const TROLL_HP = [0.48, 1.57, 4.4]; // 21/12/2026 : étage 1 ×0,75, étage 2 ×
 const BOSS_HP = [1.65, 6.3, 17.2]; // 21/12/2026 : banc avec un équipement réaliste (étage 1 commune Nv 2 + 1 potichat ; 2 rare Nv 3 + 4 potichats + 0,5 Att. ; 3 épique Nv 5 + 6 potichats + 1 Att.) : 39 / 69 / 22 s → boss 1 ×0,72, boss 3 ×2,6 (après : 27 / 67 / 51 s)
 // MINI-BOSS : ~60 % d'un boss de l'étage, ~24 s en Normal avec l'équipement du milieu de l'étage.
 // 11/12/2026 : étage 1 divisé par 2 comme le boss 1 (4,76 → 2,38), pour garder ~60 % du boss.
-const MINI_HP = [1.71, 4.8, 23.8]; // 21/12/2026 : comme les boss (×0,72 / ×1 / ×2,6)
+const MINI_HP = [1.1, 3.5, 7.2]; // 21/12/2026 (2) : ramenés à ~60 % d'un boss, après l'étalonnage des boss sur la Faucheuse (avant 1,71 / 4,8 / 23,8 : 16 / 37 / 150 s au robot, deux fois un boss à l'étage 3)
 const hpK = (T) => { const f = T[Math.min(floorIdx, 2)]; return T[0] * (1 + (f / T[0] - 1) * D().depth); }; // Facile : monte plus doucement
 const trollHp = () => hpK(TROLL_HP);
 const depth = k => 1 + depthAdd(k) * D().depth; // le mode Facile monte plus doucement
@@ -4454,7 +4454,7 @@ function hurtEnemy(e, dmg, kx = 0, fromPlayer = false, quiet = false) {
   if (e.type === 'drh' && e.mount && !e.dead) { drhHit(e, dmg); return; } // sa monture encaisse
   if (e.type === 'essaim' && e.dazzle > 0) dmg *= 1.5; // ébloui par la lampe UV de B-12
   if (e.type === 'demolisseur' && e.raged && e.bomb < 1.5 && fromPlayer && !quiet && Math.sign(cx(P) - cx(e)) === e.dir && Math.abs(cx(P) - cx(e)) < 240 && !e.dead) { demoBomb(e, true); if (e.dead) return; } // touché de face, bombe qui clignote
-  if (e.immune) { if (fromPlayer && !quiet && Math.random() < 0.2) floatText(cx(e), e.y - 14, e.immune, '#dfe6e9', 11); return; } // boss protégé par sa mécanique
+  if (e.immune) { if (fromPlayer && !quiet && Math.random() < 0.2) floatText(cx(e), e.y - 14, e.immune, '#dfe6e9', 11); if (!e.guardK) return; dmg *= e.guardK; } // boss protégé par sa mécanique (guardK : la part des dégâts qui passe quand même)
   if (e.vulnK) dmg *= e.vulnK;
   if (e.elite && e.elite.key === 'blinde') dmg *= 0.5;
   if (e.armor) { dmg *= 0.35; if (Math.random() < 0.15) floatText(cx(e), e.y - 14, pick(['BLINDÉ', 'détruis les tours/tourelles !']), '#dfe6e9', 11); }
@@ -9771,8 +9771,8 @@ function bossPooorc(e, dt, F) {
     e.vx *= room.ice ? 0.98 : 0.85; e.dir = Math.sign(px - ex) || 1;
     if (e.t <= 0) {
       const r = Math.random();
-      if (r < 0.55) { e.st = 'tele'; e.t = 0.7; bossTxt(e, pick(['On m\'appelle MONSIEUR POOORC !', 'GROUIIIK !']), 1.3); }
-      else if (r < 0.8) {
+      if (r < 0.55 || e.mustCharge) { e.mustCharge = false; e.st = 'tele'; e.t = 0.7; bossTxt(e, pick(['On m\'appelle MONSIEUR POOORC !', 'GROUIIIK !']), 1.3); }
+      else if ((e.mustCharge = true) && r < 0.8) { // jamais deux autres attaques de suite : la charge (donc l'étourdissement) revient vite
         const n = rage ? 3 : 2;
         for (let i = 0; i < n; i++) ebullets.push({ x: ex, y: e.y + e.h - 14, vx: e.dir * (200 + i * 80), vy: -250 - i * 90, r: 11, kind: 'cheese', life: 4, g: 900, rot: 0 });
         if (ph >= 3) bossRain('snow', Math.round(6 * BK()), { r: 8 }); // boules de neige
@@ -9785,14 +9785,15 @@ function bossPooorc(e, dt, F) {
   else if (e.st === 'stun') { e.vx = room.ice ? e.vx * 0.97 : 0; if (e.t <= 0) { e.st = 'idle'; e.t = 0.8; } } // sur la glace, il repart en glissant, sonné
   moveBody(e, dt, F.grav);
   if (e.st === 'charge' && e.hitWall) {
-    e.st = 'stun'; e.t = 2.3; shake = 14; bossTxt(e, room.ice ? 'Aïe. *glisse en tournant*' : 'Aïe. *voit des étoiles*', 1.2); if (room.ice) e.vx = -e.dir * 300;
+    e.st = 'stun'; e.t = 3.4; shake = 14; bossTxt(e, room.ice ? 'Aïe. *glisse en tournant*' : 'Aïe. *voit des étoiles*', 1.2); if (room.ice) e.vx = -e.dir * 300;
     floatText(cx(e), e.y - 30, 'SONNÉ : TAPE !', '#7bed9f', 15); chat(pick(['TAPE-LE', 'il s\'est pris la clôture', 'MAINTENANT']));
     for (let k = 0; k < (rage ? 7 : 5); k++) ebullets.push({ x: rand(60, W - 60), y: TILE + 10, vx: 0, vy: 60, r: 9, kind: 'debris', life: 4, g: 700, rot: 0, wait: 0.4 + k * 0.15 });
   } else if (e.st === 'charge' && e.t <= 0) { e.st = 'idle'; e.t = 0.8; }
   if (e.st === 'air' && e.onGround) { e.st = 'idle'; e.t = BCD(rage ? 0.7 : 1); shake = 10; groundWaves(e, 300); }
   pooorcGuard(e);
 }
-function pooorcGuard(e) { const st = e.st === 'stun'; e.immune = st ? null : 'GROUIK ! Le lard protège (fais-le charger dans un mur)'; e.vulnK = st ? 1.3 : null; }
+const GUARD_K = 0.2; // Pooorc et le Pharaon, protégés : 20 % des dégâts passent quand même (21/12/2026 : 0 avant, on tirait pour rien trop longtemps)
+function pooorcGuard(e) { const st = e.st === 'stun'; e.immune = st ? null : 'GROUIK ! Le lard protège (fais-le charger dans un mur)'; e.vulnK = st ? 1.3 : null; e.guardK = GUARD_K; }
 function drawPooorcFx(e) {
   ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(['🌸', '☀️', '❄️'][(e.phase || 1) - 1], cx(e) + 34, e.y - 8);
   if (room.ice) { // sol et plateformes gelés, neige qui tombe
@@ -9867,7 +9868,7 @@ function drawFaucheuseFx(e) {
 // Il est scellé dans son sarcophage : rien ne le touche. Allume tous les vases (touche-les) pour l'ouvrir quelques secondes.
 // Phase 2 : des fléchettes sortent des murs. Phase 3 : éboulement, et chaque vase allumé réveille quelque chose.
 function pharaonVases(e) {
-  const n = e.phase >= 2 ? 4 : 3;
+  const n = e.phase >= 2 ? 3 : 2; // 21/12/2026 : un vase de moins à chaque phase
   e.vases = shuffle(BOSS_SPOTS.filter(s => e.phase < 3 || s[1] >= 11)).slice(0, n).map(s => Object.assign(spotPx(s), { lit: false }));
 }
 function bossPharaon(e, dt, F) {
@@ -9883,12 +9884,12 @@ function bossPharaon(e, dt, F) {
     v.lit = true; burst(v.x, v.y - 20, '#ffd93d', 12, 160, 3); floatText(v.x, v.y - 40, '🔥', '#ffd93d', 16);
     if (ph >= 3) { room.ceil = Math.max(TILE, (room.ceil ?? TILE) - 80); floatText(W / 2, (room.ceil || TILE) + 30, '▲ le plafond remonte', '#ffd93d', 12); }
     if (e.vases.every(q => q.lit)) {
-      e.openT = 6; shake = 8; showBanner('LE SARCOPHAGE S\'OUVRE', 'Tape-le maintenant !', '#ffd93d', 1.6, true, true);
+      e.openT = 7; shake = 8; showBanner('LE SARCOPHAGE S\'OUVRE', 'Tape-le maintenant !', '#ffd93d', 1.6, true, true);
       bossTxt(e, 'Mon sarcophage !! incroyaaaaable', 1.6); chat(pick(['IL EST OUVERT', 'tape tape tape', 'Lara serait fière']));
     }
   }
   if (e.openT > 0) { e.openT -= dt; if (e.openT <= 0) { pharaonVases(e); bossTxt(e, 'Scellé. Encore.', 1.2); floatText(W / 2, 90, 'Les vases se sont rallumés… ailleurs', '#ffd93d', 13); } }
-  e.immune = e.openT > 0 ? null : 'SCELLÉ : allume les vases !'; e.vulnK = e.openT > 0 ? 1.2 : null;
+  e.immune = e.openT > 0 ? null : 'SCELLÉ : allume les vases !'; e.vulnK = e.openT > 0 ? 1.2 : null; e.guardK = GUARD_K;
   // pièges à fléchettes : une rangée annoncée sort d'un mur
   if (ph >= 2 && (e.trapT = (e.trapT ?? 2.5) - dt) <= 0) {
     e.trapT = BCD(ph >= 3 ? 3.2 : 4); const ys = [FY - 16, 14 * TILE - 16, 11 * TILE - 16, 8 * TILE - 16], y = pick(ys), dir = Math.random() < 0.5 ? 1 : -1;
@@ -10530,10 +10531,11 @@ function drawTargetPaths() { // les rails en pointillés : la trajectoire est co
 // Visé : 5 à 6 étourdissements (2,3 s chacun, un toutes les ~5 s) pour une arme rare niveau 3.
 // Le Pharaon, même défaut : ×0,16 → ×0,5. Au banc (6 armes rares niveau 3, frappe continue sarcophage ouvert) : 4,5 s → ~14 s,
 // soit trois ouvertures du sarcophage (6 s chacune en Normal) au lieu d'une. Pooorc mesuré de la même façon : ~8,5 s.
-// 21/12/2026 : tous réétalonnés (sauf Pooorc et le Pharaon) en visée humaine, avec l'équipement réaliste de BOSS_HP, à la durée médiane
-// de chaque étage (~26 / 65 / 112 s pour le robot, sans potichats). Avant : de ×0,67 (Faucheuse) à ×1,34 (Lolaptite) de cette durée.
-// Khaiméra : 20 % sous sa valeur étalonnée (0,464), car le robot sait toujours dans quel buisson il est, pas un joueur.
-const BOSS_CAL = { lolap: 0.42, leviathan: 0.757, julien: 0.887, xeno: 0.565, soleil: 0.52, zato: 0.639, peintresse: 0.286, demolisseur: 0.659, pooorc: 0.6, faucheuse: 0.525, pharaon: 0.5, rex: 0.466, pteroAlpha: 0.466, jungler: 0.37, calendrier: 0.3, braqueuse: 0.3, moutonArchi: 0.205, imposteur: 0.482, drh: 0.384, tposeGeant: 0.654, essaim: 0.506, balteux: 0.383, creature: 0.583, globe: 0.781 };
+// 21/12/2026 : TOUS réétalonnés sur la FAUCHEUSE, la bonne référence selon Maxime (×0,335, inchangée) : en visée humaine, avec l'équipement
+// réaliste de BOSS_HP mais sans potichats, ~17 / 46 / 75 s pour le robot selon l'étage. Avant, les autres duraient jusqu'à 2× plus.
+// Pooorc et le Pharaon compris : le robot sait maintenant les jouer (il saute la charge 3 fois sur 4, il allume les vases).
+// Khaiméra : 20 % sous sa valeur étalonnée (0,33), car le robot sait toujours dans quel buisson il est, pas un joueur.
+const BOSS_CAL = { lolap: 0.259, leviathan: 0.487, julien: 0.559, xeno: 0.372, soleil: 0.325, zato: 0.415, peintresse: 0.205, demolisseur: 0.417, pooorc: 0.287, faucheuse: 0.335, pharaon: 0.303, rex: 0.318, pteroAlpha: 0.318, jungler: 0.264, calendrier: 0.208, braqueuse: 0.208, moutonArchi: 0.131, imposteur: 0.327, drh: 0.27, tposeGeant: 0.419, essaim: 0.322, balteux: 0.276, creature: 0.375, globe: 0.481 };
 // Boss refaits le 10/12/2026 (Khaimera, Jayson et Lucía, la Main du bâtisseur, Adam Smasheur, dessin du DRH) : réétalonnés au banc,
 // cible 54,7 s (médiane des boss mesurée avant le changement), moyenne sur 3 graines (le duo de braqueurs varie beaucoup d'un combat à l'autre).
 // Globe-Trolleur (10/12/2026) : ×1,771 au banc avec un robot qui trouve toutes les manches, ×1,68 retenu (un joueur en trouve environ une sur deux ; les ignorer toutes rallonge le combat d'environ 11 %).
