@@ -1047,10 +1047,13 @@ const EDEF = {
 // FOE (valeurs de l'ancien Normal) : ehp ×1,15 le 10/12/2026 pour que la médiane d'un troll tombe en 2-3 s en visée humaine (banc, AIM.human) ;
 // depth : vitesse à laquelle les trolls se renforcent d'un étage à l'autre.
 const FOE = { ehp: 1.61, bossK: 1.125, dmg: 1, aggr: 1.05, bspd: 1.05, count: 1.05, depth: 1 };
+// 21/12/2026 : le temps de réaction ne suffisait pas (au banc, une salle de l'étage 2 blessait PLUS en Facile qu'en Lolaptite : 8,9 coups contre 7,2,
+// car on y reste plus longtemps ; un joueur a gagné en Lolaptite sans jamais finir en Facile). Mêmes monstres, mêmes PV, mais :
+// bspd : vitesse de leurs tirs ; inv : invincibilité après un coup (en s) ; hearts : cœurs de plus au départ.
 const DIFFS = [
-  { ...FOE, key: 'facile', name: 'Facile', desc: 'Pépouze. Nindô n°6 : on prend son temps. Les trolls aussi.', col: '#7bed9f', react: 0.5, commK: 1 },
-  { ...FOE, key: 'normal', name: 'Normal', desc: 'Le live classique : reste concentré.', col: '#ffd93d', react: 0, commK: 1.5 },
-  { ...FOE, key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver. Les trolls dégainent plus vite.', col: '#ff6b6b', react: -0.5, commK: 2 },
+  { ...FOE, key: 'facile', name: 'Facile', desc: 'Pépouze : +1 cœur, les trolls prennent leur temps.', col: '#7bed9f', react: 0.5, bspd: FOE.bspd * 0.85, inv: 1.6, hearts: 1, commK: 1 },
+  { ...FOE, key: 'normal', name: 'Normal', desc: 'Le live classique : reste concentré.', col: '#ffd93d', react: 0, inv: 1, hearts: 0, commK: 1.5 },
+  { ...FOE, key: 'difficile', name: 'Lolaptite énervée', desc: 'Il ne fallait pas l\'énerver : tout va plus vite.', col: '#ff6b6b', react: -0.5, bspd: FOE.bspd * 1.12, inv: 0.8, hearts: 0, commK: 2 },
 ];
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 let diffIdx = clamp(+store.get('nns-diff') || 0, 0, DIFFS.length - 1);
@@ -1388,7 +1391,7 @@ function talentUp() { // power-up pris sur le piédestal d'un boss (déc. 2026 :
 
 function startGame() {
   if (!charOk(charKey)) charKey = 'naru';
-  P = newPlayer(); P.char = charKey; P.unarmed = true; CH().apply(P); applyMastery(); rollRunTop(); // l'arme vient du Potichapon (salle de départ) // remet les armes à leurs valeurs d'origine
+  P = newPlayer(); P.char = charKey; P.unarmed = true; P.invulnTime = D().inv; P.maxHp += 2 * D().hearts; P.hp += 2 * D().hearts; CH().apply(P); applyMastery(); rollRunTop(); // l'arme vient du Potichapon (salle de départ) // remet les armes à leurs valeurs d'origine
   floorIdx = 0; retard = 0; familiars = []; allies = []; rescued = 0; kills = 0;
   potiQueue = shuffle(POTICHATS.filter(pc => unlocked('poti', pc.name))); // le potichat du perso joué peut apparaître aussi (sinon sa famille serait désavantagée)
   zatoBeaten = false; propHinted = new Set();
