@@ -60,10 +60,16 @@ const PAD_LABEL = {
 const K = a => PAD_LABEL[inputMode][a];
 // souris : clic gauche maintenu = tir vers le curseur.
 // Au premier clic en jeu, la souris est capturée (Pointer Lock) : elle ne peut plus sortir de la fenêtre. Elle est libérée dès qu'on
-// quitte l'état « play ». Si le navigateur refuse la capture, on suit la souris sur toute la page et la visée reste au bord de l'image.
+// quitte l'état « play ». Si le navigateur refuse la capture, on suit la souris sur toute la page et la visée garde sa dernière direction dehors.
 const mouse = { x: W / 2, y: H / 2, down: false };
 let wantLock = false;    // la souris était capturée avant la pause : on la reprend au retour en jeu
 let aimSrc = null;       // d'où vient la visée : souris, flèches ou stick (voir updateAim)
+// Viser, c'est un geste, pas un point de l'écran : on pousse la souris à droite, le viseur part à droite, comme avec un stick.
+// aimV est un point invisible tenu en laisse à AIM_LEASH px de Naru au plus. Plus la laisse est courte, plus un petit geste change la direction
+// (plus longue : visée plus fine, mais il faut tourner autour de Naru avec la main).
+const AIM_LEASH = 25, aimV = { x: 0, y: 0, on: false }; // on : la souris a bougé (le banc d'essai, lui, place mouse.x / mouse.y directement)
+function aimPush(dx, dy) { const x = aimV.x + dx, y = aimV.y + dy, m = Math.hypot(x, y), k = m > AIM_LEASH ? AIM_LEASH / m : 1; aimV.x = x * k; aimV.y = y * k; aimV.on = true; }
+const mouseVec = () => (aimV.on && !susAim() ? aimV : { x: mouse.x + camX - cx(P), y: mouse.y - (P.y + 14) }); // de Naru vers la visée
 const mouseLocked = () => document.pointerLockElement === cv;
 const toCanvas = e => {
   const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height;
@@ -83,7 +89,9 @@ function autoPause() { // la fenêtre n'a plus la main : sans ça, une touche te
   if (state === 'play' && inputMode === 'kb') state = 'pause';
 }
 addEventListener('mousemove', e => {
-  if (mouseLocked()) { const r = cv.getBoundingClientRect(); mouse.x = clamp(mouse.x + e.movementX * W / r.width, 0, W); mouse.y = clamp(mouse.y + e.movementY * H / r.height, 0, H); }
+  const r = cv.getBoundingClientRect(), dx = e.movementX * W / r.width, dy = e.movementY * H / r.height;
+  if (state === 'play') aimPush(dx, dy);
+  if (mouseLocked()) { mouse.x = clamp(mouse.x + dx, 0, W); mouse.y = clamp(mouse.y + dy, 0, H); }
   else if (state === 'play' || e.target === cv) toCanvas(e);
   if (!(e.buttons & 1)) mouse.down = false; // relâchement manqué
   if (state === 'play') aimSrc = 'mouse';
@@ -1385,6 +1393,11 @@ function dropFig(x, y) {
   burst(x, y, t.col, 8, 140, 3);
   if (Math.random() < 0.25) chat(pick(['ATTENTION À MES FIGURINES', 'pas la Bionicle !!', 'elle est en édition limitée celle-là', 'tu la poses DOUCEMENT']), 'VinsGecko');
 }
+// 22/12/2026 : dans les salles de jeu où il faut épargner des potichats (Tape-troll, Récifs, Conduits, Qui est l'imposteur ?), c'est au joueur
+// de viser : la bande et les effets automatiques (aura, pluie d'emotes, modos) s'arrêtent. Partout ailleurs, rien ne change.
+// Et rien de guidé ne choisit un potichat pour cible.
+const spareCats = () => !!room && room.type === 'temps' && !room.timeDone && (room.fun === 'sus' || (room.fun === 'taupe' && room.var !== 'feux'));
+const isCat = e => e.fun === 'poti' || e.fun === 'sus';
 function updateFigs(dt, F) {
   for (const f of figs) {
     f.life -= dt; f.cd -= dt; f.age += dt;
@@ -1393,7 +1406,7 @@ function updateFigs(dt, F) {
     if (f.life <= 0 && f.y < H) floatText(cx(f), f.y - 8, 'retour dans la vitrine de VinsGecko', '#00b894', 11);
     if (f.cd > 0) continue;
     let best = null, bd = 380;
-    for (const e of room.enemies) { const d = dist(cx(e), cy(e), cx(f), f.y + 4); if (d < bd) { bd = d; best = e; } }
+    for (const e of room.enemies) if (!isCat(e)) { const d = dist(cx(e), cy(e), cx(f), f.y + 4); if (d < bd) { bd = d; best = e; } }
     if (!best) continue;
     f.cd = f.t.cd * (f.t.ward ? WEAPONS.ward.wardRate || 1 : 1); f.dir = cx(best) > cx(f) ? 1 : -1;
     const a = Math.atan2(cy(best) - (f.y + 4), cx(best) - cx(f));
@@ -2554,7 +2567,7 @@ function demolish(e) {
   return true;
 }
 function updateProps(dt) {
-  if (P.aura) { // EdwigeRiyuk : l'aura de Naru
+  if (P.aura && !spareCats()) { // EdwigeRiyuk : l'aura de Naru
     P.auraT = (P.auraT || 0) - dt;
     if (P.auraT <= 0) { P.auraT = 0.5; for (const e of room.enemies) if (!e.dead && !e.intangible && dist(cx(e), cy(e), cx(P), cy(P)) < 90 * chaosK() + Math.max(e.w, e.h) / 2) { hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 0.6, 0, true, true); if (famLv('lola') >= 3) elemReact(e, 'feu', playerDmg() * 0.6); } }
   }
@@ -3852,7 +3865,7 @@ function updatePlayer(dt) {
  } // contre un mur : on glisse, et on peut rebondir
   else P.wallT = Math.max(0, (P.wallT || 0) - dt);
   P.stillT = P.onGround && Math.abs(P.vx) < 15 && P.dashT <= 0 ? (P.stillT || 0) + dt : 0; // Klorokin : immobile au sol
-  if (P.turret && P.stillT >= 1 && P.stillT - dt < 1) floatText(cx(P), P.y - 40, 'pépouze : la bande prend le relais 🐢', '#55efc4', 13);
+  if (P.turret && !spareCats() && P.stillT >= 1 && P.stillT - dt < 1) floatText(cx(P), P.y - 40, 'pépouze : la bande prend le relais 🐢', '#55efc4', 13);
   P.foeSlowT = Math.max(0, (P.foeSlowT || 0) - dt);
   if (P.onGround) {
     const fy = Math.floor((P.y + P.h + 1) / TILE);
@@ -3874,7 +3887,7 @@ function updatePlayer(dt) {
   let sx = 0, sy = 0;
   // seule la DIRECTION compte (21/12/2026) : le viseur est à distance fixe de Naru (AIM_R) et tous les projectiles partent droit dessus.
   // P.aimPt (le point exact de la souris) ne sert plus qu'à désigner un potichat dans « Qui est l'imposteur ? ».
-  const mx0 = mouse.x + camX - cx(P), my0 = mouse.y - (P.y + 14), mL = Math.hypot(mx0, my0), susR = room.type === 'temps' && room.fun === 'sus';
+  const { x: mx0, y: my0 } = mouseVec(), mL = Math.hypot(mx0, my0), susR = room.type === 'temps' && room.fun === 'sus';
   P.aimPt = null; const md = mL > 4 ? { x: mx0 / mL, y: my0 / mL } : P.aimDir || { x: P.facing, y: 0 };
   if (padAim) { sx = padAim.x; sy = padAim.y; aimSrc = 'pad'; P.aimDir = { x: sx, y: sy }; }
   else if (mouse.down) { sx = md.x; sy = md.y; P.aimDir = md; if (susR) P.aimPt = { x: mouse.x + camX, y: mouse.y }; }
@@ -4293,7 +4306,7 @@ function updateWeaponFx(dt) {
     }
   }
   flowers = flowers.filter(f => f.life > 0);
-  const fightOn = room.enemies.some(e => !e.dead && !EDEF[e.type].nest);
+  const fightOn = !spareCats() && room.enemies.some(e => !e.dead && !EDEF[e.type].nest);
   if (cbOn('chaos+chat') && fightOn && (P.emoT = (P.emoT || 0) + dt) >= 20) { // Chaos + Chat : pluie d'emotes
     P.emoT = 0; const tg = room.enemies.filter(e => !e.dead && !e.intangible && cx(e) > camX - 20 && cx(e) < camX + W + 20).slice(0, 6);
     for (const e of tg) bullets.push({ x: cx(e) + rand(-30, 30), y: Math.max(20, e.y - 160), vx: 0, vy: 520, dmg: playerDmg() * RAR(P.rarity).dmg * 1.5, r: 9, life: 1.6, rot: 0, hits: new Set(), ally: true, meme: true, homing: true, target: e, txt: pick(['KEKW', 'POG', 'LUL', 'sip', 'BÈÈH', 'GG']) });
@@ -4305,7 +4318,7 @@ function updateWeaponFx(dt) {
       if (best) { if (best.boss) best.ctlVulnT = Math.max(best.ctlVulnT || 0, time + 1.5); else best.frozen = Math.max(best.frozen || 0, 1.5); zaps.push({ x1: a.x, y1: a.y, x2: cx(best), y2: cy(best), life: 0.25 }); floatText(cx(best), best.y - 26, '🛡️ MODÉRÉ', '#7fd8ff', 13); if (Math.random() < 0.3) chat(pick(['/timeout troll 2', 'modéré.', 'calme-toi le troll']), a.name); } }
   }
   for (const t of trailPts) t.life -= dt; trailPts = trailPts.filter(t => t.life > 0); // Julien : la traînée brûle
-  if (trailPts.length) for (const e of room.enemies) if (!e.dead && !e.intangible && (e.trailCd || 0) <= time && trailPts.some(t => t.x > e.x - 12 && t.x < e.x + e.w + 12 && t.y > e.y - 12 && t.y < e.y + e.h + 12)) { e.trailCd = time + 0.4; hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 0.8, 0, true, true); burst(cx(e), cy(e), '#ff8c1a', 6, 140, 3); }
+  if (trailPts.length) for (const e of room.enemies) if (!e.dead && !e.intangible && !isCat(e) && (e.trailCd || 0) <= time && trailPts.some(t => t.x > e.x - 12 && t.x < e.x + e.w + 12 && t.y > e.y - 12 && t.y < e.y + e.h + 12)) { e.trailCd = time + 0.4; hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 0.8, 0, true, true); burst(cx(e), cy(e), '#ff8c1a', 6, 140, 3); }
   for (const t of traps) { // manettes posées
     t.life -= dt; t.arm -= dt;
     if (t.arm <= 0 && room.enemies.some(e => !e.dead && Math.abs(cx(e) - t.x) < 36 + e.w / 2 && cy(e) < t.y + 10 && cy(e) > t.y - 270)) { trapBoom(t); t.life = 0; }
@@ -4556,7 +4569,7 @@ function whipLash(x, y, dx, dy, dmg) { // le Câble HDMI : coup de fouet instant
 function nearestFoe(dx, dy, side, maxD = 340) { // le troll le plus proche devant (side 1) ou derrière (side -1) la visée
   let best = null, bd = maxD;
   for (const e of room.enemies) {
-    if (e.dead || e.intangible || EDEF[e.type].nest) continue;
+    if (e.dead || e.intangible || isCat(e) || EDEF[e.type].nest) continue;
     const rx = cx(e) - cx(P), ry = cy(e) - cy(P); if ((rx * dx + ry * dy) * side <= 0) continue;
     const d = Math.hypot(rx, ry); if (d < bd) { bd = d; best = e; }
   }
@@ -4567,7 +4580,7 @@ function nearestFoe(dx, dy, side, maxD = 340) { // le troll le plus proche devan
 const ctlTroll = e => e.sheepT > 0 || e.danceT > 0 || !!e.banned || P.foeSlowT > 0 || e.ctlVulnT > time; // Naru : troll contrôlé par le chat (ban, mouton, danse, ralenti)
 function chatBounce(e, dmg) { // Naru (niv. 2) : le tir ricoche vers le troll le plus proche
   let best = null, bd = 220;
-  for (const o of room.enemies) if (o !== e && !o.dead && !o.intangible) { const d = dist(cx(o), cy(o), cx(e), cy(e)); if (d < bd) { bd = d; best = o; } }
+  for (const o of room.enemies) if (o !== e && !o.dead && !o.intangible && !isCat(o)) { const d = dist(cx(o), cy(o), cx(e), cy(e)); if (d < bd) { bd = d; best = o; } }
   if (!best) return;
   perkBusy = true; zaps.push({ x1: cx(e), y1: cy(e), x2: cx(best), y2: cy(best), life: 0.18 }); hurtEnemy(best, dmg * 0.6, 0, true, true); perkBusy = false;
   if (Math.random() < 0.05) chat(pick(['le chat fait des passes', 'ricochet du chat', 'assist du chat']));
@@ -4598,7 +4611,7 @@ function elemReact(e, el, dmg) { // Lola : deux éléments différents en moins 
   const ex = cx(e), ey = cy(e), R = 80, base = Math.max(dmg, naruDmg()) * 0.8;
   floatText(ex, e.y - 32, REACT[[prev.el, el].sort().join('+')] + ' !', '#e056fd', 15);
   rings.push({ x: ex, y: ey, r: 8, max: R, col: '#e056fd', life: 0.3 }); burst(ex, ey, '#e056fd', 16, 240, 4); shake = Math.max(shake, 3);
-  for (const o of room.enemies) if (!o.dead && !o.intangible && dist(cx(o), cy(o), ex, ey) < R + Math.max(o.w, o.h) / 2) {
+  for (const o of room.enemies) if (!o.dead && !o.intangible && (o === e || !isCat(o)) && dist(cx(o), cy(o), ex, ey) < R + Math.max(o.w, o.h) / 2) {
     hurtEnemy(o, o === e ? base : base * 0.6, 0, true, true);
     if (lv >= 2 && o !== e) elemTouch(o, el, base);
   }
@@ -5660,12 +5673,12 @@ function update(dt) {
     }
     if (b.homing) {
       let best = b.target && !b.target.dead ? b.target : null, bd = best ? 0 : 260;
-      if (!best) for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !b.hits.has(e)) { bd = d; best = e; } }
+      if (!best) for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !b.hits.has(e) && !isCat(e)) { bd = d; best = e; } }
       if (best) { const a = Math.atan2(cy(best) - b.y, cx(best) - b.x), sp = Math.hypot(b.vx, b.vy); const ca = Math.atan2(b.vy, b.vx); let da = a - ca; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const na = ca + clamp(da, -6 * dt, 6 * dt); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
     }
     if (b.missile) { // missile-chat : accélère, file vers le troll le plus proche, explose à l'impact
       let best = null, bd = 420;
-      for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !e.intangible) { bd = d; best = e; } }
+      for (const e of room.enemies) { const d = dist(b.x, b.y, cx(e), cy(e)); if (d < bd && !e.intangible && !isCat(e)) { bd = d; best = e; } }
       const sp = Math.min(780, Math.hypot(b.vx, b.vy) + 900 * dt); let ca = Math.atan2(b.vy, b.vx);
       if (best) { let da = Math.atan2(cy(best) - b.y, cx(best) - b.x) - ca; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; ca += clamp(da, -3 * dt, 3 * dt); }
       b.vx = Math.cos(ca) * sp; b.vy = Math.sin(ca) * sp;
@@ -5726,7 +5739,7 @@ function update(dt) {
     if (b.bounce && b.vy > 0) { // rebond sur le sol et les plateformes
       const tx = Math.floor(b.x / TILE), ty = Math.floor((b.y + b.r) / TILE), t = tileAt(tx, ty);
       if (solid(tx, ty) || (t === 2 && b.y + b.r - b.vy * dt <= ty * TILE + 2)) { b.y = ty * TILE - b.r; b.vy = -560; b.straight = 0; burst(b.x, b.y + b.r, '#ff9f43', 3, 80, 3);
-        let t0 = null, bd = 300; for (const e of room.enemies) if (!e.dead && !e.intangible && !b.hits.has(e)) { const d = Math.abs(cx(e) - b.x) + Math.abs(cy(e) - b.y) * 0.6; if (d < bd) { bd = d; t0 = e; } }
+        let t0 = null, bd = 300; for (const e of room.enemies) if (!e.dead && !e.intangible && !isCat(e) && !b.hits.has(e)) { const d = Math.abs(cx(e) - b.x) + Math.abs(cy(e) - b.y) * 0.6; if (d < bd) { bd = d; t0 = e; } }
         if (t0) { b.vy = -clamp(Math.sqrt(2 * b.g * Math.max(30, b.y - cy(t0) + 40)), 330, 900); const T = (-b.vy + Math.sqrt(Math.max(0, b.vy * b.vy - 2 * b.g * (b.y - cy(t0))))) / b.g; b.vx = clamp((cx(t0) - b.x) / Math.max(0.15, T), -520, 520); } } // elle saute sur le troll le plus proche
     }
     if (b.wb > 0 && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { // maîtrise : ricochet sur les murs
@@ -5737,7 +5750,7 @@ function update(dt) {
     if (!b.ric && !b.roll && !b.grow && !b.trap && !b.plank && solid(Math.floor(b.x / TILE), Math.floor(b.y / TILE))) { hitWall(Math.floor(b.x / TILE), Math.floor(b.y / TILE), b.dmg || playerDmg()); if (b.puddle) makePuddle(b.x, b.y - b.vy * dt, playerDmg() * 0.4 * RAR(P.rarity).dmg); if (b.boomerang) b.age = Math.max(b.age, b.turn || 0.38); else { b.life = 0; burst(b.x, b.y, '#ddd', 4, 80, 3); } }
     if (room.props && b.life > 0) hitProp(b);
     for (const e of room.enemies) {
-      if (b.life <= 0 || b.hits.has(e) || e.dead || e.intangible) continue;
+      if (b.life <= 0 || b.hits.has(e) || e.dead || e.intangible || (b.ally && isCat(e))) continue; // un tir de la bande traverse les potichats
       let h = false;
       if (e.type === 'leviathan') h = [{ x: e.x, y: e.y, r: 22 }, ...e.segs.map(s => ({ x: s.x, y: s.y, r: 15 }))].some(s => dist(s.x, s.y, b.x, b.y) < s.r + b.r);
       else h = b.x + b.r > e.x && b.x - b.r < e.x + e.w && b.y + b.r > e.y && b.y - b.r < e.y + e.h;
@@ -5858,7 +5871,7 @@ function update(dt) {
     let tx = P.x - P.facing * (30 + i * 26), ty = P.y + 8;
     if (f.wait > 0) { if ((f.wait -= dt) <= 0) catPops(f); return; } // pas encore sorti du décor
     if (f.pop > 0) { f.pop -= dt; f.y = f.gy - 20 - Math.sin((1 - Math.max(0, f.pop) / 0.5) * Math.PI) * 55; return; } // le bond
-    const foe = (r = 1e9) => { let best = null, bd = r; for (const e of room.enemies) if (!e.dead && !e.intangible) { const d = dist(cx(e), cy(e), f.x + 10, f.y + 10); if (d < bd) { bd = d; best = e; } } return best; };
+    const foe = (r = 1e9) => { if (spareCats()) return null; let best = null, bd = r; for (const e of room.enemies) if (!e.dead && !e.intangible) { const d = dist(cx(e), cy(e), f.x + 10, f.y + 10); if (d < bd) { bd = d; best = e; } } return best; };
     if (f.type === 'kyubi') { // le chasseur : fonce sur le troll le plus proche, où qu'il soit, et griffe de près
       const tgt = foe();
       if (tgt) {
@@ -5877,12 +5890,14 @@ function update(dt) {
     }
     f.x += (tx - f.x) * Math.min(1, 6 * dt); f.y += (ty - f.y) * Math.min(1, 6 * dt);
   });
+  const bandOff = spareCats();
   allies.forEach((a, i) => {
     a.cd -= dt; julienTaunt(a, dt);
     const ang = time * 1.6 + i * (Math.PI * 2 / allies.length);
     a.x = cx(P) + Math.cos(ang) * 46; a.y = cy(P) - 6 + Math.sin(ang) * 30;
     if (P.squad && a.mute && P.dashDir) { a.x = cx(P) - P.dashDir.x * 26 * (i % 3 + 1); a.y = cy(P) - P.dashDir.y * 26 * (i % 3 + 1) + (i % 2 ? -10 : 10); // En escouade : ils foncent avec toi
-      for (const e of room.enemies) if (!e.dead && !P.dashHit.has(e) && Math.abs(cx(e) - a.x) < e.w / 2 + 14 && Math.abs(cy(e) - a.y) < e.h / 2 + 14) { P.dashHit.add(e); allySrc = true; hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 0.8 * allyK(), 0, true, true); allySrc = false; if (!e.boss && !e.dead) pushEnemy(e, (Math.sign(P.dashDir.x) || P.facing) * 30, -14); burst(cx(e), cy(e), a.col, 8, 180, 3); if (Math.random() < 0.3) cbTag('mob+team', cx(e), e.y - 30); } }
+      if (!bandOff) for (const e of room.enemies) if (!e.dead && !P.dashHit.has(e) && Math.abs(cx(e) - a.x) < e.w / 2 + 14 && Math.abs(cy(e) - a.y) < e.h / 2 + 14) { P.dashHit.add(e); allySrc = true; hurtEnemy(e, playerDmg() * RAR(P.rarity).dmg * 0.8 * allyK(), 0, true, true); allySrc = false; if (!e.boss && !e.dead) pushEnemy(e, (Math.sign(P.dashDir.x) || P.facing) * 30, -14); burst(cx(e), cy(e), a.col, 8, 180, 3); if (Math.random() < 0.3) cbTag('mob+team', cx(e), e.y - 30); } }
+    if (bandOff) return; // des potichats à épargner : la bande regarde
     if (a.mute && P.turret && P.stillT >= 1 && (a.kl = (a.kl ?? rand(0, 0.8)) - dt) <= 0) { // Klorokin : pépouze, la bande tire
       let best = null, bd = 420; for (const e of room.enemies) if (!e.dead && !e.intangible) { const d = dist(cx(e), cy(e), a.x, a.y); if (d < bd) { bd = d; best = e; } }
       a.kl = best ? 0.8 : 0.3;
@@ -7978,8 +7993,19 @@ function drawBanner() {
 
 // LE VISEUR (21/12/2026) : toujours affiché, à distance fixe de Naru, dans la direction de la souris (ou du stick, ou des flèches)
 const AIM_R = 110;
+const AIM_SPIN = 30; // vitesse de rotation maximale du viseur affiché (rad/s) : un demi-tour glisse en 0,1 s au lieu de sauter ; les tirs, eux, n'attendent pas
+let aimAng = null, aimAt = 0;
+function aimShown() { // direction affichée, recalculée à chaque image (et non à chaque pas de jeu, limité à 60 par seconde)
+  let d = P.aimDir; if (!d) return null;
+  if (aimSrc === 'mouse' && !padAim) { const v = mouseVec(), m = Math.hypot(v.x, v.y); if (m > 4) d = { x: v.x / m, y: v.y / m }; }
+  const now = performance.now(), dt = (now - aimAt) / 1000, a = Math.atan2(d.y, d.x); aimAt = now;
+  if (aimAng === null || dt > 0.25) aimAng = a;
+  else { const g = Math.atan2(Math.sin(a - aimAng), Math.cos(a - aimAng)); aimAng += clamp(g, -AIM_SPIN * dt, AIM_SPIN * dt); }
+  return { x: Math.cos(aimAng), y: Math.sin(aimAng) };
+}
 function drawAim() {
-  const d = P.aimDir; if (!d || state !== 'play' || P.hp <= 0) return;
+  if (state !== 'play' || P.hp <= 0) return;
+  const d = aimShown(); if (!d) return;
   const x = cx(P) + d.x * AIM_R, y = P.y + 14 + d.y * AIM_R, col = P.unarmed ? '#dfe6e9' : WEAPONS[P.weapon].col, k = clamp((P.fireCd || 0) / Math.max(P.fireDelay || 0.3, 0.15), 0, 1), R = 9 + 3 * k;
   ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round';
   for (const [w, c] of [[5, 'rgba(0,0,0,.75)'], [2.4, '#fff']]) {
@@ -8030,7 +8056,7 @@ function render() {
   drawFamiliars();
   drawSlashFx(false);
   for (const t of trailPts) { ctx.fillStyle = `rgba(255,140,26,${(t.life * 0.6).toFixed(2)})`; ctx.beginPath(); ctx.arc(t.x, t.y, 4 + t.life * 9, 0, 7); ctx.fill(); } // Julien : traînée supersonique
-  if (P.aura) { ctx.strokeStyle = `rgba(255,217,61,${0.25 + 0.12 * Math.sin(time * 5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(P), cy(P), 90 * chaosK(), 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,217,61,.06)'; ctx.fill(); } // l'aura de Naru
+  if (P.aura && !spareCats()) { ctx.strokeStyle = `rgba(255,217,61,${0.25 + 0.12 * Math.sin(time * 5)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx(P), cy(P), 90 * chaosK(), 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,217,61,.06)'; ctx.fill(); } // l'aura de Naru
   ctx.save(); if (P.stepVis) ctx.translate(0, P.stepVis); drawNaru(); ctx.restore();
   if (room.gacha) drawGachaTalk(room.gacha);
   if (P.weapon === 'drone') { // Drone B-12 au-dessus de la tête
