@@ -36,6 +36,8 @@ En ligne : https://maximevda.github.io/nns/ — publié automatiquement par GitH
 | Couper le son (musique et bruits) | M | Back | Share |
 | Menus : difficulté / volume / valider | ◀ ▶ / ↑ ↓ / Entrée | Croix / A | Croix / ✕ |
 
+**Souris** : clic gauche maintenu = tirer vers le viseur. Au premier clic en jeu, la souris est capturée (elle ne peut plus sortir de la fenêtre) ; elle est libérée en pause et dans les menus. Échap la libère et met en pause. Si la fenêtre perd la main, toutes les touches sont relâchées et le jeu se met en pause (pas de pause à la manette). Si le navigateur refuse la capture, la visée reste au bord de l'image.
+
 La manette est détectée dès qu'on appuie sur un de ses boutons (Chrome, Edge, Firefox ; Safari gère mal les manettes). Les bulles d'aide affichent alors ses boutons, et le clavier reste utilisable en même temps. Elle vibre quand Naru est touché et à la mort d'un boss (Chrome et Edge). Pseudo du classement à la manette : ↑↓ change la lettre, → en ajoute une, ← efface, A/✕ envoie, B/○ n'enregistre pas.
 
 ## Logique des power-ups

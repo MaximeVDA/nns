@@ -40,7 +40,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (BLOCK.includes(e.code)) e.preventDefault();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.key === 'Meta') releaseInputs(); }); // macOS n'envoie pas le relâchement des touches tenues avec Cmd
 const down = (...c) => c.some(k => keys[k]);
 const hit = (...c) => c.some(k => pressed[k]);
 
@@ -58,15 +58,65 @@ const PAD_LABEL = {
   ps:   { act: '○', sell: '△', ok: '✕', pause: 'Options', back: '○', move: 'Stick gauche', jump: '✕', shoot: 'Stick droit', dash: 'R1', down: '↓', music: 'Share' },
 };
 const K = a => PAD_LABEL[inputMode][a];
-// souris : clic gauche maintenu = tir vers le curseur
-const mouse = { x: 0, y: 0, down: false };
-const toCanvas = e => { const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height; };
-let aimSrc = null; // d'où vient la visée : souris, flèches ou stick (voir updateAim)
-cv.addEventListener('pointermove', e => { toCanvas(e); aimSrc = 'mouse'; });
-cv.addEventListener('pointerdown', e => { toCanvas(e); if (e.button === 0 && state === 'play') { mouse.down = true; inputMode = 'kb'; aimSrc = 'mouse'; } });
-addEventListener('pointerup', e => { if (e.button === 0) mouse.down = false; });
-addEventListener('blur', () => { mouse.down = false; });
-cv.addEventListener('contextmenu', e => e.preventDefault());
+// souris : clic gauche maintenu = tir vers le curseur.
+// Au premier clic en jeu, la souris est capturée (Pointer Lock) : elle ne peut plus sortir de la fenêtre. Elle est libérée dès qu'on
+// quitte l'état « play ». Si le navigateur refuse la capture, on suit la souris sur toute la page et la visée reste au bord de l'image.
+const mouse = { x: W / 2, y: H / 2, down: false };
+let wantLock = false;    // la souris était capturée avant la pause : on la reprend au retour en jeu
+let aimSrc = null;       // d'où vient la visée : souris, flèches ou stick (voir updateAim)
+const mouseLocked = () => document.pointerLockElement === cv;
+const toCanvas = e => {
+  const r = cv.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * W / r.width; mouse.y = (e.clientY - r.top) * H / r.height;
+  if (state === 'play') { mouse.x = clamp(mouse.x, 0, W); mouse.y = clamp(mouse.y, 0, H); }
+};
+function lockMouse() {
+  if (mouseLocked() || !cv.requestPointerLock) return;
+  try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* refusée : on garde le suivi sur la page */ }
+}
+function syncMouseLock() { // à chaque image : pas de capture hors du jeu
+  if (state !== 'play') { if (mouseLocked()) document.exitPointerLock(); }
+  else if (wantLock && !mouseLocked()) { wantLock = false; lockMouse(); }
+}
+function releaseInputs() { for (const k in keys) keys[k] = false; mouse.down = false; }
+function autoPause() { // la fenêtre n'a plus la main : sans ça, une touche tenue resterait enfoncée et le perso partirait tout seul
+  releaseInputs();
+  if (state === 'play' && inputMode === 'kb') state = 'pause';
+}
+addEventListener('mousemove', e => {
+  if (mouseLocked()) { const r = cv.getBoundingClientRect(); mouse.x = clamp(mouse.x + e.movementX * W / r.width, 0, W); mouse.y = clamp(mouse.y + e.movementY * H / r.height, 0, H); }
+  else if (state === 'play' || e.target === cv) toCanvas(e);
+  if (!(e.buttons & 1)) mouse.down = false; // relâchement manqué
+  if (state === 'play') aimSrc = 'mouse';
+});
+cv.addEventListener('pointerdown', e => { if (!mouseLocked()) toCanvas(e); });
+addEventListener('mousedown', e => { // mousedown et non pointerdown : il compte aussi quand un autre bouton est déjà tenu
+  if (state !== 'play') return;
+  if (!mouseLocked()) { toCanvas(e); lockMouse(); }
+  if (e.button === 0) { mouse.down = true; inputMode = 'kb'; aimSrc = 'mouse'; }
+});
+addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+addEventListener('blur', autoPause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+document.addEventListener('pointerlockchange', () => {
+  if (mouseLocked()) return;
+  wantLock = true;
+  if (state === 'play') { delete pressed.Escape; autoPause(); } // Échap libère la souris : la même touche met en pause (sans la relancer aussitôt)
+});
+addEventListener('contextmenu', e => { if (state === 'play' || e.target === cv) e.preventDefault(); });
+const susAim = () => state === 'play' && room && room.type === 'temps' && room.fun === 'sus' && !room.timeDone; // « Qui est l'imposteur ? » : on désigne à la souris
+function drawReticle() { // curseur dessiné : la flèche du système n'existe plus quand la souris est capturée
+  if (!susAim() || !mouseLocked()) return;
+  const R = mouse.down ? 9 : 12;
+  ctx.save(); ctx.translate(mouse.x, mouse.y); ctx.lineCap = 'round';
+  for (const [col, w] of [['#000', 6], [mouse.down ? '#ffd93d' : '#fff', 2.5]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke();
+    ctx.beginPath(); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x * (R + 1), y * (R + 1)); ctx.lineTo(x * (R + 7), y * (R + 7)); } ctx.stroke();
+  }
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff4757'; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
 function activePad() {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(g => g && g.connected) : [];
   const g = pads.find(x => x.index === padIdx) || pads[0] || null;
@@ -7951,7 +8001,7 @@ function drawAim() {
   ctx.restore();
 }
 function render() {
-  cv.style.cursor = state !== 'play' ? 'default' : room && room.type === 'temps' && room.fun === 'sus' && !room.timeDone ? 'crosshair' : 'none'; // en jeu, le viseur remplace la flèche de la souris (sauf « Qui est l'imposteur ? » : on désigne à la souris)
+  cv.style.cursor = state !== 'play' ? 'default' : susAim() ? 'crosshair' : 'none'; // en jeu, le viseur remplace la flèche de la souris (sauf « Qui est l'imposteur ? » : on désigne à la souris)
   ctx.save();
   if (shake > 0 && state === 'play') ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5); // seulement en jeu (pas sur les menus)
   if (state === 'title') { drawTitle(); drawBoardTip(); ctx.restore(); return; }
@@ -8009,6 +8059,7 @@ function render() {
   drawTimeHUD();
   drawBanner();
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); }
+  drawReticle();
   if (state === 'pause') { const pd = nearWeaponPedestal(); if (pd) drawCompare(pd); else drawBuild(); }
   if (state === 'dead') overlay('LE STREAM A COUPÉ', ['Batterie à 1%… puis 0%.', '', `Retard final : +${fmtRetard(retard)}  ·  ${rescued} potichats sauvés  ·  ${kills} trolls bannis`, `Étage atteint : ${LV().name}  ·  Mode ${D().name}`, `🐱 +${commPts()} pour l'objectif commun (potichats ×${String(D().commK).replace('.', ',')} en mode ${D().name})`, '', 'Seules les parties terminées entrent au classement.', '', K('ok') + ' : retour au menu']);
   if (state === 'win') { drawWin(); drawBoardTip(); }
@@ -11314,6 +11365,7 @@ function loop(now) {
     for (const k in pressed) delete pressed[k];
     acc -= STEP;
   }
+  syncMouseLock();
   render();
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawVolume(); ctx.restore();
   updateMusic();
