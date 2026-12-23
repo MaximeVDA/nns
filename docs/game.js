@@ -67,7 +67,7 @@ let aimSrc = null;       // d'où vient la visée : souris, flèches ou stick (v
 // Viser, c'est un geste, pas un point de l'écran : on pousse la souris à droite, le viseur part à droite, comme avec un stick.
 // aimV est un point invisible tenu en laisse à AIM_LEASH px de Naru au plus. Plus la laisse est courte, plus un petit geste change la direction
 // (plus longue : visée plus fine, mais il faut tourner autour de Naru avec la main).
-const AIM_LEASH = 25, aimV = { x: 0, y: 0, on: false }; // on : la souris a bougé (le banc d'essai, lui, place mouse.x / mouse.y directement)
+const AIM_LEASH = 45, aimV = { x: 0, y: 0, on: false }; // on : la souris a bougé (le banc d'essai, lui, place mouse.x / mouse.y directement)
 function aimPush(dx, dy) { const x = aimV.x + dx, y = aimV.y + dy, m = Math.hypot(x, y), k = m > AIM_LEASH ? AIM_LEASH / m : 1; aimV.x = x * k; aimV.y = y * k; aimV.on = true; }
 const mouseVec = () => (aimV.on && !susAim() ? aimV : { x: mouse.x + camX - cx(P), y: mouse.y - (P.y + 14) }); // de Naru vers la visée
 const mouseLocked = () => document.pointerLockElement === cv;
